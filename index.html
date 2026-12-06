@@ -497,7 +497,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>06/12/2026 23:56</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 05:36</strong>
     </div>
   </div>
 </div>
@@ -659,44 +659,40 @@
       <button type="button" class="sync-tab" data-sp="sp-pub">🚀 Đẩy lên Web (Vercel)</button>
     </div>
 
-    <!-- Pane 0: Online Direct Sync from open D-Office tab (ZERO file download) -->
+    <!-- Pane 0: Online Direct Sync from open D-Office tab (ZERO file download, ZERO extension needed!) -->
     <div class="sync-pane active" id="sp-online">
-      <div id="extStatusBox" style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:9px;padding:10px 12px;font-size:12.5px;margin-bottom:10px;line-height:1.45;">
-        ⏳ Đang kiểm tra Cầu nối đồng bộ trực tuyến D-Office...
-      </div>
-
-      <div class="f-row" style="margin-bottom:8px;">
-        <div>
-          <label class="f-lbl">Khoảng thời gian lấy văn bản mới từ D-Office</label>
-          <select id="onDaysSel" class="role-sel">
-            <option value="7">7 ngày gần nhất</option>
-            <option value="30" selected>30 ngày gần nhất (Khuyên dùng)</option>
-            <option value="90">90 ngày gần nhất</option>
-            <option value="365">Cả năm nay</option>
+      <div style="background:linear-gradient(135deg,#ecfdf5,#eff6ff);border:1.5px solid #6ee7b7;border-radius:10px;padding:12px 14px;margin-bottom:11px;">
+        <div style="font-size:13.5px;font-weight:800;color:#065f46;margin-bottom:5px;">⚡ CÁCH NHANH NHẤT (Chạy trên mọi máy Công ty — KHÔNG cần cài Tiện ích, KHÔNG cần chế độ nhà phát triển!)</div>
+        <div style="font-size:12px;color:#1e293b;line-height:1.5;margin-bottom:9px;">
+          <b>Bước 1 (chỉ làm 1 lần — 3 giây):</b> Giữ chuột kéo nút màu xanh bên dưới thả lên <b>Thanh dấu trang (Bookmarks Bar)</b> của Chrome (nhấn <code>Ctrl+Shift+B</code> nếu chưa thấy thanh dấu trang):
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:9px;">
+          <a id="bmDragLink" href="#" draggable="true" style="display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:999px;background:linear-gradient(135deg,#0b63b8,#0a8f5b);color:#fff;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 4px 12px rgba(11,99,184,0.28);cursor:grab;" title="Giữ chuột kéo nút này thả lên Thanh dấu trang Chrome!">⚡ Đồng bộ D-Office → ĐLBL</a>
+          <button type="button" class="btn btn-g" id="bmCopyBtn">📋 Copy mã nút (thêm tay vào Dấu trang)</button>
+          <select id="onDaysSel" class="role-sel" style="width:auto;padding:6px 9px;font-size:12px;">
+            <option value="7">Lấy 7 ngày gần nhất</option>
+            <option value="30" selected>Lấy 30 ngày gần nhất</option>
+            <option value="90">Lấy 90 ngày gần nhất</option>
+            <option value="365">Lấy cả năm nay</option>
           </select>
         </div>
-        <div style="display:flex;align-items:flex-end;">
-          <a class="btn btn-g" href="https://doffice.npc.com.vn/search" target="_blank" rel="noopener" style="width:100%;justify-content:center;padding:8px 10px;">🌐 Mở tab D-Office</a>
+        <div style="font-size:12px;color:#334155;line-height:1.5;">
+          <b>Bước 2 (dùng hàng ngày — 1 cú bấm):</b> Mở trang <b>D-Office</b> (<code>doffice.npc.com.vn</code>) như bình thường → bấm nút <b>⚡ Đồng bộ D-Office → ĐLBL</b> ngay trên Thanh dấu trang Chrome → toàn bộ văn bản <b>PCNB &amp; ĐLBL</b> mới sẽ chảy thẳng sang đây mà <b>không cần tải bất kỳ file nào xuống máy</b>!
         </div>
       </div>
 
-      <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;margin-bottom:11px;">
+      <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;margin-bottom:10px;align-items:center;">
         <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="onChkPcnb" checked> <span>🏛️ Lấy văn bản PCNB</span></label>
         <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="onChkDlbl" checked> <span>⚡ Lấy văn bản ĐLBL (Đi &amp; Nội bộ)</span></label>
         <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="onChkAutoPub" checked> <span>🚀 Tự đẩy thẳng lên Vercel (nếu đã lưu GitHub Token)</span></label>
       </div>
 
-      <button type="button" class="btn btn-green" id="onSyncNowBtn" style="width:100%;justify-content:center;padding:11px;font-size:14px;">⚡ Đồng bộ trực tuyến từ D-Office ngay (Không cần tải file)</button>
       <div id="onSyncLog" class="sync-log"></div>
 
-      <details id="extInstallHelp" style="margin-top:11px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:9px 11px;font-size:12px;color:#78350f;">
-        <summary style="cursor:pointer;font-weight:700;">💡 Hướng dẫn cài Tiện ích cầu nối D-Office (chỉ làm 1 lần — 20 giây)</summary>
-        <ol style="margin:7px 0 0 18px;line-height:1.55;">
-          <li>Mở <code>chrome://extensions</code> (trên Chrome) hoặc <code>edge://extensions</code> (trên Edge).</li>
-          <li>Bật công tắc <b>Chế độ nhà phát triển (Developer mode)</b> ở góc trên bên phải.</li>
-          <li>Bấm <b>Tải tiện ích đã giải nén (Load unpacked)</b> → chọn thư mục <code>dlbl-thuvienvanban\tien_ich_dong_bo_doffice</code> trên máy bạn.</li>
-          <li>Bấm <b>F5</b> tải lại tab D-Office và trang này → Từ nay về sau chỉ cần mở D-Office và bấm 1 nút là đồng bộ trực tuyến luôn!</li>
-        </ol>
+      <details id="extInstallHelp" style="margin-top:9px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px 11px;font-size:12px;color:#475569;">
+        <summary style="cursor:pointer;font-weight:700;color:#0b63b8;">🔌 Tùy chọn nâng cao: Dùng Tiện ích mở rộng (nếu máy không bị khóa Developer mode)</summary>
+        <div id="extStatusBox" style="margin:7px 0;padding:7px 9px;border-radius:7px;background:#fff;border:1px solid #cbd5e1;"></div>
+        <button type="button" class="btn btn-do" id="onSyncNowBtn" style="margin-top:4px;">⚡ Gọi đồng bộ qua Tiện ích mở rộng</button>
       </details>
     </div>
 
@@ -868,7 +864,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261206235606";
+const ENC_URL = "./data.enc?v=20261207053601";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1180,7 +1176,7 @@ function fbCopy(s) { const ta = document.createElement("textarea"); ta.value = s
 const OTHER_PLAN_TYPES = new Set(["Kế hoạch","Phương án","Lệnh sản xuất","Công điện","Chỉ thị","Chương trình","Báo cáo","Tờ trình","Nghị quyết","Giấy ủy quyền & Giấy mời","Phiếu đăng ký / Khác","Tờ trình / Quy định / Khác"]);
 const ORG_DEPTS = new Set(["Đảng ủy PCNB (ĐU)","Công đoàn PCNB (CĐ)","Đoàn Thanh niên PCNB (ĐTN)"]);
 let st = { scope: "PCNB", tab: "overview", q: "", dept: "ALL", dom: "ALL", year: "ALL", sort: "rel", hideLdx: false, onlyFt: false, onlyTodoDl: false, view: "card", page: 1, pageSize: 50 };
-let dlSt = { q: "", status: "todo", owner: "ALL", mineOnly: false };
+let dlSt = { q: "", status: "todo", dept: "ALL", owner: "ALL", mineOnly: false };
 let bannerDismissed = false;
 
 // ===== LOCAL STORAGE FOR CUSTOM FULLTEXT & DEADLINE OVERRIDES =====
@@ -1380,14 +1376,17 @@ function updateDeadlineAlertsUI() {
   if (over.length) parts.push(`<strong>🔴 ${over.length} văn bản QUÁ HẠN</strong>`);
   if (urg.length) parts.push(`<strong>🟠 ${urg.length} văn bản KHẨN CẤP (≤3 ngày)</strong>`);
   if (soon.length) parts.push(`<strong>🟡 ${soon.length} văn bản sắp đến hạn (4–7 ngày)</strong>`);
-  const topPreview = topTask ? `<div style="font-size:12px;color:#475569;margin-top:2px;">Ưu tiên nhất: <b>${esc(topTask.skh || "VB")}</b> — ${esc(topTask.title.slice(0, 95))}${topTask.title.length > 95 ? "…" : ""} (<b>${topTask._info.label}</b> · Hạn ${esc(topTask.due)}${topTask.owner ? " · " + esc(topTask.owner) : ""})</div>` : "";
+  const overByDept = {};
+  over.forEach(t => { const dp = t.dept || "Khác"; overByDept[dp] = (overByDept[dp] || 0) + 1; });
+  const overBreakdown = Object.entries(overByDept).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<b>${esc(k)}</b> (${v})`).join(" · ");
+  const topPreview = topTask ? `<div style="font-size:12px;color:#475569;margin-top:2px;">${overBreakdown ? `Quá hạn theo Tổ: ${overBreakdown} · ` : ''}Ưu tiên nhất: <b>${esc(topTask.skh || "VB")}</b> — ${esc(topTask.title.slice(0, 75))}${topTask.title.length > 75 ? "…" : ""} (<b>${topTask._info.label}</b> · ${esc(topTask.owner || topTask.dept || "")})</div>` : "";
   banner.innerHTML = `<div class="dl-banner-in ${over.length ? '' : 'warn-only'}">
     <div class="dl-banner-txt">
-      <div>⚠️ <strong>CẢNH BÁO HẠN XỬ LÝ VĂN BẢN:</strong> ${parts.join(" · ")} (tổng ${todoAll.length} việc chưa hoàn thành)</div>
+      <div>⚠️ <strong>CẢNH BÁO QUÁ HẠN TOÀN ĐLBL (KHÔNG PHÂN BIỆT CHỦ TRÌ):</strong> ${parts.join(" · ")} (tổng ${todoAll.length} VB chưa hoàn thành)</div>
       ${topPreview}
     </div>
     <div class="dl-banner-acts">
-      <button type="button" class="btn btn-red" id="bnJumpDl">⏰ Xem danh sách cảnh báo →</button>
+      <button type="button" class="btn btn-red" id="bnJumpDl">⏰ Xem toàn bộ cảnh báo ĐLBL →</button>
       <button type="button" class="btn btn-g" id="bnDismiss" title="Ẩn tạm thông báo trong phiên này">✕</button>
     </div>
   </div>`;
@@ -1616,8 +1615,13 @@ function initApp(data) {
   render();
   if (window._pendingOnlinePush) {
     const p = window._pendingOnlinePush;
-    window._pendingOnlinePush = null;
-    setTimeout(() => { openSyncModal("sp-online"); mergeOnlineDofficePayload(p, document.getElementById("onSyncLog")); }, 300);
+    const srcInfo = window._pendingOnlineSrc;
+    window._pendingOnlinePush = null; window._pendingOnlineSrc = null;
+    setTimeout(() => {
+      openSyncModal("sp-online");
+      mergeOnlineDofficePayload(p, document.getElementById("onSyncLog"));
+      try { if (srcInfo && srcInfo.source) srcInfo.source.postMessage({ type: "DLBL_ONLINE_SYNC_ACK", ok: true }, srcInfo.origin); } catch {}
+    }, 300);
   }
 }
 
@@ -1959,17 +1963,20 @@ document.getElementById("deSave").onclick = () => {
   toast("Đã lưu nội dung toàn văn & hạn xử lý cho " + d.skh + "!");
 };
 
-// ===== DEADLINES ALERT TAB (⏰ CẢNH BÁO HẠN XỬ LÝ) =====
+// ===== DEADLINES ALERT TAB (⏰ CẢNH BÁO HẠN XỬ LÝ TOÀN ĐLBL) =====
 function renderDeadlinesTab() {
   if (!hasPerm("deadlines")) { toast("Tài khoản chưa được cấp quyền xem Cảnh báo Hạn xử lý!"); st.tab = "overview"; render(); return; }
   const allTasks = getMergedTasks();
+  const todoAll = allTasks.filter(t => t._info.sev !== "done");
   const overCnt = allTasks.filter(t => t._info.sev === "overdue").length;
   const urgCnt = allTasks.filter(t => t._info.sev === "urgent").length;
   const soonCnt = allTasks.filter(t => t._info.sev === "soon").length;
   const okCnt = allTasks.filter(t => t._info.sev === "normal").length;
+  const depts = Array.from(new Set(allTasks.map(t => t.dept).filter(Boolean))).sort((a, b) => a.localeCompare(b, "vi"));
   const owners = Array.from(new Set(allTasks.map(t => t.owner).filter(Boolean))).sort((a, b) => a.localeCompare(b, "vi"));
+  const todoByDept = {};
+  todoAll.forEach(t => { const dp = t.dept || "Khác"; todoByDept[dp] = (todoByDept[dp] || 0) + 1; });
 
-  // Extract logged-in user's display name (before " - ") for 1-click "Việc của tôi"
   const myBaseName = norm((CURRENT_USER && CURRENT_USER.name ? CURRENT_USER.name.split("-")[0] : "") || "");
   const qNorm = norm(dlSt.q);
 
@@ -1981,6 +1988,7 @@ function renderDeadlinesTab() {
     if (dlSt.status === "soon" && t._info.sev !== "soon") return false;
     if (dlSt.status === "normal" && t._info.sev !== "normal") return false;
     if (dlSt.status === "done" && t._info.sev !== "done") return false;
+    if (dlSt.dept !== "ALL" && (t.dept || "") !== dlSt.dept) return false;
     if (dlSt.mineOnly && myBaseName && !norm(t.owner).includes(myBaseName)) return false;
     if (!dlSt.mineOnly && dlSt.owner !== "ALL" && t.owner !== dlSt.owner) return false;
     if (qNorm) {
@@ -1990,24 +1998,31 @@ function renderDeadlinesTab() {
     return true;
   });
 
+  const deptChipsHtml = `<div class="dept-chips" style="margin:0 0 12px;padding:0;border:none;">
+    <button type="button" class="dchip dl-dchip ${dlSt.dept==='ALL'?'active':''}" data-dp="ALL">🏢 Toàn ĐLBL (${todoAll.length})</button>
+    ${Object.entries(todoByDept).sort((a, b) => b[1] - a[1]).map(([dp, cnt]) => `<button type="button" class="dchip dl-dchip ${dlSt.dept===dp?'active':''}" data-dp="${esc(dp)}">${esc(dp)} (${cnt})</button>`).join("")}
+  </div>`;
+
   const el = document.getElementById("pageContent");
   el.innerHTML = `
     <div class="sec-panel" style="border-top-color:#dc2626;">
       <div class="sec-head" style="color:#b91c1c;">
-        <span>⏰ HỆ THỐNG CẢNH BÁO HẠN GIẢI QUYẾT VĂN BẢN (ĐỒNG BỘ QLCV.02 &amp; TỰ CÀI ĐẶT)</span>
-        <span style="font-size:12px;font-weight:500;color:#475569;text-transform:none;">Hôm nay: <b>${new Date().toLocaleDateString("vi-VN")}</b> · Tự động đếm ngược theo ngày thực tế</span>
+        <span>⏰ CẢNH BÁO QUÁ HẠN &amp; HẠN XỬ LÝ TOÀN BỘ VĂN BẢN ĐLBL (KHÔNG PHÂN BIỆT CHỦ TRÌ)</span>
+        <span style="font-size:12px;font-weight:500;color:#475569;text-transform:none;">Hôm nay: <b>${new Date().toLocaleDateString("vi-VN")}</b> · Tổng hợp QLCV.02 toàn Điện lực Bình Lục</span>
       </div>
       <div class="dl-kpi-grid">
-        <div class="dl-kpi k-over" data-dlf="overdue"><div class="dk-lbl">🔴 Quá hạn xử lý</div><div class="dk-val">${overCnt}</div><div class="dk-sub">Cần xử lý &amp; giải trình ngay</div></div>
+        <div class="dl-kpi k-over" data-dlf="overdue"><div class="dk-lbl">🔴 Quá hạn xử lý (Toàn ĐLBL)</div><div class="dk-val">${overCnt}</div><div class="dk-sub">Tất cả VB quá hạn mọi Tổ</div></div>
         <div class="dl-kpi k-urg" data-dlf="urgent"><div class="dk-lbl">🟠 Khẩn cấp (≤ 3 ngày)</div><div class="dk-val">${urgCnt}</div><div class="dk-sub">Sắp hết hạn trong 72 giờ</div></div>
         <div class="dl-kpi k-soon" data-dlf="soon"><div class="dk-lbl">🟡 Sắp đến hạn (4–7 ngày)</div><div class="dk-val">${soonCnt}</div><div class="dk-sub">Chủ động hoàn thiện báo cáo</div></div>
         <div class="dl-kpi k-ok" data-dlf="normal"><div class="dk-lbl">🔵 Trong hạn (&gt; 7 ngày)</div><div class="dk-val">${okCnt}</div><div class="dk-sub">Đang theo dõi đúng tiến độ</div></div>
       </div>
 
+      ${deptChipsHtml}
+
       <div class="s-row" style="margin-bottom:12px;">
         <div class="s-box">
           <span class="s-ico">🔍</span>
-          <input id="dlQ" type="text" value="${esc(dlSt.q)}" placeholder="Tìm theo số ký hiệu, nội dung công việc, cá nhân chủ trì...">
+          <input id="dlQ" type="text" value="${esc(dlSt.q)}" placeholder="Tìm theo số ký hiệu, nội dung công việc, tổ, người chủ trì...">
         </div>
         <select id="dlStatusSel">
           <option value="todo" ${dlSt.status==='todo'?'selected':''}>⏳ Chưa hoàn thành (${overCnt+urgCnt+soonCnt+okCnt})</option>
@@ -2018,11 +2033,15 @@ function renderDeadlinesTab() {
           <option value="done" ${dlSt.status==='done'?'selected':''}>✅ Đã hoàn thành</option>
           <option value="all" ${dlSt.status==='all'?'selected':''}>📚 Tất cả (${allTasks.length})</option>
         </select>
+        <select id="dlDeptSel">
+          <option value="ALL">🏢 Tất cả các Tổ (Toàn ĐLBL)</option>
+          ${depts.map(dp => `<option value="${esc(dp)}" ${dlSt.dept===dp?'selected':''}>${esc(dp)}</option>`).join("")}
+        </select>
         <select id="dlOwnerSel">
           <option value="ALL">👤 Tất cả người chủ trì</option>
           ${owners.map(o => `<option value="${esc(o)}" ${dlSt.owner===o?'selected':''}>${esc(o)}</option>`).join("")}
         </select>
-        <button type="button" class="v-btn ${dlSt.mineOnly?'active':''}" id="dlMineBtn">👤 Việc của tôi</button>
+        <button type="button" class="v-btn ${dlSt.mineOnly?'active':''}" id="dlMineBtn">👤 Lọc việc của tôi</button>
         <button type="button" class="btn btn-green" id="dlAddBtn">➕ Thêm hạn mới</button>
         <button type="button" class="btn btn-do" id="dlExpBtn">📥 Xuất Excel Hạn</button>
       </div>
@@ -2068,6 +2087,8 @@ function renderDeadlinesTab() {
     }, 120);
   };
   document.getElementById("dlStatusSel").onchange = e => { dlSt.status = e.target.value; renderDeadlinesTab(); };
+  document.getElementById("dlDeptSel").onchange = e => { dlSt.dept = e.target.value; renderDeadlinesTab(); };
+  el.querySelectorAll(".dl-dchip").forEach(c => c.onclick = () => { dlSt.dept = c.dataset.dp; renderDeadlinesTab(); });
   document.getElementById("dlOwnerSel").onchange = e => { dlSt.owner = e.target.value; dlSt.mineOnly = false; renderDeadlinesTab(); };
   document.getElementById("dlMineBtn").onclick = () => { dlSt.mineOnly = !dlSt.mineOnly; if (dlSt.mineOnly) dlSt.owner = "ALL"; renderDeadlinesTab(); };
   document.getElementById("dlAddBtn").onclick = () => openTaskModal(null);
@@ -2895,22 +2916,145 @@ document.getElementById("syncCloseBtn").onclick = () => document.getElementById(
 document.querySelectorAll(".sync-tab").forEach(b => b.onclick = () => switchSyncPane(b.dataset.sp));
 document.getElementById("syGoPub1").onclick = () => switchSyncPane("sp-pub");
 
-// ===== DIRECT ONLINE D-OFFICE EXTENSION BRIDGE =====
+// ===== DIRECT ONLINE D-OFFICE BRIDGE (BOOKMARKLET + EXTENSION) =====
 let EXT_READY = false;
 window._pendingOnlinePush = null;
 
+function buildBookmarkletCode(days, wantPcnb, wantDlbl) {
+  const targetOrigin = window.location.origin;
+  const targetUrl = window.location.origin + window.location.pathname;
+  // Compact, self-contained Bookmarklet script running on https://doffice.npc.com.vn
+  const fnBody = `(async function(){
+if(!location.hostname.includes("doffice.npc.com.vn")){alert("Hãy mở trang D-Office (doffice.npc.com.vn) rồi bấm nút này trên Thanh dấu trang!");return;}
+var T_ORI=${JSON.stringify(targetOrigin)},T_URL=${JSON.stringify(targetUrl)},DAYS=${Number(days)||30},WP=${!!wantPcnb},WD=${!!wantDlbl};
+var win=window.open(T_URL,"dlbl_thuvien_sync");
+var old=document.getElementById("dlbl_bm_bar");if(old)old.remove();
+var bar=document.createElement("div");bar.id="dlbl_bm_bar";
+bar.style.cssText="position:fixed;right:16px;bottom:16px;z-index:999999;background:#0b63b8;color:#fff;padding:12px 16px;border-radius:12px;font:700 13px Arial,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,0.35);max-width:380px;line-height:1.45;";
+bar.textContent="⏳ Đang kết nối phiên D-Office để lấy văn bản mới...";
+document.body.appendChild(bar);
+function findCtx(){
+ var c={auth:null,nvid:null,madv:null,api:"https://gwdoffice.npc.com.vn"};
+ function walk(o,dep){
+  if(!o||dep>4)return;
+  if(typeof o==="string"){if(!c.auth&&/^eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\./.test(o.trim()))c.auth="Bearer "+o.trim();return;}
+  if(typeof o!=="object")return;
+  if(!c.auth){var t=o.accessToken||o.access_token||o.token||o.Token||o.jwt;if(typeof t==="string"&&t.length>20)c.auth=t.startsWith("Bearer ")?t:"Bearer "+t;}
+  if(!c.nvid&&(o.ID_NV||o.id_nv||o.nvid))c.nvid=String(o.ID_NV||o.id_nv||o.nvid);
+  if(!c.madv&&(o.ID_DV||o.id_dv||o.madv))c.madv=String(o.ID_DV||o.id_dv||o.madv);
+  for(var k in o){try{walk(o[k],dep+1);}catch(e){}}
+ }
+ [localStorage,sessionStorage].forEach(function(st){
+  for(var i=0;i<st.length;i++){
+   var k=st.key(i),v=st.getItem(k);if(!v)continue;
+   if(k==="API_DOFFICE"&&v.startsWith("http")){try{c.api=new URL(v).origin;}catch(e){}}
+   if(/^eyJ/.test(v.trim()))walk(v,0);
+   else if(v[0]==="{"||v[0]==="["){try{walk(JSON.parse(v),0);}catch(e){}}
+  }
+ });
+ if(window.__dlblBmAuth)c.auth=window.__dlblBmAuth;
+ if(window.__dlblBmNv)c.nvid=window.__dlblBmNv;
+ if(window.__dlblBmDv)c.madv=window.__dlblBmDv;
+ return c;
+}
+function hookOnce(){
+ return new Promise(function(resolve){
+  if(!window.__dlblBmHook){
+   window.__dlblBmHook=1;
+   var oO=XMLHttpRequest.prototype.open,oH=XMLHttpRequest.prototype.setRequestHeader;
+   XMLHttpRequest.prototype.open=function(m,u){this.__u=String(u||"");if(this.__u.includes("gwdoffice")){try{var q=new URL(this.__u,location.origin).searchParams;if(q.get("nvid"))window.__dlblBmNv=q.get("nvid");if(q.get("ID_NV"))window.__dlblBmNv=q.get("ID_NV");if(q.get("madv"))window.__dlblBmDv=q.get("madv");if(q.get("ID_DV"))window.__dlblBmDv=q.get("ID_DV");}catch(e){}}return oO.apply(this,arguments);};
+   XMLHttpRequest.prototype.setRequestHeader=function(n,v){if(this.__u&&this.__u.includes("gwdoffice")&&String(n).toLowerCase()==="authorization"&&v){window.__dlblBmAuth=v;if(window.__dlblBmCb){var cb=window.__dlblBmCb;window.__dlblBmCb=null;cb();}}return oH.apply(this,arguments);};
+  }
+  window.__dlblBmCb=function(){resolve(true);};
+  var sBtn=Array.from(document.querySelectorAll("button")).find(function(b){return /tìm kiếm|làm mới/i.test(b.textContent||"");});
+  if(sBtn)sBtn.click();
+  setTimeout(function(){resolve(!!window.__dlblBmAuth);},5000);
+ });
+}
+var ctx=findCtx();
+if(!ctx.auth){bar.textContent="⏳ Đang nhận phiên đăng nhập D-Office...";await hookOnce();ctx=findCtx();}
+function fmtD(r){
+ if(!r)return{d:"",i:"",y:""};var s=String(r).trim(),m=/^(\\d{4})-(\\d{2})-(\\d{2})/.exec(s);
+ if(m)return{d:m[3]+"/"+m[2]+"/"+m[1],i:m[1]+"-"+m[2]+"-"+m[3],y:m[1]};
+ m=/^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})/.exec(s);
+ if(m){var dd=m[1].padStart(2,"0"),mm=m[2].padStart(2,"0");return{d:dd+"/"+mm+"/"+m[3],i:m[3]+"-"+mm+"-"+dd,y:m[3]};}
+ var dt=new Date(s);if(!isNaN(dt)){var dd=String(dt.getDate()).padStart(2,"0"),mm=String(dt.getMonth()+1).padStart(2,"0"),yy=String(dt.getFullYear());return{d:dd+"/"+mm+"/"+yy,i:yy+"-"+mm+"-"+dd,y:yy};}
+ return{d:s,i:"",y:""};
+}
+var now=new Date(),from=DAYS>=360?new Date(now.getFullYear(),0,1):new Date(now.getTime()-DAYS*86400000);
+var cut=from.getFullYear()+"-"+String(from.getMonth()+1).padStart(2,"0")+"-"+String(from.getDate()).padStart(2,"0");
+var hdr={"Content-Type":"application/json","Accept":"application/json, text/plain, */*"};
+if(ctx.auth)hdr["Authorization"]=ctx.auth;
+var qs=(ctx.nvid&&ctx.madv)?("?nvid="+ctx.nvid+"&madv="+ctx.madv):"";
+var base={DateFrom:from.toISOString(),DateTo:now.toISOString(),NoiGui:null,dviNhan:0,IDPhongBanChuTri:0,TinhTrang:null,MainKeyWord:"",ID_LOAI_VB:0,ID_SO_VB:0,NguoiKyVB:null,LoaiVB:"all",NAM:now.getFullYear(),KY_HIEU:null,IDLanhDaoChiDao:null,IDPhongBanBanHanh:0,SO_DEN:null,IDChuyenVienXL:0};
+async function qApi(ext){
+ var r=await fetch(ctx.api+"/v1/congviec/Searching/advancedsearch"+qs,{method:"POST",headers:hdr,credentials:"include",body:JSON.stringify(Object.assign({},base,ext))});
+ if(!r.ok)throw new Error("HTTP "+r.status);
+ var j=await r.json();return Array.isArray(j)?j:(j.Data||j.data||[]);
+}
+var docs=[],seen={},pc=0,dl=0;
+async function grab(ext,grp){
+ bar.textContent="⏳ Đang lấy văn bản "+grp+" trực tuyến từ D-Office...";
+ var arr=[];try{arr=await qApi(ext);}catch(e){arr=await qApi(Object.assign({},ext,{DateFrom:null,DateTo:null}));}
+ if(!arr.length&&DAYS<360){try{arr=await qApi(Object.assign({},ext,{DateFrom:null,DateTo:null}));}catch(e){}}
+ arr.forEach(function(it){
+  var skh=String(it.KY_HIEU||it.SO_KY_HIEU||"").trim().replace(/Ð/g,"Đ"),ty=String(it.TRICH_YEU||"").replace(/\\s+/g," ").trim();
+  if(!skh||!ty)return;
+  var dt=fmtD(it.NGAY_VB||"");if(dt.i&&dt.i<cut)return;
+  var k=skh.toUpperCase()+"|"+(dt.y||now.getFullYear());if(seen[k])return;seen[k]=1;
+  docs.push({skh:skh,ty:ty,date:dt.d,date_iso:dt.i,year:dt.y||String(now.getFullYear()),nbh:String(it.NOI_BAN_HANH||"").trim(),signer:String(it.NGUOI_KY||"").trim(),drafter:String(it.NGUOI_SOAN||"").trim(),group:grp});
+  if(grp==="PCNB")pc++;else dl++;
+ });
+}
+try{
+ if(WP)await grab({LoaiVB:"all",NoiGui:"Công ty Điện lực Ninh Bình"},"PCNB");
+ if(WD){await grab({LoaiVB:"vbdi",NoiGui:null},"DLBL");await grab({LoaiVB:"vbnb",NoiGui:null},"DLBL");}
+ if(!win||win.closed)win=window.open(T_URL,"dlbl_thuvien_sync");
+ var payload={type:"DLBL_ONLINE_SYNC_PUSH",res:{ok:true,docs:docs,tasks:[],stats:{pcnbFetched:pc,dlblFetched:dl},fetchedAt:new Date().toLocaleString("vi-VN")}};
+ var acked=false;
+ function onAck(e){if(e.origin===T_ORI&&e.data&&e.data.type==="DLBL_ONLINE_SYNC_ACK"){acked=true;window.removeEventListener("message",onAck);bar.style.background="#0a8f5b";bar.textContent="✅ Đã đồng bộ trực tuyến "+docs.length+" VB (PCNB: "+pc+", ĐLBL: "+dl+") sang Thư viện ĐLBL!";setTimeout(function(){bar.remove();},5000);}}
+ window.addEventListener("message",onAck);
+ bar.textContent="📤 Đang truyền "+docs.length+" văn bản sang tab Thư viện ĐLBL (hãy đảm bảo bạn đã đăng nhập Thư viện)...";
+ var tries=0,iv=setInterval(function(){tries++;if(acked||tries>45||!win||win.closed){clearInterval(iv);if(!acked)bar.textContent="⚠️ Hãy mở tab Thư viện ĐLBL và đăng nhập để nhận "+docs.length+" VB!";return;}try{win.postMessage(payload,T_ORI);}catch(e){}},650);
+}catch(err){
+ bar.style.background="#dc2626";bar.textContent="❌ Lỗi lấy dữ liệu D-Office: "+(err.message||err)+" — Hãy bấm vào mục Tìm kiếm trên D-Office rồi bấm lại nút Đồng bộ!";setTimeout(function(){bar.remove();},7000);
+}
+})();`;
+  return "javascript:" + encodeURIComponent(fnBody.replace(/\n+/g, ""));
+}
+
+function updateBookmarkletHref() {
+  const link = document.getElementById("bmDragLink");
+  if (!link) return;
+  const days = document.getElementById("onDaysSel") ? document.getElementById("onDaysSel").value : "30";
+  const wp = document.getElementById("onChkPcnb") ? document.getElementById("onChkPcnb").checked : true;
+  const wd = document.getElementById("onChkDlbl") ? document.getElementById("onChkDlbl").checked : true;
+  link.href = buildBookmarkletCode(days, wp, wd);
+}
+["onDaysSel","onChkPcnb","onChkDlbl"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("change", updateBookmarkletHref);
+});
+document.getElementById("bmDragLink").onclick = e => {
+  e.preventDefault();
+  toast("💡 Hãy GIỮ CHUỘT KÉO nút này thả lên Thanh dấu trang Chrome (không bấm trực tiếp ở đây)!");
+};
+document.getElementById("bmCopyBtn").onclick = () => {
+  updateBookmarkletHref();
+  copyStr(document.getElementById("bmDragLink").href);
+  toast("✅ Đã copy mã nút! Bấm Ctrl+D trên Chrome -> Sửa -> Dán vào ô URL.");
+};
+
 function renderExtStatus() {
+  updateBookmarkletHref();
   const box = document.getElementById("extStatusBox");
-  const help = document.getElementById("extInstallHelp");
   if (!box) return;
   if (EXT_READY) {
     box.style.background = "#ecfdf5"; box.style.borderColor = "#6ee7b7"; box.style.color = "#065f46";
-    box.innerHTML = "🟢 <b>Đã kết nối Tiện ích Cầu nối D-Office!</b> Hãy mở tab <b>doffice.npc.com.vn</b> đã đăng nhập rồi bấm nút xanh bên dưới để lấy dữ liệu trực tuyến (không cần tải file).";
-    if (help) help.open = false;
+    box.innerHTML = "🟢 <b>Đã kết nối Tiện ích mở rộng D-Office!</b>";
   } else {
-    box.style.background = "#fff7ed"; box.style.borderColor = "#fdba74"; box.style.color = "#9a3412";
-    box.innerHTML = "🟠 <b>Chưa phát hiện Tiện ích Cầu nối D-Office trên trình duyệt này.</b> Hãy cài 1 lần theo 4 bước bên dưới (20 giây) để bật đồng bộ trực tuyến không cần tải file, hoặc dùng tab <b>📊 Nhập Excel dự phòng</b>.";
-    if (help) help.open = true;
+    box.style.background = "#f8fafc"; box.style.borderColor = "#cbd5e1"; box.style.color = "#475569";
+    box.innerHTML = "⚪ Chưa cài tiện ích mở rộng (không sao — hãy dùng <b>nút kéo thả Thanh dấu trang</b> ở phía trên, chạy trên mọi máy Công ty kể cả khi Chrome khóa Developer mode!).";
   }
 }
 
@@ -2968,22 +3112,24 @@ function mergeOnlineDofficePayload(res, logEl) {
 }
 
 window.addEventListener("message", (ev) => {
-  if (ev.origin !== window.location.origin || !ev.data) return;
+  const allowedOrigin = ev.origin === window.location.origin || ev.origin === "https://doffice.npc.com.vn";
+  if (!allowedOrigin || !ev.data) return;
   if (ev.data.type === "DLBL_EXT_READY") {
     EXT_READY = true;
     renderExtStatus();
     return;
   }
   if (ev.data.type === "DLBL_ONLINE_SYNC_PUSH" && ev.data.res) {
-    EXT_READY = true;
-    renderExtStatus();
+    if (ev.origin === window.location.origin) { EXT_READY = true; renderExtStatus(); }
     if (!LIB) {
       window._pendingOnlinePush = ev.data.res;
+      window._pendingOnlineSrc = { source: ev.source, origin: ev.origin };
       toast("⚡ Đã nhận dữ liệu từ D-Office! Hãy đăng nhập để tự động nhập vào thư viện.");
       return;
     }
     openSyncModal("sp-online");
     mergeOnlineDofficePayload(ev.data.res, document.getElementById("onSyncLog"));
+    try { if (ev.source) ev.source.postMessage({ type: "DLBL_ONLINE_SYNC_ACK", ok: true }, ev.origin); } catch {}
   }
 });
 
