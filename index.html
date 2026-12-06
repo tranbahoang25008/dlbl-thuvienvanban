@@ -4,12 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<title>Điện lực Bình Lục — Hệ thống Thư viện &amp; Tra cứu Văn bản PCNB</title>
+<title>CÔNG TY ĐIỆN LỰC NINH BÌNH - ĐIỆN LỰC BÌNH LỤC - Thư viện Văn bản PCNB</title>
 <style>
   :root {
     --evn: #0b63b8;
     --evn-dark: #084d91;
-    --evn-light: #1574cf;
     --evn-soft: #e8f2fc;
     --evn-border: #2b7bd3;
     --bg: #f3f6fa;
@@ -17,399 +16,297 @@
     --border: #dce5f0;
     --text: #0f172a;
     --muted: #475569;
-    --green: #15803d;
+    --green: #0a8f5b;
     --red: #dc2626;
     --hl-bg: #fef08a;
     --hl-fg: #713f12;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: "Segoe UI", Roboto, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    font-family: Arial, "Segoe UI", Roboto, sans-serif;
     background: var(--bg);
     color: var(--text);
     line-height: 1.48;
   }
 
-  /* ===== LOGIN GATE (EVN / ĐIỆN LỰC BÌNH LỤC STYLE) ===== */
-  #loginScreen {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    background: var(--bg);
-  }
-  .login-banner {
-    background: var(--evn);
-    color: #fff;
-    padding: 14px 24px;
-    box-shadow: 0 2px 8px rgba(11,99,184,0.22);
-  }
-  .login-banner h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
-  .login-banner p { font-size: 12px; opacity: 0.9; margin-top: 2px; }
-  .login-center {
-    flex: 1;
+  /* ===== LOGIN / REGISTER / ACTIVATE OVERLAY (MATCHING dlbl-theodoitonthat.vercel.app) ===== */
+  #lg {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, #0b5cad, #0b7ad1);
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 24px 16px;
+    padding: 16px;
+    overflow-y: auto;
+    z-index: 500;
   }
-  .login-card {
+  .lg-card {
     width: 100%;
-    max-width: 430px;
+    max-width: 400px;
     background: #fff;
-    border: 1.5px solid var(--evn-border);
-    border-radius: 14px;
-    padding: 28px 26px 24px;
-    box-shadow: 0 12px 34px rgba(11,99,184,0.12);
+    border-radius: 12px;
+    padding: 24px 24px 20px;
+    box-shadow: 0 18px 48px rgba(4, 34, 74, 0.34);
   }
-  .login-icon {
-    width: 54px; height: 54px; margin: 0 auto 12px;
-    border-radius: 13px; background: var(--evn); color: #fff;
-    font-size: 26px; display: flex; align-items: center; justify-content: center;
+  .lg-card h2 {
+    text-align: center;
+    color: #0b5cad;
+    font-size: 15.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-bottom: 4px;
   }
-  .login-card h2 { text-align: center; font-size: 18px; color: var(--evn); font-weight: 700; margin-bottom: 4px; }
-  .login-card .sub { text-align: center; font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
-  .sec-tag {
-    display: block; width: fit-content; margin: 0 auto 10px;
-    background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;
-    padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  .lg-sub {
+    text-align: center;
+    color: #52637a;
+    font-size: 13px;
+    margin-bottom: 16px;
   }
-  .lbl { display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 6px; }
-  .pw-box { position: relative; margin-bottom: 12px; }
-  .pw-box input {
-    width: 100%; padding: 11px 42px 11px 13px;
-    border: 1.5px solid #cbd5e1; border-radius: 9px; font-size: 15px; outline: none;
+  .lg-in {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14.5px;
+    outline: none;
+    margin-bottom: 10px;
+    font-family: inherit;
   }
-  .pw-box input:focus { border-color: var(--evn); box-shadow: 0 0 0 3px rgba(11,99,184,0.14); }
-  .pw-eye {
-    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-    border: none; background: transparent; cursor: pointer; font-size: 16px; color: #64748b;
+  .lg-in:focus { border-color: #0b6fc2; box-shadow: 0 0 0 3px rgba(11,111,194,0.14); }
+  .pw-w { position: relative; margin-bottom: 10px; }
+  .pw-w .lg-in { margin-bottom: 0; padding-right: 40px; }
+  .pw-e {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    border: none; background: transparent; cursor: pointer; font-size: 15px; color: #64748b; padding: 4px;
   }
-  .rem-row {
-    display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted);
-    margin-bottom: 15px; cursor: pointer; user-select: none;
+  .lg-rem {
+    display: flex; align-items: center; gap: 7px; font-size: 13px; color: #475569;
+    margin: 4px 0 14px; cursor: pointer; user-select: none;
   }
-  .btn-login {
-    width: 100%; padding: 11px; border: none; border-radius: 9px;
-    background: var(--evn); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+  .lg-btn {
+    width: 100%; padding: 10.5px; border: none; border-radius: 8px;
+    background: #0b6fc2; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
   }
-  .btn-login:hover { background: var(--evn-dark); }
-  .btn-login:disabled { opacity: 0.65; cursor: wait; }
-  .err-box {
-    margin-top: 12px; padding: 9px 12px; border-radius: 8px;
-    background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
-    font-size: 12.5px; display: none;
+  .lg-btn:hover { background: #09599e; }
+  .lg-btn:disabled { opacity: 0.65; cursor: wait; }
+  .lg-btn-green { background: #0a8f5b; }
+  .lg-btn-green:hover { background: #087349; }
+  .lg-links {
+    margin-top: 13px; display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px; font-size: 12.5px;
   }
-  .err-box.show { display: block; }
-  .login-foot {
-    margin-top: 16px; padding-top: 12px; border-top: 1px solid #e2e8f0;
-    text-align: center; font-size: 11.5px; color: #64748b;
+  .lg-link { color: #0b6fc2; text-decoration: none; font-weight: 600; cursor: pointer; background: none; border: none; font-family: inherit; font-size: 12.5px; }
+  .lg-link:hover { text-decoration: underline; }
+  .lg-link-g { color: #0a8f5b; }
+  .lg-msg {
+    margin-top: 10px; padding: 9px 11px; border-radius: 8px; font-size: 12.5px; display: none; line-height: 1.45;
+  }
+  .lg-msg.err { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+  .lg-msg.ok { display: block; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+  .lg-sec { display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
+  .lg-sec.open { display: block; }
+  .lg-sec h3 { font-size: 14px; color: #0b5cad; margin-bottom: 8px; }
+  .lg-hint { font-size: 12px; color: #475569; margin-bottom: 9px; line-height: 1.45; }
+  .code-out {
+    width: 100%; min-height: 68px; font-family: Consolas, monospace; font-size: 11.5px;
+    padding: 8px; border: 1px solid #93c5fd; border-radius: 7px; background: #f8fafc;
+    margin: 7px 0; resize: vertical;
+  }
+  .lg-foot {
+    margin-top: 14px; padding-top: 10px; border-top: 1px solid #edf2f7;
+    text-align: center; font-size: 11px; color: #64748b;
   }
 
-  /* ===== MAIN SHELL (MATCHING dlbl-theodoitonthat.vercel.app) ===== */
+  /* ===== MAIN SHELL (ĐIỆN LỰC BÌNH LỤC) ===== */
   #appScreen { display: none; }
   .top-header {
-    background: var(--evn);
-    color: #fff;
-    padding: 12px 22px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
+    background: var(--evn); color: #fff; padding: 11px 22px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
   }
-  .top-header h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.25px; }
+  .top-header h1 { font-size: 15.5px; font-weight: 700; letter-spacing: 0.2px; }
   .top-header p { font-size: 12px; color: #dbeafe; margin-top: 1px; }
-  .top-actions { display: flex; gap: 8px; align-items: center; }
-  .top-btn {
-    border: 1px solid rgba(255,255,255,0.32);
-    background: rgba(255,255,255,0.14);
-    color: #fff; padding: 6px 12px; border-radius: 8px;
-    font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  .top-actions { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  .user-chip {
+    background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28);
+    padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
   }
-  .top-btn:hover { background: rgba(255,255,255,0.25); }
-  .top-btn-lock { background: rgba(220,38,38,0.3); border-color: rgba(254,202,202,0.5); }
-  .top-btn-lock:hover { background: rgba(220,38,38,0.52); }
+  .top-btn {
+    border: 1px solid rgba(255,255,255,0.32); background: rgba(255,255,255,0.14);
+    color: #fff; padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .top-btn:hover { background: rgba(255,255,255,0.26); }
+  .top-btn-lock { background: rgba(220,38,38,0.34); border-color: rgba(254,202,202,0.55); }
+  .top-btn-lock:hover { background: rgba(220,38,38,0.55); }
 
-  /* Horizontal Pill Tab Bar exactly like dlbl-theodoitonthat */
   .tab-bar-wrap {
-    background: #f8fafc;
-    border-bottom: 1px solid #e2e8f0;
-    padding: 10px 20px;
-    position: sticky;
-    top: 0;
-    z-index: 90;
-    overflow-x: auto;
+    background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 9px 18px;
+    position: sticky; top: 0; z-index: 90;
   }
   .tab-bar {
-    max-width: 1460px;
-    margin: 0 auto;
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    flex-wrap: wrap;
+    max-width: 1460px; margin: 0 auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
   }
   .nav-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 6px 11px;
-    border-radius: 8px;
-    border: 1px solid #d7e2ee;
-    background: #fff;
-    color: #334155;
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.14s;
+    display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 8px;
+    border: 1px solid #d7e2ee; background: #fff; color: #334155; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: all 0.14s;
   }
   .nav-pill:hover { background: var(--evn-soft); border-color: #93c5fd; }
-  .nav-pill.active {
-    background: var(--evn-soft);
-    border-color: #93c5fd;
-    color: var(--evn);
-    box-shadow: 0 1px 4px rgba(11,99,184,0.12);
-  }
-  .t-cnt {
-    font-size: 11px; background: #edf2f7; color: #475569;
-    padding: 1px 6px; border-radius: 999px; font-weight: 700;
-  }
+  .nav-pill.active { background: var(--evn-soft); border-color: #93c5fd; color: var(--evn); box-shadow: 0 1px 4px rgba(11,99,184,0.12); }
+  .nav-pill.hidden { display: none; }
+  .t-cnt { font-size: 11px; background: #edf2f7; color: #475569; padding: 1px 6px; border-radius: 999px; font-weight: 700; }
   .nav-pill.active .t-cnt { background: var(--evn); color: #fff; }
-  .c-blue { color: #0b63b8; }
-  .c-green { color: #15803d; }
-  .c-red { color: #dc2626; }
-  .c-purple { color: #7e22ce; }
-  .c-amber { color: #b45309; }
+  .t-cnt-red { background: #dc2626 !important; color: #fff !important; }
+  .c-blue { color: #0b63b8; } .c-green { color: #15803d; } .c-red { color: #dc2626; } .c-purple { color: #7e22ce; } .c-amber { color: #b45309; }
 
-  .page-wrap {
-    max-width: 1460px;
-    margin: 16px auto 40px;
-    padding: 0 18px;
-  }
+  .page-wrap { max-width: 1460px; margin: 16px auto 40px; padding: 0 18px; }
 
-  /* ===== OVERVIEW DASHBOARD PANELS (MATCHING SCREENSHOT) ===== */
+  /* ===== OVERVIEW PANELS ===== */
   .evn-panel {
-    background: #fff;
-    border: 1.5px solid var(--evn-border);
-    border-radius: 14px;
-    padding: 16px 18px 18px;
-    margin-bottom: 16px;
-    box-shadow: 0 2px 10px rgba(11,99,184,0.06);
+    background: #fff; border: 1.5px solid var(--evn-border); border-radius: 14px;
+    padding: 16px 18px 18px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(11,99,184,0.06);
   }
-  .evn-panel-title {
-    text-align: center;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--evn);
-    letter-spacing: 0.3px;
-    margin-bottom: 14px;
-  }
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 14px;
-  }
+  .evn-panel-title { text-align: center; font-size: 15px; font-weight: 700; color: var(--evn); margin-bottom: 14px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
   @media (max-width: 1080px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 600px) { .kpi-grid { grid-template-columns: 1fr; } }
-
   .kpi-card {
-    background: linear-gradient(180deg, #0c6bc6 0%, #0959a8 100%);
-    color: #fff;
-    border-radius: 12px;
-    padding: 14px 14px 12px;
-    text-align: center;
-    cursor: pointer;
+    background: linear-gradient(180deg, #0c6bc6 0%, #0959a8 100%); color: #fff;
+    border-radius: 12px; padding: 14px 14px 12px; text-align: center; cursor: pointer;
     transition: transform 0.14s, box-shadow 0.14s;
   }
   .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(11,99,184,0.28); }
-  .kpi-lbl { font-size: 11.5px; font-weight: 600; opacity: 0.92; text-transform: uppercase; letter-spacing: 0.3px; }
-  .kpi-val { font-size: 28px; font-weight: 800; margin: 3px 0 9px; letter-spacing: 0.5px; }
-  .kpi-pill {
-    background: #fff;
-    border-radius: 999px;
-    padding: 3px 10px;
-    font-size: 11.5px;
-    font-weight: 700;
-    margin-top: 5px;
-  }
-  .kp-green { color: var(--green); }
-  .kp-red { color: #b91c1c; }
-  .kp-blue { color: var(--evn); }
+  .kpi-lbl { font-size: 11.5px; font-weight: 600; opacity: 0.92; text-transform: uppercase; }
+  .kpi-val { font-size: 28px; font-weight: 800; margin: 3px 0 9px; }
+  .kpi-pill { background: #fff; border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 700; margin-top: 5px; }
+  .kp-green { color: #15803d; } .kp-red { color: #b91c1c; } .kp-blue { color: var(--evn); }
 
   .sec-panel {
-    background: #fff;
-    border: 1px solid var(--border);
-    border-top: 3.5px solid var(--evn);
-    border-radius: 13px;
-    padding: 16px 18px;
-    margin-bottom: 16px;
+    background: #fff; border: 1px solid var(--border); border-top: 3.5px solid var(--evn);
+    border-radius: 13px; padding: 16px 18px; margin-bottom: 16px;
   }
   .sec-head {
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
-    font-size: 14px; font-weight: 700; color: var(--evn);
-    text-transform: uppercase; margin-bottom: 13px;
+    font-size: 14px; font-weight: 700; color: var(--evn); text-transform: uppercase; margin-bottom: 12px;
   }
-  .big-search {
-    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
-  }
-  .big-search input {
-    flex: 1; min-width: 240px; padding: 11px 15px;
-    border: 1.5px solid #93c5fd; border-radius: 10px; font-size: 14.5px; outline: none;
-  }
-  .big-search input:focus { border-color: var(--evn); box-shadow: 0 0 0 3px rgba(11,99,184,0.14); }
-  .big-search button {
-    padding: 11px 20px; border: none; border-radius: 10px;
-    background: var(--evn); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
-  }
-  .big-search button:hover { background: var(--evn-dark); }
-
+  .big-search { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .big-search input { flex: 1; min-width: 240px; padding: 10px 14px; border: 1.5px solid #93c5fd; border-radius: 10px; font-size: 14.5px; outline: none; }
+  .big-search button { padding: 10px 18px; border: none; border-radius: 10px; background: var(--evn); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
   .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .qchip {
-    background: #f1f5f9; border: 1px solid #cbd5e1; color: #1e293b;
-    padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
-  }
+  .qchip { background: #f1f5f9; border: 1px solid #cbd5e1; color: #1e293b; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; }
   .qchip:hover { background: var(--evn-soft); border-color: var(--evn-border); color: var(--evn); }
 
   .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   @media (max-width: 900px) { .split-2 { grid-template-columns: 1fr; } }
-  .sub-card {
-    background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 15px;
-  }
-  .sub-card h3 {
-    font-size: 13.5px; color: var(--evn); font-weight: 700; margin-bottom: 11px;
-    padding-bottom: 7px; border-bottom: 1px solid #e2e8f0;
-  }
-  .bar-item {
-    display: grid; grid-template-columns: 205px 1fr 48px; gap: 8px; align-items: center;
-    padding: 4px 6px; border-radius: 7px; cursor: pointer; font-size: 12.5px;
-  }
+  .sub-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 15px; }
+  .sub-card h3 { font-size: 13.5px; color: var(--evn); font-weight: 700; margin-bottom: 11px; padding-bottom: 7px; border-bottom: 1px solid #e2e8f0; }
+  .bar-item { display: grid; grid-template-columns: 205px 1fr 48px; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 7px; cursor: pointer; font-size: 12.5px; }
   .bar-item:hover { background: var(--evn-soft); }
   .bar-tr { background: #e2e8f0; height: 12px; border-radius: 999px; overflow: hidden; }
   .bar-fl { background: linear-gradient(90deg, #0b63b8, #38bdf8); height: 100%; border-radius: 999px; }
-  .bar-n { text-align: right; font-weight: 700; color: #0f172a; }
+  .bar-n { text-align: right; font-weight: 700; }
 
-  /* ===== SEARCH & LIST VIEW ===== */
-  .search-panel {
-    background: #fff;
-    border: 1.5px solid #bfdbfe;
-    border-radius: 12px;
-    padding: 13px 15px;
-    margin-bottom: 13px;
-  }
+  /* ===== SEARCH & DOC LIST ===== */
+  .search-panel { background: #fff; border: 1.5px solid #bfdbfe; border-radius: 12px; padding: 13px 15px; margin-bottom: 13px; }
   .s-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .s-box { flex: 1; min-width: 240px; position: relative; }
-  .s-box input {
-    width: 100%; padding: 9px 36px 9px 36px; border: 1.5px solid #cbd5e1; border-radius: 9px;
-    font-size: 14px; outline: none;
-  }
+  .s-box input { width: 100%; padding: 9px 36px; border: 1.5px solid #cbd5e1; border-radius: 9px; font-size: 14px; outline: none; }
   .s-box input:focus { border-color: var(--evn); box-shadow: 0 0 0 3px rgba(11,99,184,0.12); }
   .s-ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #64748b; }
-  .s-clr {
-    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-    width: 22px; height: 22px; border-radius: 50%; border: none; background: #e2e8f0;
-    cursor: pointer; display: none; align-items: center; justify-content: center; font-size: 12px;
-  }
+  .s-clr { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border-radius: 50%; border: none; background: #e2e8f0; cursor: pointer; display: none; align-items: center; justify-content: center; font-size: 12px; }
   .s-clr.show { display: flex; }
-  .s-row select {
-    padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12.5px; background: #f8fafc;
-  }
-  .v-btn {
-    border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
-    padding: 7px 11px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;
-  }
+  .s-row select { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12.5px; background: #f8fafc; }
+  .v-btn { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; padding: 7px 11px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
   .v-btn.active { background: var(--evn); color: #fff; border-color: var(--evn); }
-
-  .dept-chips {
-    margin-top: 10px; padding-top: 10px; border-top: 1px dashed #dce5f0;
-    display: flex; flex-wrap: wrap; gap: 6px;
-  }
-  .dchip {
-    border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
-    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
-  }
-  .dchip:hover { background: var(--evn-soft); border-color: var(--evn-border); color: var(--evn); }
+  .dept-chips { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #dce5f0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .dchip { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; }
   .dchip.active { background: var(--evn); color: #fff; border-color: var(--evn); }
-
-  .result-bar {
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-    margin-bottom: 10px; font-size: 13px; color: #334155;
-  }
+  .result-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; font-size: 13px; color: #334155; }
   .result-bar strong { color: var(--evn); }
 
-  .doc-card {
-    background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--evn);
-    border-radius: 11px; padding: 13px 16px; margin-bottom: 10px;
-    transition: box-shadow 0.14s, border-color 0.14s;
-  }
-  .doc-card:hover { border-color: #93c5fd; box-shadow: 0 3px 12px rgba(11,99,184,0.08); }
+  .doc-card { background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--evn); border-radius: 11px; padding: 13px 16px; margin-bottom: 10px; }
   .doc-card.key { border-left-color: #15803d; }
   .doc-card.exp { border-left-color: #dc2626; background: #fffcfc; }
-
   .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; align-items: center; }
   .b { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 5px; font-size: 11.5px; font-weight: 600; }
   .b-num { background: #0f172a; color: #fff; font-size: 12px; }
-  .b-qd { background: #ede9fe; color: #5b21b6; }
-  .b-tb { background: #dcfce7; color: #166534; }
-  .b-cv { background: #dbeafe; color: #1e40af; }
-  .b-ot { background: #ffedd5; color: #9a3412; }
+  .b-qd { background: #ede9fe; color: #5b21b6; } .b-tb { background: #dcfce7; color: #166534; }
+  .b-cv { background: #dbeafe; color: #1e40af; } .b-ot { background: #ffedd5; color: #9a3412; }
   .b-dp { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
   .b-dm { background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; font-weight: 500; }
   .b-dt { background: #f8fafc; color: #334155; font-weight: 500; }
   .b-key { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
   .b-exp { background: #fee2e2; color: #991b1b; }
-
   .d-title { font-size: 14.5px; font-weight: 700; color: var(--evn); margin-bottom: 4px; }
   .d-meta { font-size: 12px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
   .d-sum { font-size: 13px; color: #334155; margin-bottom: 7px; }
-  .d-note {
-    background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
-    padding: 5px 10px; border-radius: 7px; font-size: 12px; margin-bottom: 7px;
-  }
+  .d-note { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 5px 10px; border-radius: 7px; font-size: 12px; margin-bottom: 7px; }
   .doc-card.exp .d-note { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
   .kws { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
   .kw { background: #eef2ff; color: #3730a3; font-size: 11px; padding: 1px 7px; border-radius: 999px; cursor: pointer; }
-  .kw:hover { background: #c7d2fe; }
-
   .d-act { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; border-top: 1px solid #edf2f7; }
-  .btn {
-    display: inline-flex; align-items: center; gap: 4px; padding: 5px 11px; border-radius: 7px;
-    font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; border: 1px solid transparent;
-  }
-  .btn-do { background: var(--evn); color: #fff; }
-  .btn-do:hover { background: var(--evn-dark); }
-  .btn-g { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
-  .btn-g:hover { background: #e2e8f0; }
-
-  .att-box {
-    margin-top: 8px; background: #f8fafc; border: 1px solid var(--border);
-    border-radius: 7px; padding: 8px 10px; display: none; font-size: 12px;
-  }
+  .btn { display: inline-flex; align-items: center; gap: 4px; padding: 5px 11px; border-radius: 7px; font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; border: 1px solid transparent; }
+  .btn-do { background: var(--evn); color: #fff; } .btn-do:hover { background: var(--evn-dark); }
+  .btn-green { background: #0a8f5b; color: #fff; } .btn-green:hover { background: #087349; }
+  .btn-red { background: #dc2626; color: #fff; } .btn-red:hover { background: #b91c1c; }
+  .btn-g { background: #f1f5f9; color: #334155; border-color: #cbd5e1; } .btn-g:hover { background: #e2e8f0; }
+  .att-box { margin-top: 8px; background: #f8fafc; border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; display: none; font-size: 12px; }
   .att-box.open { display: block; }
-  .att-i { padding: 3px 0; border-bottom: 1px dashed #e2e8f0; }
-  .att-i:last-child { border-bottom: none; }
+  .att-i { padding: 3px 0; border-bottom: 1px dashed #e2e8f0; } .att-i:last-child { border-bottom: none; }
 
   .tbl-wrap { background: #fff; border: 1px solid var(--border); border-radius: 11px; overflow-x: auto; }
   table.dtbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  table.dtbl th {
-    background: var(--evn); color: #fff; text-align: left; padding: 9px 10px;
-    font-size: 11.5px; text-transform: uppercase; white-space: nowrap;
-  }
+  table.dtbl th { background: var(--evn); color: #fff; text-align: left; padding: 9px 10px; font-size: 11.5px; text-transform: uppercase; white-space: nowrap; }
   table.dtbl td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
   table.dtbl tr:nth-child(even) td { background: #f8fafc; }
-  table.dtbl tr:hover td { background: var(--evn-soft); }
-
-  .pager {
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-    margin-top: 14px; background: #fff; border: 1px solid var(--border); padding: 10px 14px;
-    border-radius: 10px; font-size: 12.5px;
-  }
+  .pager { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; background: #fff; border: 1px solid var(--border); padding: 10px 14px; border-radius: 10px; font-size: 12.5px; }
   .pg-btns { display: flex; gap: 5px; flex-wrap: wrap; }
-  .pg-b {
-    border: 1px solid #cbd5e1; background: #fff; color: #334155;
-    padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
-  }
+  .pg-b { border: 1px solid #cbd5e1; background: #fff; color: #334155; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
   .pg-b.active { background: var(--evn); color: #fff; border-color: var(--evn); }
   .pg-b:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* ===== ADMIN RBAC TAGS & FORMS (MATCHING dlbl-theodoitonthat) ===== */
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .tag.adm { background: #ede9fe; color: #5b21b6; }
+  .tag.app { background: #dbeafe; color: #1e40af; }
+  .tag.usr { background: #f1f5f9; color: #334155; }
+  .tag.act { background: #dcfce7; color: #166534; }
+  .tag.pnd { background: #fef3c7; color: #92400e; }
+  .tag.blk { background: #fee2e2; color: #991b1b; }
+  .tag.rej { background: #f3f4f6; color: #6b7280; text-decoration: line-through; }
+
+  .adm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 960px) { .adm-grid { grid-template-columns: 1fr; } }
+  .adm-box { background: #fff; border: 1px solid var(--border); border-top: 3.5px solid var(--evn); border-radius: 12px; padding: 15px 16px; }
+  .adm-box h3 { font-size: 14px; color: var(--evn); margin-bottom: 10px; }
+  .f-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 9px; }
+  @media (max-width: 560px) { .f-row { grid-template-columns: 1fr; } }
+  .f-lbl { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+  .f-in, .role-sel {
+    width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13px; font-family: inherit;
+  }
+  .perm-grid { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 11px; }
+  .perm-chk {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 12px;
+    background: #f8fafc; border: 1px solid #cbd5e1; padding: 4px 8px; border-radius: 6px; cursor: pointer;
+  }
+  .act-result {
+    margin-top: 10px; padding: 10px 12px; border-radius: 9px;
+    background: #ecfdf5; border: 1px solid #6ee7b7; display: none;
+  }
+  .act-result.show { display: block; }
+
+  /* Modal for Change Password & Edit Permissions */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 600;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 440px; background: #fff; border-radius: 12px; padding: 20px 22px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.28);
+  }
+  .modal-card h3 { color: var(--evn); font-size: 15.5px; margin-bottom: 12px; }
 
   mark { background: var(--hl-bg); color: var(--hl-fg); padding: 0 2px; border-radius: 3px; font-weight: 600; }
   .empty { background: #fff; border: 1px dashed #94a3b8; border-radius: 12px; padding: 36px; text-align: center; color: var(--muted); }
@@ -423,109 +320,439 @@
 </head>
 <body>
 
-<!-- ===== MÀN HÌNH ĐĂNG NHẬP ===== -->
-<section id="loginScreen">
-  <div class="login-banner">
-    <h1>CÔNG TY ĐIỆN LỰC NINH BÌNH - ĐIỆN LỰC BÌNH LỤC</h1>
-    <p>Hệ thống thư viện &amp; tra cứu văn bản điều hành PCNB</p>
-  </div>
-  <div class="login-center">
-    <div class="login-card">
-      <div class="login-icon">🔐</div>
-      <span class="sec-tag">🛡️ Mã hóa bảo mật AES-256-GCM</span>
-      <h2>ĐĂNG NHẬP THƯ VIỆN VĂN BẢN</h2>
-      <p class="sub">Dành cho CBCNV Điện lực Bình Lục &amp; PCNB</p>
-      <form id="loginForm">
-        <label class="lbl" for="pwInput">Mật khẩu truy cập</label>
-        <div class="pw-box">
-          <input id="pwInput" type="password" placeholder="Nhập mật khẩu..." autocomplete="current-password" required autofocus>
-          <button type="button" class="pw-eye" id="pwEye">👁️</button>
-        </div>
-        <label class="rem-row">
-          <input type="checkbox" id="remCheck" checked>
-          <span>Giữ đăng nhập trong phiên trình duyệt này</span>
-        </label>
-        <button type="submit" class="btn-login" id="loginBtn">🔓 Mở khóa Hệ thống</button>
-        <div class="err-box" id="loginErr"></div>
-      </form>
-      <div class="login-foot">
-        Dữ liệu được mã hóa đầu cuối bằng <strong>AES-256-GCM</strong>.<br>
-        Cập nhật lần cuối: <strong>06/12/2026 21:50</strong>
+<!-- ===== MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ / KÍCH HOẠT ===== -->
+<div id="lg">
+  <div class="lg-card">
+    <h2>CÔNG TY ĐIỆN LỰC NINH BÌNH - ĐIỆN LỰC BÌNH LỤC</h2>
+    <div class="lg-sub">Hệ thống thư viện &amp; tra cứu văn bản điều hành PCNB</div>
+
+    <!-- Form đăng nhập -->
+    <form id="lf">
+      <input id="lu" class="lg-in" type="text" placeholder="Tài khoản (VD: npc\HoangTB)" autocomplete="username" required autofocus>
+      <div class="pw-w">
+        <input id="lp" class="lg-in" type="password" placeholder="Mật khẩu" autocomplete="current-password" required>
+        <button type="button" class="pw-e" data-target="lp" title="Hiện mật khẩu">👁️</button>
+      </div>
+      <label class="lg-rem">
+        <input type="checkbox" id="lr" checked>
+        <span>Ghi nhớ tài khoản và mật khẩu</span>
+      </label>
+      <button type="submit" id="lb" class="lg-btn">Đăng nhập</button>
+      <div id="lmsg" class="lg-msg"></div>
+    </form>
+
+    <div class="lg-links">
+      <button type="button" id="rl" class="lg-link">Đăng ký tài khoản mới</button>
+      <button type="button" id="al" class="lg-link lg-link-g">🔑 Nhập mã kích hoạt từ Admin</button>
+    </div>
+
+    <!-- Form đăng ký tài khoản mới -->
+    <div id="rg" class="lg-sec">
+      <h3>Đăng ký tài khoản mới</h3>
+      <div class="lg-hint">Điền thông tin để tạo yêu cầu đăng ký và gửi mã cho Quản trị viên duyệt phân quyền.</div>
+      <input id="ru" class="lg-in" type="text" placeholder="Tên tài khoản đề nghị (không khoảng trắng, VD: npc\TenNV)">
+      <input id="rn" class="lg-in" type="text" placeholder="Họ tên / Tổ công tác">
+      <div class="pw-w">
+        <input id="rp" class="lg-in" type="password" placeholder="Mật khẩu (tối thiểu 6 ký tự)">
+        <button type="button" class="pw-e" data-target="rp" title="Hiện mật khẩu">👁️</button>
+      </div>
+      <div class="pw-w">
+        <input id="rq" class="lg-in" type="password" placeholder="Nhập lại mật khẩu">
+        <button type="button" class="pw-e" data-target="rq" title="Hiện mật khẩu">👁️</button>
+      </div>
+      <button type="button" id="rb" class="lg-btn">Đăng ký tài khoản</button>
+      <div id="rmsg" class="lg-msg"></div>
+      <div id="reqOutWrap" style="display:none;margin-top:8px;">
+        <div class="lg-hint" style="margin-bottom:4px;color:#065f46;font-weight:700;">Gửi mã đăng ký này cho Admin (npc\HoangTB) qua Zalo để duyệt:</div>
+        <textarea id="reqCodeOut" class="code-out" readonly></textarea>
+        <button type="button" id="copyReqBtn" class="lg-btn lg-btn-green" style="font-size:13px;padding:8px;">📋 Sao chép mã đăng ký</button>
       </div>
     </div>
-  </div>
-</section>
 
-<!-- ===== GIAO DIỆN CHÍNH (ĐỒNG BỘ ĐIỆN LỰC BÌNH LỤC) ===== -->
+    <!-- Form kích hoạt mã từ Admin -->
+    <div id="act_box" class="lg-sec">
+      <h3>🔑 Kích hoạt tài khoản trên máy này</h3>
+      <div class="lg-hint">Dán mã <strong>PCNB-ACT1:…</strong> do Quản trị viên gửi để mở khóa đăng nhập ngay trên trình duyệt này.</div>
+      <textarea id="act_code" class="code-out" placeholder="Dán mã kích hoạt PCNB-ACT1:… vào đây"></textarea>
+      <div id="act_pw_wrap" style="display:none;">
+        <div class="pw-w">
+          <input id="act_pw" class="lg-in" type="password" placeholder="Nhập mật khẩu bạn đã đặt lúc đăng ký">
+          <button type="button" class="pw-e" data-target="act_pw">👁️</button>
+        </div>
+      </div>
+      <button type="button" id="act_btn" class="lg-btn lg-btn-green">Kích hoạt tài khoản</button>
+      <div id="amsg" class="lg-msg"></div>
+    </div>
+
+    <div class="lg-foot">
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>06/12/2026 22:14</strong>
+    </div>
+  </div>
+</div>
+
+<!-- ===== GIAO DIỆN CHÍNH SAU KHI ĐĂNG NHẬP ===== -->
 <section id="appScreen">
   <div class="top-header">
     <div>
       <h1>CÔNG TY ĐIỆN LỰC NINH BÌNH - ĐIỆN LỰC BÌNH LỤC</h1>
-      <p>Hệ thống thư viện &amp; tra cứu văn bản điều hành PCNB (Quyết định · Công văn phòng ban · Thông báo · Kế hoạch · Quy trình)</p>
+      <p>Hệ thống thư viện &amp; tra cứu văn bản điều hành PCNB</p>
     </div>
     <div class="top-actions">
-      <button class="top-btn" id="exportCsvBtn">📥 Xuất Excel (CSV)</button>
+      <span class="user-chip" id="curUserChip">👤 ...</span>
+      <button class="top-btn" id="chgPwBtn">🔑 Đổi mật khẩu</button>
+      <button class="top-btn" id="exportCsvBtn">📥 Xuất Excel</button>
       <button class="top-btn top-btn-lock" id="logoutBtn">🔒 Đăng xuất</button>
     </div>
   </div>
 
   <div class="tab-bar-wrap">
     <div class="tab-bar" id="tabBar">
-      <button class="nav-pill active" data-tab="overview">Tổng quan</button>
-      <button class="nav-pill" data-tab="all">🔍 Tra cứu tất cả <span class="t-cnt" id="cnt-all">0</span></button>
-      <button class="nav-pill c-purple" data-tab="qd">📜 Quyết định <span class="t-cnt" id="cnt-qd">0</span></button>
-      <button class="nav-pill c-blue" data-tab="cv">📨 Công văn Phòng ban <span class="t-cnt" id="cnt-cv">0</span></button>
-      <button class="nav-pill c-green" data-tab="tb">📢 Thông báo <span class="t-cnt" id="cnt-tb">0</span></button>
-      <button class="nav-pill c-red" data-tab="kh">⚡ Kế hoạch · PA · LSX <span class="t-cnt" id="cnt-kh">0</span></button>
-      <button class="nav-pill c-purple" data-tab="org">🏛️ Đảng ủy · Công đoàn <span class="t-cnt" id="cnt-org">0</span></button>
-      <button class="nav-pill c-amber" data-tab="key">⭐ VB Trọng tâm &amp; Biểu mẫu <span class="t-cnt" id="cnt-key">0</span></button>
+      <button class="nav-pill" data-tab="overview" data-perm="overview">Tổng quan</button>
+      <button class="nav-pill" data-tab="all" data-perm="all">🔍 Tra cứu tất cả <span class="t-cnt" id="cnt-all">0</span></button>
+      <button class="nav-pill c-purple" data-tab="qd" data-perm="qd">📜 Quyết định <span class="t-cnt" id="cnt-qd">0</span></button>
+      <button class="nav-pill c-blue" data-tab="cv" data-perm="cv">📨 Công văn Phòng ban <span class="t-cnt" id="cnt-cv">0</span></button>
+      <button class="nav-pill c-green" data-tab="tb" data-perm="tb">📢 Thông báo <span class="t-cnt" id="cnt-tb">0</span></button>
+      <button class="nav-pill c-red" data-tab="kh" data-perm="kh">⚡ Kế hoạch · PA · LSX <span class="t-cnt" id="cnt-kh">0</span></button>
+      <button class="nav-pill c-purple" data-tab="org" data-perm="org">🏛️ Đảng ủy · Công đoàn <span class="t-cnt" id="cnt-org">0</span></button>
+      <button class="nav-pill c-amber" data-tab="key" data-perm="key">⭐ VB Trọng tâm &amp; Biểu mẫu <span class="t-cnt" id="cnt-key">0</span></button>
+      <button class="nav-pill c-red hidden" data-tab="admin" data-perm="admin">🛡️ Quản trị &amp; Phân quyền <span class="t-cnt t-cnt-red" id="cnt-pnd" style="display:none;">0</span></button>
     </div>
   </div>
 
   <div class="page-wrap" id="pageContent"></div>
 </section>
 
+<!-- Modal đổi mật khẩu cá nhân -->
+<div class="modal-bg" id="pwModal">
+  <div class="modal-card">
+    <h3>🔑 Đổi mật khẩu tài khoản</h3>
+    <div class="pw-w"><input id="oldPw" class="lg-in" type="password" placeholder="Mật khẩu hiện tại"><button type="button" class="pw-e" data-target="oldPw">👁️</button></div>
+    <div class="pw-w"><input id="newPw1" class="lg-in" type="password" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)"><button type="button" class="pw-e" data-target="newPw1">👁️</button></div>
+    <div class="pw-w"><input id="newPw2" class="lg-in" type="password" placeholder="Nhập lại mật khẩu mới"><button type="button" class="pw-e" data-target="newPw2">👁️</button></div>
+    <div id="pwModMsg" class="lg-msg"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+      <button type="button" class="btn btn-g" id="closePwMod">Hủy</button>
+      <button type="button" class="btn btn-do" id="savePwMod">Lưu mật khẩu mới</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal sửa phân quyền & cấp lại mã -->
+<div class="modal-bg" id="editUserModal">
+  <div class="modal-card" style="max-width:520px;">
+    <h3 id="euTitle">⚙️ Phân quyền tài khoản</h3>
+    <div class="f-row">
+      <div><label class="f-lbl">Vai trò</label>
+        <select id="euRole" class="role-sel">
+          <option value="admin">Quản trị viên (Admin)</option>
+          <option value="approver">Lãnh đạo / Cán bộ chuyên môn</option>
+          <option value="user">Người xem (Tra cứu)</option>
+        </select>
+      </div>
+      <div><label class="f-lbl">Trạng thái</label>
+        <select id="euStatus" class="role-sel">
+          <option value="active">Hoạt động</option>
+          <option value="blocked">Khóa tài khoản</option>
+        </select>
+      </div>
+    </div>
+    <label class="f-lbl">Phân quyền các mục được xem &amp; thao tác</label>
+    <div class="perm-grid" id="euPerms"></div>
+    <div style="margin-bottom:8px;">
+      <label class="f-lbl">Đặt lại mật khẩu mới (để trống nếu giữ nguyên / không cấp mã mới)</label>
+      <input id="euNewPw" class="f-in" type="text" placeholder="VD: 123456 (nhập để tạo mã kích hoạt PCNB-ACT1 mới)">
+    </div>
+    <div id="euActOut" class="act-result">
+      <div style="font-size:12px;font-weight:700;color:#065f46;margin-bottom:4px;">Mã cập nhật quyền / kích hoạt mới (gửi cho nhân viên):</div>
+      <textarea id="euActCode" class="code-out" readonly></textarea>
+      <button type="button" class="btn btn-green" id="euCopyCode">📋 Copy mã PCNB-ACT1</button>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+      <button type="button" class="btn btn-g" id="euClose">Đóng</button>
+      <button type="button" class="btn btn-do" id="euSave">Lưu phân quyền</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261206215051";
-const SESS_KEY = "dlbl_thuvien_pw_v1";
+const ENC_URL = "./data.enc?v=20261206221450";
+const LS_USERS = "dlbl_tv_users_v2";
+const LS_PENDING = "dlbl_tv_pending_v2";
+const LS_REMEMBER = "dlbl_tv_remember_v2";
+const LS_MY_REG = "dlbl_tv_myreg_v2";
+
+const PERM_DEFS = [
+  ["overview", "Tổng quan"],
+  ["all", "Tra cứu tất cả"],
+  ["qd", "Quyết định"],
+  ["cv", "Công văn Phòng ban"],
+  ["tb", "Thông báo"],
+  ["kh", "Kế hoạch · PA · LSX"],
+  ["org", "Đảng ủy · Công đoàn"],
+  ["key", "VB Trọng tâm"],
+  ["export", "Xuất Excel (CSV)"],
+];
+const ROLE_PRESETS = {
+  admin: ["overview","all","qd","cv","tb","kh","org","key","export","admin"],
+  approver: ["overview","all","qd","cv","tb","kh","org","key","export"],
+  user: ["overview","all","qd","cv","tb","kh","key"],
+};
+const ROLE_LABELS = { admin: "Quản trị viên", approver: "Cán bộ / Lãnh đạo", user: "Người xem" };
+
+let ENC_CACHE = null;
+let ACTIVE_DEK = null;
+let CURRENT_USER = null;
 let LIB = null;
 
-async function decryptLib(password) {
-  if (!window.crypto || !window.crypto.subtle) {
-    throw new Error("Cần mở qua HTTPS (Vercel) hoặc http://localhost (CHAY_THU_LOCAL.bat) để bật giải mã AES-256.");
-  }
-  const resp = await fetch(ENC_URL, { cache: "no-store" });
-  if (!resp.ok) throw new Error("Không tải được tệp dữ liệu mã hóa (data.enc).");
-  const buf = new Uint8Array(await resp.arrayBuffer());
-  if (String.fromCharCode(buf[0], buf[1], buf[2], buf[3]) !== "PCNB") throw new Error("Tệp dữ liệu không hợp lệ.");
-  const iters = new DataView(buf.buffer, buf.byteOffset, buf.byteLength).getUint32(4, false);
-  const salt = buf.slice(8, 24), iv = buf.slice(24, 36), cipher = buf.slice(36);
-  const baseKey = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
-  const aesKey = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: iters, hash: "SHA-256" }, baseKey, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-  let plain;
-  try { plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, aesKey, cipher); }
-  catch (e) { throw new Error("WRONG_PASSWORD"); }
-  const txt = await new Response(new Response(plain).body.pipeThrough(new DecompressionStream("gzip"))).text();
-  return JSON.parse(txt);
+// ===== BASE64 & CRYPTO HELPERS =====
+function b64ToBytes(b64) {
+  const bin = atob(b64); const a = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return a;
+}
+function bytesToB64(bytes) {
+  let bin = ""; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function utf8ToB64(str) { return bytesToB64(new TextEncoder().encode(str)); }
+function b64ToUtf8(b64) { return new TextDecoder().decode(b64ToBytes(b64)); }
+
+async function deriveKEK(uNorm, password, saltBytes, iters) {
+  const bk = await crypto.subtle.importKey("raw", new TextEncoder().encode(uNorm + ":" + password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: saltBytes, iterations: iters, hash: "SHA-256" }, bk, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function wrapDEK(dekBytes, uNorm, password, iters) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const kek = await deriveKEK(uNorm, password, salt, iters);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, kek, dekBytes));
+  return { salt: bytesToB64(salt), iv: bytesToB64(iv), wdek: bytesToB64(ct), iters };
+}
+async function unwrapDEK(userRec, password, defaultIters) {
+  const salt = b64ToBytes(userRec.salt);
+  const iv = b64ToBytes(userRec.iv);
+  const ct = b64ToBytes(userRec.wdek);
+  const kek = await deriveKEK(userRec.u_norm, password, salt, userRec.iters || defaultIters);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, kek, ct));
 }
 
-function norm(s) {
-  return s ? String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/\s+/g, " ").trim() : "";
+async function loadEncBundle() {
+  if (ENC_CACHE) return ENC_CACHE;
+  if (!window.crypto || !window.crypto.subtle) {
+    throw new Error("Trình duyệt cần mở qua HTTPS (Vercel) hoặc http://localhost để dùng mã hóa AES-256.");
+  }
+  const resp = await fetch(ENC_URL, { cache: "no-store" });
+  if (!resp.ok) throw new Error("Không tải được tệp dữ liệu (data.enc).");
+  const buf = new Uint8Array(await resp.arrayBuffer());
+  const magic = String.fromCharCode(buf[0], buf[1], buf[2], buf[3]);
+  if (magic !== "PCN2") throw new Error("Định dạng data.enc không tương thích.");
+  const hLen = new DataView(buf.buffer, buf.byteOffset, buf.byteLength).getUint32(4, false);
+  const header = JSON.parse(new TextDecoder().decode(buf.slice(8, 8 + hLen)));
+  const dataIv = buf.slice(8 + hLen, 8 + hLen + 12);
+  const dataCt = buf.slice(8 + hLen + 12);
+  ENC_CACHE = { header, dataIv, dataCt };
+  return ENC_CACHE;
 }
+
+// Local user store (merges baked users from data.enc with browser-activated/admin-managed users)
+function getLocalUsers() {
+  try { return JSON.parse(localStorage.getItem(LS_USERS) || "[]"); } catch { return []; }
+}
+function saveLocalUsers(list) { localStorage.setItem(LS_USERS, JSON.stringify(list)); }
+function getPendingReqs() {
+  try { return JSON.parse(localStorage.getItem(LS_PENDING) || "[]"); } catch { return []; }
+}
+function savePendingReqs(list) { localStorage.setItem(LS_PENDING, JSON.stringify(list)); }
+
+function getMergedUsers(bakedUsers) {
+  const map = new Map();
+  (bakedUsers || []).forEach(u => map.set(u.u_norm, { ...u, baked: true }));
+  getLocalUsers().forEach(u => {
+    const prev = map.get(u.u_norm);
+    map.set(u.u_norm, { ...(prev || {}), ...u, baked: !!(prev && prev.baked) });
+  });
+  return Array.from(map.values());
+}
+
+// ===== LOGIN FLOW =====
+async function authenticate(usernameRaw, password) {
+  const bundle = await loadEncBundle();
+  const uNorm = usernameRaw.trim().toLowerCase();
+  const users = getMergedUsers(bundle.header.users);
+  const rec = users.find(x => x.u_norm === uNorm);
+
+  if (!rec) {
+    // Check if user has a pending registration
+    const pend = getPendingReqs().find(p => p.u_norm === uNorm);
+    if (pend) throw new Error("Tài khoản đang CHỜ QUẢN TRỊ VIÊN DUYỆT. Hãy gửi mã đăng ký cho Admin để nhận mã kích hoạt.");
+    throw new Error("Tài khoản không tồn tại hoặc chưa được kích hoạt trên máy này.");
+  }
+  if (rec.status === "blocked") throw new Error("Tài khoản đã bị Quản trị viên KHÓA.");
+  if (rec.status === "rejected") throw new Error("Yêu cầu tài khoản này đã bị từ chối.");
+
+  let dekBytes;
+  try {
+    dekBytes = await unwrapDEK(rec, password, bundle.header.iters);
+  } catch (e) {
+    throw new Error("Mật khẩu không chính xác. Vui lòng kiểm tra lại.");
+  }
+
+  const dekKey = await crypto.subtle.importKey("raw", dekBytes, { name: "AES-GCM" }, false, ["decrypt"]);
+  const plainGz = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bundle.dataIv }, dekKey, bundle.dataCt);
+  const jsonTxt = await new Response(new Response(plainGz).body.pipeThrough(new DecompressionStream("gzip"))).text();
+  const libData = JSON.parse(jsonTxt);
+
+  ACTIVE_DEK = dekBytes;
+  CURRENT_USER = rec;
+  return libData;
+}
+
+// ===== SELF-REGISTRATION (ECDH P-256 — ZERO PASSWORD LEAK) =====
+async function registerAccount() {
+  const msg = document.getElementById("rmsg");
+  const outWrap = document.getElementById("reqOutWrap");
+  msg.className = "lg-msg"; outWrap.style.display = "none";
+
+  const u = document.getElementById("ru").value.trim();
+  const name = document.getElementById("rn").value.trim();
+  const p1 = document.getElementById("rp").value;
+  const p2 = document.getElementById("rq").value;
+
+  if (!u || /\s/.test(u)) { msg.textContent = "❌ Tên tài khoản không được bỏ trống hoặc chứa khoảng trắng (VD: npc\\NamNV)."; msg.className = "lg-msg err"; return; }
+  if (!name) { msg.textContent = "❌ Vui lòng nhập Họ tên / Tổ công tác."; msg.className = "lg-msg err"; return; }
+  if (p1.length < 6) { msg.textContent = "❌ Mật khẩu phải có ít nhất 6 ký tự."; msg.className = "lg-msg err"; return; }
+  if (p1 !== p2) { msg.textContent = "❌ Mật khẩu nhập lại không khớp."; msg.className = "lg-msg err"; return; }
+
+  const uNorm = u.toLowerCase();
+  try {
+    const bundle = await loadEncBundle();
+    const existing = getMergedUsers(bundle.header.users).find(x => x.u_norm === uNorm);
+    if (existing && existing.status === "active") {
+      msg.textContent = "❌ Tài khoản này đã tồn tại và đang hoạt động."; msg.className = "lg-msg err"; return;
+    }
+
+    // Generate ECDH P-256 keypair so Admin can securely wrap DEK for this user without ever knowing user's password!
+    const kp = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"]);
+    const pubJwk = await crypto.subtle.exportKey("jwk", kp.publicKey);
+    const privJwkStr = JSON.stringify(await crypto.subtle.exportKey("jwk", kp.privateKey));
+
+    // Encrypt privJwk with user's chosen password & save locally on user's browser
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const kek = await deriveKEK(uNorm, p1, salt, 100000);
+    const encPriv = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, kek, new TextEncoder().encode(privJwkStr)));
+
+    const myRegs = JSON.parse(localStorage.getItem(LS_MY_REG) || "{}");
+    myRegs[uNorm] = { u, u_norm: uNorm, name, salt: bytesToB64(salt), iv: bytesToB64(iv), encPriv: bytesToB64(encPriv), iters: 100000 };
+    localStorage.setItem(LS_MY_REG, JSON.stringify(myRegs));
+
+    const ts = new Date().toLocaleString("vi-VN");
+    const reqObj = { u, u_norm: uNorm, name, pubJwk, ts };
+    const reqCode = "PCNB-REQ1:" + utf8ToB64(JSON.stringify(reqObj));
+
+    // Also add to local pending list (for same-PC Admin approval)
+    const pends = getPendingReqs().filter(x => x.u_norm !== uNorm);
+    pends.unshift({ ...reqObj, reqCode, status: "pending" });
+    savePendingReqs(pends);
+
+    document.getElementById("reqCodeOut").value = reqCode;
+    outWrap.style.display = "block";
+    msg.textContent = "✅ Đã tạo yêu cầu đăng ký cho " + u + "! Hãy gửi mã bên dưới cho Admin (npc\\HoangTB) để duyệt và nhận mã kích hoạt PCNB-ACT1.";
+    msg.className = "lg-msg ok";
+  } catch (e) {
+    msg.textContent = "⚠️ Lỗi tạo đăng ký: " + e.message; msg.className = "lg-msg err";
+  }
+}
+
+// ===== ACTIVATION CODE IMPORT (PCNB-ACT1:...) =====
+async function activateCode() {
+  const msg = document.getElementById("amsg");
+  msg.className = "lg-msg";
+  const raw = document.getElementById("act_code").value.trim();
+  if (!raw.startsWith("PCNB-ACT1:")) {
+    msg.textContent = "❌ Mã không hợp lệ. Mã kích hoạt phải bắt đầu bằng PCNB-ACT1:...";
+    msg.className = "lg-msg err"; return;
+  }
+  try {
+    const obj = JSON.parse(b64ToUtf8(raw.slice("PCNB-ACT1:".length).trim()));
+    if (!obj.u || !obj.u_norm) throw new Error("Thiếu thông tin tài khoản trong mã.");
+
+    if (obj.mode === "block") {
+      const users = getLocalUsers().map(x => x.u_norm === obj.u_norm ? { ...x, status: "blocked" } : x);
+      saveLocalUsers(users);
+      msg.textContent = "🔒 Đã áp dụng trạng thái khóa cho tài khoản " + obj.u; msg.className = "lg-msg ok"; return;
+    }
+
+    if (obj.mode === "ecdh") {
+      // Unwrap DEK using locally saved private key + user's registered password
+      const myRegs = JSON.parse(localStorage.getItem(LS_MY_REG) || "{}");
+      const myReg = myRegs[obj.u_norm];
+      if (!myReg) {
+        msg.textContent = "❌ Mã này khớp với yêu cầu đăng ký trên trình duyệt khác. Vui lòng dán mã trên đúng máy đã đăng ký, hoặc nhờ Admin cấp mã kích hoạt trực tiếp.";
+        msg.className = "lg-msg err"; return;
+      }
+      const pwWrap = document.getElementById("act_pw_wrap");
+      const pw = document.getElementById("act_pw").value;
+      if (!pw) {
+        pwWrap.style.display = "block";
+        document.getElementById("act_pw").focus();
+        msg.textContent = "🔑 Vui lòng nhập mật khẩu bạn đã đặt lúc đăng ký ở ô phía trên rồi bấm Kích hoạt lại.";
+        msg.className = "lg-msg ok"; return;
+      }
+      let privJwk;
+      try {
+        const kek = await deriveKEK(obj.u_norm, pw, b64ToBytes(myReg.salt), myReg.iters || 100000);
+        const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(myReg.iv) }, kek, b64ToBytes(myReg.encPriv));
+        privJwk = JSON.parse(new TextDecoder().decode(pt));
+      } catch {
+        msg.textContent = "❌ Mật khẩu đăng ký không đúng. Vui lòng nhập đúng mật khẩu bạn đã tạo lúc đăng ký.";
+        msg.className = "lg-msg err"; return;
+      }
+      const privKey = await crypto.subtle.importKey("jwk", privJwk, { name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey"]);
+      const ephPub = await crypto.subtle.importKey("jwk", obj.ephPubJwk, { name: "ECDH", namedCurve: "P-256" }, false, []);
+      const sharedKey = await crypto.subtle.deriveKey({ name: "ECDH", public: ephPub }, privKey, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      const dekBytes = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(obj.iv) }, sharedKey, b64ToBytes(obj.wdek)));
+
+      const wrapped = await wrapDEK(dekBytes, obj.u_norm, pw, 200000);
+      const userRec = { u: obj.u, u_norm: obj.u_norm, name: obj.name, role: obj.role, status: obj.status || "active", perms: obj.perms, created: obj.ts || new Date().toLocaleString("vi-VN"), ...wrapped };
+      const list = getLocalUsers().filter(x => x.u_norm !== obj.u_norm);
+      list.push(userRec); saveLocalUsers(list);
+      savePendingReqs(getPendingReqs().filter(x => x.u_norm !== obj.u_norm));
+      document.getElementById("lu").value = obj.u;
+      document.getElementById("lp").value = pw;
+      msg.textContent = "✅ Kích hoạt thành công tài khoản " + obj.u + " (" + (ROLE_LABELS[obj.role] || obj.role) + ")! Bấm Đăng nhập ngay.";
+      msg.className = "lg-msg ok";
+      return;
+    }
+
+    // Direct mode (works on ANY device/browser)
+    if (!obj.salt || !obj.iv || !obj.wdek) throw new Error("Mã kích hoạt thiếu dữ liệu khóa.");
+    const list = getLocalUsers().filter(x => x.u_norm !== obj.u_norm);
+    list.push({
+      u: obj.u, u_norm: obj.u_norm, name: obj.name, role: obj.role,
+      status: obj.status || "active", perms: obj.perms,
+      salt: obj.salt, iv: obj.iv, wdek: obj.wdek, iters: obj.iters || 200000,
+      created: obj.ts || new Date().toLocaleString("vi-VN"),
+    });
+    saveLocalUsers(list);
+    document.getElementById("lu").value = obj.u;
+    msg.textContent = "✅ Đã kích hoạt tài khoản " + obj.u + " (" + (ROLE_LABELS[obj.role] || obj.role) + ") trên máy này! Hãy nhập mật khẩu và bấm Đăng nhập.";
+    msg.className = "lg-msg ok";
+  } catch (e) {
+    msg.textContent = "❌ Không thể kích hoạt: " + e.message;
+    msg.className = "lg-msg err";
+  }
+}
+
+// ===== UTILITIES =====
+function norm(s) { return s ? String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/\s+/g, " ").trim() : ""; }
 function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function escRx(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
-function makeRx(tk) {
-  const e = escRx(tk);
-  return (tk.length <= 3 && /^[a-z0-9]+$/i.test(tk)) ? new RegExp("(^|[^a-z0-9])" + e + "(?=$|[^a-z0-9])", "i") : new RegExp("(^|[^a-z0-9])" + e, "i");
-}
+function makeRx(tk) { const e = escRx(tk); return (tk.length <= 3 && /^[a-z0-9]+$/i.test(tk)) ? new RegExp("(^|[^a-z0-9])" + e + "(?=$|[^a-z0-9])", "i") : new RegExp("(^|[^a-z0-9])" + e, "i"); }
 function testTk(hay, tk, rx) { return tk.indexOf(" ") !== -1 ? hay.indexOf(tk) !== -1 : rx.test(hay); }
-function parseQ(raw) {
-  const out = []; const re = /"([^"]+)"|(\S+)/g; let m;
-  while ((m = re.exec(raw.trim())) !== null) { const v = norm(m[1] || m[2] || ""); if (v) out.push(v); }
-  return out;
-}
+function parseQ(raw) { const out = []; const re = /"([^"]+)"|(\S+)/g; let m; while ((m = re.exec(raw.trim())) !== null) { const v = norm(m[1] || m[2] || ""); if (v) out.push(v); } return out; }
 function doUrl(skh) { return "https://doffice.npc.com.vn/search?SearchNhanh=" + encodeURIComponent(skh || ""); }
 function hl(orig, tokens) {
   if (!orig || !tokens.length) return esc(orig);
@@ -535,40 +762,31 @@ function hl(orig, tokens) {
     for (let k = 0; k < ch.length; k++) { ns += ch[k]; map.push(i); }
   }
   const ranges = [];
-  for (const tk of tokens) {
-    if (!tk) continue; let pos = 0;
-    while ((pos = ns.indexOf(tk, pos)) !== -1) {
-      ranges.push([map[pos], map[Math.min(pos + tk.length - 1, map.length - 1)] + 1]); pos += tk.length;
-    }
-  }
+  for (const tk of tokens) { if (!tk) continue; let pos = 0; while ((pos = ns.indexOf(tk, pos)) !== -1) { ranges.push([map[pos], map[Math.min(pos + tk.length - 1, map.length - 1)] + 1]); pos += tk.length; } }
   if (!ranges.length) return esc(orig);
   ranges.sort((a, b) => a[0] - b[0]);
   const merged = [ranges[0]];
-  for (let i = 1; i < ranges.length; i++) {
-    const p = merged[merged.length - 1];
-    if (ranges[i][0] <= p[1]) p[1] = Math.max(p[1], ranges[i][1]); else merged.push(ranges[i]);
-  }
+  for (let i = 1; i < ranges.length; i++) { const p = merged[merged.length - 1]; if (ranges[i][0] <= p[1]) p[1] = Math.max(p[1], ranges[i][1]); else merged.push(ranges[i]); }
   let out = "", cur = 0;
   for (const [s, e] of merged) { out += esc(chars.slice(cur, s).join("")) + "<mark>" + esc(chars.slice(s, e).join("")) + "</mark>"; cur = e; }
   return out + esc(chars.slice(cur).join(""));
 }
-function toast(msg) {
-  const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
-  clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.remove("show"), 2000);
-}
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.remove("show"), 2200); }
 function copyStr(s) {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).then(() => toast("Đã sao chép!")).catch(() => fbCopy(s));
   else fbCopy(s);
 }
-function fbCopy(s) {
-  const ta = document.createElement("textarea"); ta.value = s; document.body.appendChild(ta); ta.select();
-  document.execCommand("copy"); document.body.removeChild(ta); toast("Đã sao chép!");
-}
+function fbCopy(s) { const ta = document.createElement("textarea"); ta.value = s; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); toast("Đã sao chép!"); }
 
-const OTHER_PLAN_TYPES = new Set(["Kế hoạch", "Phương án", "Lệnh sản xuất", "Công điện", "Chỉ thị", "Chương trình", "Báo cáo", "Nghị quyết", "Giấy ủy quyền & Giấy mời", "Tờ trình / Quy định / Khác"]);
-const ORG_DEPTS = new Set(["Đảng ủy PCNB (ĐU)", "Công đoàn PCNB (CĐ)", "Đoàn Thanh niên PCNB (ĐTN)"]);
-
+const OTHER_PLAN_TYPES = new Set(["Kế hoạch","Phương án","Lệnh sản xuất","Công điện","Chỉ thị","Chương trình","Báo cáo","Nghị quyết","Giấy ủy quyền & Giấy mời","Tờ trình / Quy định / Khác"]);
+const ORG_DEPTS = new Set(["Đảng ủy PCNB (ĐU)","Công đoàn PCNB (CĐ)","Đoàn Thanh niên PCNB (ĐTN)"]);
 let st = { tab: "overview", q: "", dept: "ALL", dom: "ALL", year: "ALL", sort: "rel", hideLdx: false, view: "card", page: 1, pageSize: 50 };
+
+function hasPerm(p) {
+  if (!CURRENT_USER) return false;
+  if (CURRENT_USER.role === "admin") return true;
+  return (CURRENT_USER.perms || []).includes(p);
+}
 
 function docInTab(d, tab) {
   if (tab === "all" || tab === "overview") return true;
@@ -590,7 +808,6 @@ function getFiltered() {
     if (st.year !== "ALL" && String(d.year) !== st.year) continue;
     if (st.dept !== "ALL" && !(d.depts || []).includes(st.dept)) continue;
     if (st.dom !== "ALL" && d.dom !== st.dom) continue;
-
     let sc = 0;
     if (tokens.length > 0) {
       if (!tokens.every((tk, i) => testTk(d._nAll, tk, rxs[i]))) continue;
@@ -621,6 +838,12 @@ function getFiltered() {
   return out;
 }
 
+function updatePendingBadge() {
+  const cnt = getPendingReqs().filter(x => x.status === "pending").length;
+  const el = document.getElementById("cnt-pnd");
+  if (el) { el.textContent = cnt; el.style.display = cnt > 0 ? "" : "none"; }
+}
+
 function initApp(data) {
   LIB = data;
   LIB.docs.forEach(d => {
@@ -636,72 +859,56 @@ function initApp(data) {
   document.getElementById("cnt-org").textContent = LIB.docs.filter(d => docInTab(d, "org")).length;
   document.getElementById("cnt-key").textContent = LIB.docs.filter(d => docInTab(d, "key")).length;
 
-  document.getElementById("loginScreen").style.display = "none";
+  // Apply RBAC permissions to header & tabs
+  document.getElementById("curUserChip").textContent = `👤 ${CURRENT_USER.u} (${ROLE_LABELS[CURRENT_USER.role] || CURRENT_USER.role})`;
+  document.getElementById("exportCsvBtn").style.display = hasPerm("export") ? "" : "none";
+
+  let firstAllowed = null;
+  document.querySelectorAll("#tabBar .nav-pill").forEach(btn => {
+    const ok = hasPerm(btn.dataset.perm);
+    btn.classList.toggle("hidden", !ok);
+    if (ok && !firstAllowed) firstAllowed = btn.dataset.tab;
+  });
+  st.tab = hasPerm("overview") ? "overview" : (firstAllowed || "all");
+  updatePendingBadge();
+
+  document.getElementById("lg").style.display = "none";
   document.getElementById("appScreen").style.display = "block";
   render();
 }
 
-function syncTabs() {
-  document.querySelectorAll("#tabBar .nav-pill").forEach(b => b.classList.toggle("active", b.dataset.tab === st.tab));
-}
+function syncTabs() { document.querySelectorAll("#tabBar .nav-pill").forEach(b => b.classList.toggle("active", b.dataset.tab === st.tab)); }
 
+// ===== OVERVIEW TAB =====
 function renderOverview() {
   const all = LIB.docs;
-  const y26 = all.filter(d => d.year === "2026").length;
-  const y25 = all.filter(d => d.year === "2025").length;
-  const qd = all.filter(d => d.type === "Quyết định");
-  const cv = all.filter(d => d.type === "Công văn");
-  const tb = all.filter(d => d.type === "Thông báo");
-
+  const y26 = all.filter(d => d.year === "2026").length, y25 = all.filter(d => d.year === "2025").length;
+  const qd = all.filter(d => d.type === "Quyết định"), cv = all.filter(d => d.type === "Công văn"), tb = all.filter(d => d.type === "Thông báo");
   const dCnt = {}, mCnt = {};
   all.forEach(d => {
     (d.depts || []).forEach(dp => { if (dp !== "Ban Giám đốc / Chung PCNB") dCnt[dp] = (dCnt[dp] || 0) + 1; });
     mCnt[d.dom] = (mCnt[d.dom] || 0) + 1;
   });
   const mkBars = (obj, kind) => {
-    const arr = Object.entries(obj).sort((a, b) => b[1] - a[1]);
-    const mx = arr.length ? arr[0][1] : 1;
+    const arr = Object.entries(obj).sort((a, b) => b[1] - a[1]); const mx = arr.length ? arr[0][1] : 1;
     return arr.map(([k, v]) => `<div class="bar-item" data-kind="${kind}" data-val="${esc(k)}">
       <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(k)}">${esc(k)}</div>
       <div class="bar-tr"><div class="bar-fl" style="width:${Math.max(3, Math.round(v/mx*100))}%"></div></div>
       <div class="bar-n">${v}</div>
     </div>`).join("");
   };
-
   window._lastExport = all.map(d => ({ d }));
-
   const el = document.getElementById("pageContent");
   el.innerHTML = `
     <div class="evn-panel">
       <div class="evn-panel-title">KHO VĂN BẢN ĐIỀU HÀNH PCNB · CẬP NHẬT ĐẾN THÁNG 12/2026</div>
       <div class="kpi-grid">
-        <div class="kpi-card" data-jump="all">
-          <div class="kpi-lbl">TỔNG SỐ VĂN BẢN LƯU TRỮ</div>
-          <div class="kpi-val">${all.length.toLocaleString("vi-VN")}</div>
-          <div class="kpi-pill kp-green">▲ ${y26.toLocaleString("vi-VN")} văn bản năm 2026</div>
-          <div class="kpi-pill kp-blue">● ${y25.toLocaleString("vi-VN")} văn bản năm 2025</div>
-        </div>
-        <div class="kpi-card" data-jump="qd">
-          <div class="kpi-lbl">QUYẾT ĐỊNH (QĐ-PCNB)</div>
-          <div class="kpi-val">${qd.length.toLocaleString("vi-VN")}</div>
-          <div class="kpi-pill kp-green">▲ ${qd.filter(d=>d.year==="2026").length} QĐ năm 2026</div>
-          <div class="kpi-pill kp-blue">● ${qd.filter(d=>d.year==="2025").length} QĐ năm 2025</div>
-        </div>
-        <div class="kpi-card" data-jump="cv">
-          <div class="kpi-lbl">CÔNG VĂN CÁC PHÒNG BAN</div>
-          <div class="kpi-val">${cv.length.toLocaleString("vi-VN")}</div>
-          <div class="kpi-pill kp-green">▲ ${cv.filter(d=>d.year==="2026").length} CV năm 2026</div>
-          <div class="kpi-pill kp-red">🏢 13 Phòng ban &amp; Khối chuyên môn</div>
-        </div>
-        <div class="kpi-card" data-jump="tb">
-          <div class="kpi-lbl">THÔNG BÁO (TB-PCNB)</div>
-          <div class="kpi-val">${tb.length.toLocaleString("vi-VN")}</div>
-          <div class="kpi-pill kp-green">▲ ${tb.filter(d=>d.year==="2026").length} TB năm 2026</div>
-          <div class="kpi-pill kp-blue">● ${tb.filter(d=>d.year==="2025").length} TB năm 2025</div>
-        </div>
+        <div class="kpi-card" data-jump="all"><div class="kpi-lbl">TỔNG SỐ VĂN BẢN LƯU TRỮ</div><div class="kpi-val">${all.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${y26.toLocaleString("vi-VN")} văn bản năm 2026</div><div class="kpi-pill kp-blue">● ${y25.toLocaleString("vi-VN")} văn bản năm 2025</div></div>
+        <div class="kpi-card" data-jump="qd"><div class="kpi-lbl">QUYẾT ĐỊNH (QĐ-PCNB)</div><div class="kpi-val">${qd.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${qd.filter(d=>d.year==="2026").length} QĐ năm 2026</div><div class="kpi-pill kp-blue">● ${qd.filter(d=>d.year==="2025").length} QĐ năm 2025</div></div>
+        <div class="kpi-card" data-jump="cv"><div class="kpi-lbl">CÔNG VĂN CÁC PHÒNG BAN</div><div class="kpi-val">${cv.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${cv.filter(d=>d.year==="2026").length} CV năm 2026</div><div class="kpi-pill kp-red">🏢 13 Phòng ban &amp; Khối chuyên môn</div></div>
+        <div class="kpi-card" data-jump="tb"><div class="kpi-lbl">THÔNG BÁO (TB-PCNB)</div><div class="kpi-val">${tb.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${tb.filter(d=>d.year==="2026").length} TB năm 2026</div><div class="kpi-pill kp-blue">● ${tb.filter(d=>d.year==="2025").length} TB năm 2025</div></div>
       </div>
     </div>
-
     <div class="sec-panel">
       <div class="sec-head"><span>🎯 TRA CỨU NHANH THEO TỪ KHÓA</span><span style="font-size:12px;font-weight:500;color:#475569;text-transform:none;">Hỗ trợ gõ có dấu hoặc không dấu</span></div>
       <form class="big-search" id="ovSearchForm">
@@ -709,56 +916,39 @@ function renderOverview() {
         <button type="submit">🔍 Tìm kiếm ngay</button>
       </form>
       <div class="quick-chips">
-        ${["Nghiệm thu","Đóng điện","Sửa chữa lớn","SCTX","ĐTXD","Quyết toán","Đơn giá","Phân cấp","Kiểm định","Vật tư","Sự cố","Tổn thất","An toàn","Đầu cáp","Chống sét van","Chấm điểm","Quy trình","Đánh số thiết bị"].map(k => `<button class="qchip" data-q="${k}">${k}</button>`).join("")}
+        ${["Nghiệm thu","Đóng điện","Sửa chữa lớn","SCTX","ĐTXD","Quyết toán","Đơn giá","Phân cấp","Kiểm định","Vật tư","Sự cố","Tổn thất","An toàn","Đầu cáp","Chống sét van","Chấm điểm","Quy trình"].map(k => `<button class="qchip" data-q="${k}">${k}</button>`).join("")}
       </div>
     </div>
-
     <div class="split-2">
-      <div class="sub-card">
-        <h3>🏢 PHÂN BỔ THEO PHÒNG BAN / KHỐI PCNB (Bấm để xem)</h3>
-        ${mkBars(dCnt, "dept")}
-      </div>
-      <div class="sub-card">
-        <h3>🏷️ PHÂN BỔ THEO 12 CHUYÊN ĐỀ NGHIỆP VỤ (Bấm để xem)</h3>
-        ${mkBars(mCnt, "dom")}
-      </div>
+      <div class="sub-card"><h3>🏢 PHÂN BỔ THEO PHÒNG BAN / KHỐI PCNB</h3>${mkBars(dCnt, "dept")}</div>
+      <div class="sub-card"><h3>🏷️ PHÂN BỔ THEO 12 CHUYÊN ĐỀ NGHIỆP VỤ</h3>${mkBars(mCnt, "dom")}</div>
     </div>
   `;
-
-  el.querySelectorAll(".kpi-card").forEach(c => c.onclick = () => { st.tab = c.dataset.jump; st.dept = "ALL"; st.dom = "ALL"; st.page = 1; syncTabs(); render(); });
-  document.getElementById("ovSearchForm").onsubmit = e => {
-    e.preventDefault();
-    st.q = document.getElementById("ovQInput").value;
-    st.tab = "all"; st.page = 1; syncTabs(); render();
-  };
-  el.querySelectorAll(".qchip").forEach(c => c.onclick = () => { st.q = c.dataset.q; st.tab = "all"; st.page = 1; syncTabs(); render(); });
+  const jumpAllowed = target => { if (!hasPerm(target)) { toast("Tài khoản của bạn chưa được cấp quyền xem mục này!"); return; } st.tab = target; st.dept = "ALL"; st.dom = "ALL"; st.page = 1; render(); };
+  el.querySelectorAll(".kpi-card").forEach(c => c.onclick = () => jumpAllowed(c.dataset.jump));
+  document.getElementById("ovSearchForm").onsubmit = e => { e.preventDefault(); st.q = document.getElementById("ovQInput").value; jumpAllowed(hasPerm("all") ? "all" : (hasPerm("qd") ? "qd" : st.tab)); };
+  el.querySelectorAll(".qchip").forEach(c => c.onclick = () => { st.q = c.dataset.q; jumpAllowed(hasPerm("all") ? "all" : (hasPerm("qd") ? "qd" : st.tab)); });
   el.querySelectorAll(".bar-item").forEach(b => b.onclick = () => {
-    st.tab = "all"; st.dept = "ALL"; st.dom = "ALL";
-    if (b.dataset.kind === "dept") st.dept = b.dataset.val;
-    else st.dom = b.dataset.val;
-    st.page = 1; syncTabs(); render();
+    if (!hasPerm("all")) { toast("Tài khoản chưa được cấp quyền xem Tra cứu tất cả!"); return; }
+    st.tab = "all"; st.dept = b.dataset.kind === "dept" ? b.dataset.val : "ALL"; st.dom = b.dataset.kind === "dom" ? b.dataset.val : "ALL"; st.page = 1; render();
   });
 }
 
+// ===== DOCUMENT LIST TAB =====
 function renderListResults() {
   const matched = getFiltered();
   window._lastExport = matched;
-  const tokens = parseQ(st.q);
-  const total = matched.length;
+  const tokens = parseQ(st.q), total = matched.length;
   const totalPages = Math.max(1, Math.ceil(total / st.pageSize));
   if (st.page > totalPages) st.page = totalPages;
-  const start = (st.page - 1) * st.pageSize;
-  const slice = matched.slice(start, start + st.pageSize);
+  const start = (st.page - 1) * st.pageSize, slice = matched.slice(start, start + st.pageSize);
   const tCls = tp => tp === "Quyết định" ? "b-qd" : (tp === "Thông báo" ? "b-tb" : (tp === "Công văn" ? "b-cv" : "b-ot"));
-
-  const qClr = document.getElementById("qClr");
-  if (qClr) qClr.classList.toggle("show", st.q.length > 0);
+  const qClr = document.getElementById("qClr"); if (qClr) qClr.classList.toggle("show", st.q.length > 0);
   document.querySelectorAll(".dchip").forEach(c => c.classList.toggle("active", c.dataset.dp === st.dept));
 
   let bodyHtml = "";
-  if (!total) {
-    bodyHtml = `<div class="empty"><h3>🔎 Không tìm thấy văn bản phù hợp</h3><p style="margin-top:5px;">Thử rút gọn từ khóa hoặc đặt lại bộ lọc.</p></div>`;
-  } else if (st.view === "table") {
+  if (!total) bodyHtml = `<div class="empty"><h3>🔎 Không tìm thấy văn bản phù hợp</h3><p style="margin-top:5px;">Thử rút gọn từ khóa hoặc đặt lại bộ lọc.</p></div>`;
+  else if (st.view === "table") {
     bodyHtml = `<div class="tbl-wrap"><table class="dtbl">
       <thead><tr><th>Số ký hiệu</th><th>Ngày VB</th><th>Loại VB</th><th>Phòng ban</th><th>Trích yếu nội dung</th><th>Người ký</th><th>Mở D-Office</th></tr></thead>
       <tbody>${slice.map(({ d }) => `<tr>
@@ -784,10 +974,7 @@ function renderListResults() {
           ${isExp ? `<span class="b b-exp">⚠ Hết hiệu lực</span>` : ''}
         </div>
         <div class="d-title">${hl(d.ty, tokens)}</div>
-        <div class="d-meta">
-          ${d.signer ? `<span>✍️ Người ký: <b>${hl(d.signer, tokens)}</b></span>` : ''}
-          <span>🏛️ ${esc(d.nbh)}</span>
-        </div>
+        <div class="d-meta">${d.signer ? `<span>✍️ Người ký: <b>${hl(d.signer, tokens)}</b></span>` : ''}<span>🏛️ ${esc(d.nbh)}</span></div>
         ${d.sum ? `<div class="d-sum">${hl(d.sum, tokens)}</div>` : ''}
         ${d.note ? `<div class="d-note"><b>📌 Lưu ý hiệu lực / Liên quan:</b> ${hl(d.note, tokens)}</div>` : ''}
         ${(d.kw && d.kw.length) ? `<div class="kws">${d.kw.map(k => `<span class="kw" data-kw="${esc(k)}">#${hl(k, tokens)}</span>`).join("")}</div>` : ''}
@@ -803,24 +990,15 @@ function renderListResults() {
 
   let pagerHtml = "";
   if (totalPages > 1) {
-    let pb = `<button class="pg-b" data-p="1" ${st.page===1?'disabled':''}>« Đầu</button>`;
-    pb += `<button class="pg-b" data-p="${st.page-1}" ${st.page===1?'disabled':''}>‹ Trước</button>`;
+    let pb = `<button class="pg-b" data-p="1" ${st.page===1?'disabled':''}>« Đầu</button><button class="pg-b" data-p="${st.page-1}" ${st.page===1?'disabled':''}>‹ Trước</button>`;
     for (let p = Math.max(1, st.page - 2); p <= Math.min(totalPages, st.page + 2); p++) pb += `<button class="pg-b ${p===st.page?'active':''}" data-p="${p}">${p}</button>`;
-    pb += `<button class="pg-b" data-p="${st.page+1}" ${st.page===totalPages?'disabled':''}>Sau ›</button>`;
-    pb += `<button class="pg-b" data-p="${totalPages}" ${st.page===totalPages?'disabled':''}>Cuối »</button>`;
+    pb += `<button class="pg-b" data-p="${st.page+1}" ${st.page===totalPages?'disabled':''}>Sau ›</button><button class="pg-b" data-p="${totalPages}" ${st.page===totalPages?'disabled':''}>Cuối »</button>`;
     pagerHtml = `<div class="pager"><span>Trang <b>${st.page}</b> / ${totalPages} (tổng ${total.toLocaleString("vi-VN")} văn bản)</span><div class="pg-btns">${pb}</div></div>`;
   }
 
   const resEl = document.getElementById("listResultsArea");
   if (!resEl) return;
-  resEl.innerHTML = `
-    <div class="result-bar">
-      <span>Tìm thấy <strong>${total.toLocaleString("vi-VN")}</strong> văn bản${st.q ? ` khớp từ khóa <strong>"${esc(st.q)}"</strong>` : ''}${total ? ` (hiển thị ${start+1}–${Math.min(start+st.pageSize, total)})` : ''}</span>
-    </div>
-    ${bodyHtml}
-    ${pagerHtml}
-  `;
-
+  resEl.innerHTML = `<div class="result-bar"><span>Tìm thấy <strong>${total.toLocaleString("vi-VN")}</strong> văn bản${st.q ? ` khớp từ khóa <strong>"${esc(st.q)}"</strong>` : ''}${total ? ` (hiển thị ${start+1}–${Math.min(start+st.pageSize, total)})` : ''}</span></div>${bodyHtml}${pagerHtml}`;
   resEl.querySelectorAll(".kw").forEach(k => k.onclick = () => { st.q = k.dataset.kw; document.getElementById("qInput").value = st.q; st.page = 1; renderListResults(); });
   resEl.querySelectorAll(".cp-b").forEach(b => b.onclick = () => copyStr(b.dataset.cp));
   resEl.querySelectorAll(".at-b").forEach(b => b.onclick = () => { const box = document.getElementById(b.dataset.id); if (box) box.classList.toggle("open"); });
@@ -830,12 +1008,8 @@ function renderListResults() {
 function renderListTab() {
   const deptOpts = LIB.depts.map(dp => `<option value="${esc(dp)}" ${st.dept===dp?'selected':''}>${esc(dp)}</option>`).join("");
   const domOpts = LIB.domains.map(dm => `<option value="${esc(dm)}" ${st.dom===dm?'selected':''}>${esc(dm)}</option>`).join("");
-
   const cvDepts = LIB.depts.filter(dp => dp.startsWith("Phòng ") || dp.startsWith("Ban Quản lý") || dp.startsWith("Văn phòng"));
-  const deptChipsHtml = st.tab === "cv" ? `<div class="dept-chips">
-    <button class="dchip ${st.dept==='ALL'?'active':''}" data-dp="ALL">Tất cả Phòng ban</button>
-    ${cvDepts.map(dp => `<button class="dchip ${st.dept===dp?'active':''}" data-dp="${esc(dp)}">${esc(dp)}</button>`).join("")}
-  </div>` : "";
+  const deptChipsHtml = st.tab === "cv" ? `<div class="dept-chips"><button class="dchip ${st.dept==='ALL'?'active':''}" data-dp="ALL">Tất cả Phòng ban</button>${cvDepts.map(dp => `<button class="dchip ${st.dept===dp?'active':''}" data-dp="${esc(dp)}">${esc(dp)}</button>`).join("")}</div>` : "";
 
   const el = document.getElementById("pageContent");
   el.innerHTML = `
@@ -848,20 +1022,9 @@ function renderListTab() {
         </div>
         <select id="deptSel"><option value="ALL">Tất cả Phòng ban</option>${deptOpts}</select>
         <select id="domSel"><option value="ALL">Tất cả Chuyên đề</option>${domOpts}</select>
-        <select id="yearSel">
-          <option value="ALL" ${st.year==='ALL'?'selected':''}>Tất cả năm</option>
-          <option value="2026" ${st.year==='2026'?'selected':''}>Năm 2026</option>
-          <option value="2025" ${st.year==='2025'?'selected':''}>Năm 2025</option>
-        </select>
-        <select id="sortSel">
-          <option value="rel" ${st.sort==='rel'?'selected':''}>Phù hợp nhất</option>
-          <option value="newest" ${st.sort==='newest'?'selected':''}>Mới nhất</option>
-          <option value="oldest" ${st.sort==='oldest'?'selected':''}>Cũ nhất</option>
-          <option value="num" ${st.sort==='num'?'selected':''}>Số ký hiệu</option>
-        </select>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;cursor:pointer;">
-          <input type="checkbox" id="ldxChk" ${st.hideLdx?'checked':''}> <span>Ẩn LĐX</span>
-        </label>
+        <select id="yearSel"><option value="ALL" ${st.year==='ALL'?'selected':''}>Tất cả năm</option><option value="2026" ${st.year==='2026'?'selected':''}>Năm 2026</option><option value="2025" ${st.year==='2025'?'selected':''}>Năm 2025</option></select>
+        <select id="sortSel"><option value="rel" ${st.sort==='rel'?'selected':''}>Phù hợp nhất</option><option value="newest" ${st.sort==='newest'?'selected':''}>Mới nhất</option><option value="oldest" ${st.sort==='oldest'?'selected':''}>Cũ nhất</option><option value="num" ${st.sort==='num'?'selected':''}>Số ký hiệu</option></select>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;cursor:pointer;"><input type="checkbox" id="ldxChk" ${st.hideLdx?'checked':''}> <span>Ẩn LĐX</span></label>
         <button class="v-btn ${st.view==='card'?'active':''}" id="vCard">Thẻ</button>
         <button class="v-btn ${st.view==='table'?'active':''}" id="vTbl">Bảng</button>
         <button class="v-btn" id="resetBtn">Đặt lại</button>
@@ -870,9 +1033,7 @@ function renderListTab() {
     </div>
     <div id="listResultsArea"></div>
   `;
-
-  const qi = document.getElementById("qInput");
-  let deb;
+  const qi = document.getElementById("qInput"); let deb;
   qi.oninput = e => { clearTimeout(deb); deb = setTimeout(() => { st.q = e.target.value; st.page = 1; renderListResults(); }, 80); };
   document.getElementById("qClr").onclick = () => { st.q = ""; qi.value = ""; qi.focus(); st.page = 1; renderListResults(); };
   document.getElementById("deptSel").onchange = e => { st.dept = e.target.value; st.page = 1; renderListResults(); };
@@ -884,66 +1045,390 @@ function renderListTab() {
   document.getElementById("vTbl").onclick = () => { st.view = "table"; document.getElementById("vTbl").classList.add("active"); document.getElementById("vCard").classList.remove("active"); renderListResults(); };
   document.getElementById("resetBtn").onclick = () => { st.q = ""; st.dept = "ALL"; st.dom = "ALL"; st.year = "ALL"; st.sort = "rel"; st.hideLdx = false; st.page = 1; renderListTab(); };
   el.querySelectorAll(".dchip").forEach(c => c.onclick = () => { st.dept = c.dataset.dp; document.getElementById("deptSel").value = st.dept; st.page = 1; renderListResults(); });
-
   renderListResults();
 }
 
+// ===== ADMIN TAB: QUẢN TRỊ TÀI KHOẢN & PHÂN QUYỀN =====
+function buildPermCheckboxes(prefix, selectedArr) {
+  const s = new Set(selectedArr || []);
+  return PERM_DEFS.map(([k, lbl]) => `<label class="perm-chk"><input type="checkbox" name="${prefix}" value="${k}" ${s.has(k)?'checked':''}><span>${lbl}</span></label>`).join("");
+}
+function readCheckedPerms(prefix, role) {
+  const arr = Array.from(document.querySelectorAll(`input[name="${prefix}"]:checked`)).map(i => i.value);
+  if (role === "admin" && !arr.includes("admin")) arr.push("admin");
+  return arr;
+}
+function applyRolePreset(prefix, role) {
+  const s = new Set(ROLE_PRESETS[role] || ROLE_PRESETS.user);
+  document.querySelectorAll(`input[name="${prefix}"]`).forEach(i => i.checked = s.has(i.value));
+}
+
+async function createEcdhActCode(reqObj, role, perms) {
+  const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"]);
+  const userPub = await crypto.subtle.importKey("jwk", reqObj.pubJwk, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const sharedKey = await crypto.subtle.deriveKey({ name: "ECDH", public: userPub }, eph.privateKey, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const wdek = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, sharedKey, ACTIVE_DEK));
+  const ephPubJwk = await crypto.subtle.exportKey("jwk", eph.publicKey);
+  const payload = { mode: "ecdh", u: reqObj.u, u_norm: reqObj.u_norm, name: reqObj.name, role, status: "active", perms, ephPubJwk, iv: bytesToB64(iv), wdek: bytesToB64(wdek), ts: new Date().toLocaleString("vi-VN") };
+  return "PCNB-ACT1:" + utf8ToB64(JSON.stringify(payload));
+}
+
+async function createDirectActCode(u, name, pw, role, perms) {
+  const uNorm = u.trim().toLowerCase();
+  const wrapped = await wrapDEK(ACTIVE_DEK, uNorm, pw, 200000);
+  const ts = new Date().toLocaleString("vi-VN");
+  const rec = { mode: "direct", u: u.trim(), u_norm: uNorm, name: name.trim(), role, status: "active", perms, ...wrapped, ts };
+  // Save in Admin's browser list too
+  const list = getLocalUsers().filter(x => x.u_norm !== uNorm);
+  list.push({ u: rec.u, u_norm: uNorm, name: rec.name, role, status: "active", perms, salt: rec.salt, iv: rec.iv, wdek: rec.wdek, iters: 200000, created: ts });
+  saveLocalUsers(list);
+  return "PCNB-ACT1:" + utf8ToB64(JSON.stringify(rec));
+}
+
+function renderAdminTab() {
+  if (!hasPerm("admin")) { toast("Chỉ Quản trị viên mới có quyền truy cập mục này!"); st.tab = "overview"; render(); return; }
+  const users = getMergedUsers(ENC_CACHE.header.users);
+  const pends = getPendingReqs();
+  updatePendingBadge();
+
+  const roleTag = r => r === "admin" ? '<span class="tag adm">Quản trị viên</span>' : (r === "approver" ? '<span class="tag app">Cán bộ / LĐ</span>' : '<span class="tag usr">Người xem</span>');
+  const stTag = s => s === "active" ? '<span class="tag act">Hoạt động</span>' : (s === "pending" ? '<span class="tag pnd">Chờ duyệt</span>' : (s === "blocked" ? '<span class="tag blk">Đã khóa</span>' : '<span class="tag rej">Từ chối</span>'));
+  const permNames = arr => (arr || []).filter(p => p !== "admin").map(p => (PERM_DEFS.find(x => x[0] === p) || [p, p])[1]).join(", ");
+
+  const el = document.getElementById("pageContent");
+  el.innerHTML = `
+    <div class="adm-grid">
+      <!-- Panel 1: Tạo tài khoản trực tiếp & cấp mã kích hoạt -->
+      <div class="adm-box">
+        <h3>➕ Tạo tài khoản mới &amp; Cấp mã kích hoạt nhanh</h3>
+        <div class="f-row">
+          <div><label class="f-lbl">Tài khoản (VD: npc\\NamNV)</label><input id="cu_u" class="f-in" placeholder="npc\\TenNV"></div>
+          <div><label class="f-lbl">Họ tên / Tổ công tác</label><input id="cu_n" class="f-in" placeholder="Nguyễn Văn Nam - Tổ QLVH"></div>
+        </div>
+        <div class="f-row">
+          <div><label class="f-lbl">Mật khẩu ban đầu (≥6 ký tự)</label><input id="cu_p" class="f-in" type="text" placeholder="VD: 123456"></div>
+          <div><label class="f-lbl">Vai trò</label>
+            <select id="cu_r" class="role-sel">
+              <option value="user" selected>Người xem (Tra cứu)</option>
+              <option value="approver">Lãnh đạo / Cán bộ chuyên môn</option>
+              <option value="admin">Quản trị viên (Admin)</option>
+            </select>
+          </div>
+        </div>
+        <label class="f-lbl">Phân quyền các mục được xem</label>
+        <div class="perm-grid" id="cu_perms">${buildPermCheckboxes("cu_p_chk", ROLE_PRESETS.user)}</div>
+        <button type="button" class="btn btn-do" id="cu_btn" style="padding:8px 14px;">🔑 Tạo tài khoản &amp; Lấy mã kích hoạt</button>
+        <div id="cu_res" class="act-result">
+          <div style="font-size:12px;font-weight:700;color:#065f46;margin-bottom:4px;">Đã tạo tài khoản! Gửi mã kích hoạt dưới đây cho nhân viên:</div>
+          <textarea id="cu_code" class="code-out" readonly></textarea>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-green" id="cu_copy_code">📋 Copy mã PCNB-ACT1</button>
+            <button type="button" class="btn btn-do" id="cu_copy_zalo">💬 Copy tin nhắn gửi Zalo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 2: Duyệt mã yêu cầu đăng ký từ người dùng (PCNB-REQ1) -->
+      <div class="adm-box">
+        <h3>📥 Duyệt yêu cầu đăng ký từ nhân viên (Mã PCNB-REQ1)</h3>
+        <label class="f-lbl">Dán mã PCNB-REQ1:… mà nhân viên gửi qua Zalo vào đây</label>
+        <textarea id="ar_in" class="code-out" style="min-height:56px;" placeholder="Dán mã PCNB-REQ1:… vào đây"></textarea>
+        <div id="ar_info" style="font-size:12.5px;color:#0b63b8;font-weight:600;margin-bottom:8px;"></div>
+        <div class="f-row">
+          <div><label class="f-lbl">Cấp vai trò</label>
+            <select id="ar_r" class="role-sel">
+              <option value="user" selected>Người xem (Tra cứu)</option>
+              <option value="approver">Lãnh đạo / Cán bộ chuyên môn</option>
+              <option value="admin">Quản trị viên (Admin)</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <button type="button" class="btn btn-green" id="ar_btn" style="padding:8px 14px;width:100%;justify-content:center;">✅ Duyệt &amp; Tạo mã kích hoạt</button>
+          </div>
+        </div>
+        <label class="f-lbl">Phân quyền các mục cho tài khoản này</label>
+        <div class="perm-grid" id="ar_perms">${buildPermCheckboxes("ar_p_chk", ROLE_PRESETS.user)}</div>
+        <div id="ar_res" class="act-result">
+          <div style="font-size:12px;font-weight:700;color:#065f46;margin-bottom:4px;">Đã duyệt! Gửi mã kích hoạt này lại cho nhân viên (nhân viên dùng đúng mật khẩu tự đặt):</div>
+          <textarea id="ar_code" class="code-out" readonly></textarea>
+          <button type="button" class="btn btn-green" id="ar_copy">📋 Copy mã PCNB-ACT1 gửi lại</button>
+        </div>
+      </div>
+    </div>
+
+    ${pends.length ? `<div class="sec-panel" style="border-top-color:#d97706;">
+      <div class="sec-head" style="color:#b45309;"><span>⏳ YÊU CẦU ĐĂNG KÝ CHỜ DUYỆT TRÊN MÁY NÀY (${pends.length})</span></div>
+      <div class="tbl-wrap"><table class="dtbl">
+        <thead><tr><th>Tài khoản</th><th>Họ tên / Tổ</th><th>Thời gian</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+        <tbody>${pends.map((p, i) => `<tr>
+          <td><strong>${esc(p.u)}</strong></td><td>${esc(p.name)}</td><td>${esc(p.ts)}</td><td>${stTag(p.status)}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-green pnd-fill" data-i="${i}">✅ Chọn duyệt</button>
+            <button class="btn btn-red pnd-del" data-i="${i}">✕ Từ chối / Xóa</button>
+          </td>
+        </tr>`).join("")}</tbody></table></div>
+    </div>` : ''}
+
+    <div class="sec-panel">
+      <div class="sec-head">
+        <span>👥 DANH SÁCH TÀI KHOẢN &amp; PHÂN QUYỀN (${users.length})</span>
+        <span style="font-size:12px;font-weight:500;color:#475569;text-transform:none;">Admin mặc định: <b>npc\\HoangTB</b></span>
+      </div>
+      <div class="tbl-wrap"><table class="dtbl">
+        <thead><tr><th>Tài khoản</th><th>Họ tên / Đơn vị</th><th>Vai trò</th><th>Trạng thái</th><th>Quyền truy cập các mục</th><th>Thao tác</th></tr></thead>
+        <tbody>${users.map(u => `<tr>
+          <td><strong>${esc(u.u)}</strong>${u.baked?'<div style="font-size:10.5px;color:#0b63b8;">(Tài khoản hệ thống)</div>':''}</td>
+          <td>${esc(u.name || "")}</td>
+          <td>${roleTag(u.role)}</td>
+          <td>${stTag(u.status)}</td>
+          <td style="font-size:12px;max-width:340px;">${esc(permNames(u.perms))}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-do u-edit" data-un="${esc(u.u_norm)}">⚙️ Phân quyền</button>
+            ${u.u_norm !== "npc\\hoangtb" ? `
+              <button class="btn btn-g u-blk" data-un="${esc(u.u_norm)}">${u.status==='blocked'?'🔓 Mở khóa':'🔒 Khóa'}</button>
+              <button class="btn btn-red u-del" data-un="${esc(u.u_norm)}">🗑️</button>
+            ` : ''}
+          </td>
+        </tr>`).join("")}</tbody>
+      </table></div>
+    </div>
+  `;
+
+  // Bind Admin Panel 1 (Direct Create)
+  document.getElementById("cu_r").onchange = e => applyRolePreset("cu_p_chk", e.target.value);
+  let lastCreatedMsg = "";
+  document.getElementById("cu_btn").onclick = async () => {
+    const u = document.getElementById("cu_u").value.trim(), n = document.getElementById("cu_n").value.trim(), pw = document.getElementById("cu_p").value.trim(), role = document.getElementById("cu_r").value;
+    if (!u || /\s/.test(u)) { toast("Tên tài khoản không hợp lệ!"); return; }
+    if (pw.length < 6) { toast("Mật khẩu phải tối thiểu 6 ký tự!"); return; }
+    const perms = readCheckedPerms("cu_p_chk", role);
+    const code = await createDirectActCode(u, n || u, pw, role, perms);
+    document.getElementById("cu_code").value = code;
+    document.getElementById("cu_res").classList.add("show");
+    lastCreatedMsg = `Thư viện Văn bản PCNB (${window.location.origin})\n- Tài khoản: ${u}\n- Mật khẩu: ${pw}\n- Vai trò: ${ROLE_LABELS[role]}\n- Hướng dẫn: Bấm "🔑 Nhập mã kích hoạt từ Admin", dán mã dưới đây rồi đăng nhập:\n${code}`;
+    toast("Đã tạo tài khoản " + u + " và sinh mã kích hoạt!");
+    // Refresh table below without wiping code box -> update on next interaction or reload table only
+  };
+  document.getElementById("cu_copy_code").onclick = () => copyStr(document.getElementById("cu_code").value);
+  document.getElementById("cu_copy_zalo").onclick = () => copyStr(lastCreatedMsg);
+
+  // Bind Admin Panel 2 (Approve PCNB-REQ1)
+  document.getElementById("ar_r").onchange = e => applyRolePreset("ar_p_chk", e.target.value);
+  let parsedReq = null;
+  const parseReqInput = () => {
+    const v = document.getElementById("ar_in").value.trim();
+    const info = document.getElementById("ar_info");
+    if (!v.startsWith("PCNB-REQ1:")) { parsedReq = null; info.textContent = v ? "⚠️ Mã phải bắt đầu bằng PCNB-REQ1:..." : ""; return; }
+    try {
+      parsedReq = JSON.parse(b64ToUtf8(v.slice("PCNB-REQ1:".length).trim()));
+      info.textContent = `👤 Tài khoản: ${parsedReq.u} — ${parsedReq.name} (gửi lúc ${parsedReq.ts || ""})`;
+    } catch { parsedReq = null; info.textContent = "⚠️ Mã đăng ký không hợp lệ."; }
+  };
+  document.getElementById("ar_in").oninput = parseReqInput;
+  document.getElementById("ar_btn").onclick = async () => {
+    parseReqInput();
+    if (!parsedReq) { toast("Hãy dán mã PCNB-REQ1 hợp lệ trước!"); return; }
+    const role = document.getElementById("ar_r").value;
+    const perms = readCheckedPerms("ar_p_chk", role);
+    const code = await createEcdhActCode(parsedReq, role, perms);
+    // Record user metadata in admin list
+    const list = getLocalUsers().filter(x => x.u_norm !== parsedReq.u_norm);
+    list.push({ u: parsedReq.u, u_norm: parsedReq.u_norm, name: parsedReq.name, role, status: "active", perms, created: new Date().toLocaleString("vi-VN") });
+    saveLocalUsers(list);
+    savePendingReqs(getPendingReqs().filter(x => x.u_norm !== parsedReq.u_norm));
+    document.getElementById("ar_code").value = code;
+    document.getElementById("ar_res").classList.add("show");
+    updatePendingBadge();
+    toast("Đã duyệt tài khoản " + parsedReq.u + "!");
+  };
+  document.getElementById("ar_copy").onclick = () => copyStr(document.getElementById("ar_code").value);
+
+  // Pending rows
+  el.querySelectorAll(".pnd-fill").forEach(b => b.onclick = () => {
+    const p = pends[parseInt(b.dataset.i, 10)];
+    if (p) { document.getElementById("ar_in").value = p.reqCode; parseReqInput(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  });
+  el.querySelectorAll(".pnd-del").forEach(b => b.onclick = () => {
+    const p = pends[parseInt(b.dataset.i, 10)];
+    if (p) { savePendingReqs(getPendingReqs().filter(x => x.u_norm !== p.u_norm)); renderAdminTab(); toast("Đã xóa yêu cầu đăng ký."); }
+  });
+
+  // Existing users table actions
+  el.querySelectorAll(".u-edit").forEach(b => b.onclick = () => openEditUserModal(b.dataset.un));
+  el.querySelectorAll(".u-blk").forEach(b => b.onclick = () => {
+    const un = b.dataset.un;
+    const allU = getMergedUsers(ENC_CACHE.header.users);
+    const target = allU.find(x => x.u_norm === un);
+    if (!target) return;
+    const newSt = target.status === "blocked" ? "active" : "blocked";
+    const list = getLocalUsers().filter(x => x.u_norm !== un);
+    list.push({ ...target, status: newSt });
+    saveLocalUsers(list);
+    renderAdminTab();
+    toast(newSt === "blocked" ? "Đã khóa tài khoản " + target.u : "Đã mở khóa " + target.u);
+  });
+  el.querySelectorAll(".u-del").forEach(b => b.onclick = () => {
+    const un = b.dataset.un;
+    saveLocalUsers(getLocalUsers().filter(x => x.u_norm !== un));
+    renderAdminTab();
+    toast("Đã xóa tài khoản khỏi danh sách.");
+  });
+}
+
+// Edit User Modal
+let editingUNorm = null;
+function openEditUserModal(uNorm) {
+  const target = getMergedUsers(ENC_CACHE.header.users).find(x => x.u_norm === uNorm);
+  if (!target) return;
+  editingUNorm = uNorm;
+  document.getElementById("euTitle").textContent = `⚙️ Phân quyền: ${target.u} (${target.name || ""})`;
+  document.getElementById("euRole").value = target.role || "user";
+  document.getElementById("euStatus").value = target.status || "active";
+  document.getElementById("euPerms").innerHTML = buildPermCheckboxes("eu_p_chk", target.perms || ROLE_PRESETS.user);
+  document.getElementById("euNewPw").value = "";
+  document.getElementById("euActOut").classList.remove("show");
+  document.getElementById("editUserModal").classList.add("open");
+}
+document.getElementById("euRole").onchange = e => applyRolePreset("eu_p_chk", e.target.value);
+document.getElementById("euClose").onclick = () => document.getElementById("editUserModal").classList.remove("open");
+document.getElementById("euCopyCode").onclick = () => copyStr(document.getElementById("euActCode").value);
+document.getElementById("euSave").onclick = async () => {
+  const target = getMergedUsers(ENC_CACHE.header.users).find(x => x.u_norm === editingUNorm);
+  if (!target) return;
+  const role = editingUNorm === "npc\\hoangtb" ? "admin" : document.getElementById("euRole").value;
+  const status = editingUNorm === "npc\\hoangtb" ? "active" : document.getElementById("euStatus").value;
+  const perms = readCheckedPerms("eu_p_chk", role);
+  const newPw = document.getElementById("euNewPw").value.trim();
+
+  if (newPw) {
+    if (newPw.length < 6) { toast("Mật khẩu mới phải tối thiểu 6 ký tự!"); return; }
+    const code = await createDirectActCode(target.u, target.name || target.u, newPw, role, perms);
+    document.getElementById("euActCode").value = code;
+    document.getElementById("euActOut").classList.add("show");
+    toast("Đã cập nhật quyền & tạo mã kích hoạt mới!");
+  } else {
+    const list = getLocalUsers().filter(x => x.u_norm !== editingUNorm);
+    list.push({ ...target, role, status, perms });
+    saveLocalUsers(list);
+    document.getElementById("editUserModal").classList.remove("open");
+    toast("Đã lưu phân quyền cho " + target.u);
+  }
+  renderAdminTab();
+};
+
+// ===== SELF CHANGE PASSWORD MODAL =====
+document.getElementById("chgPwBtn").onclick = () => {
+  ["oldPw","newPw1","newPw2"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("pwModMsg").className = "lg-msg";
+  document.getElementById("pwModal").classList.add("open");
+};
+document.getElementById("closePwMod").onclick = () => document.getElementById("pwModal").classList.remove("open");
+document.getElementById("savePwMod").onclick = async () => {
+  const msg = document.getElementById("pwModMsg"); msg.className = "lg-msg";
+  const oldP = document.getElementById("oldPw").value, n1 = document.getElementById("newPw1").value, n2 = document.getElementById("newPw2").value;
+  if (n1.length < 6) { msg.textContent = "❌ Mật khẩu mới phải từ 6 ký tự trở lên."; msg.className = "lg-msg err"; return; }
+  if (n1 !== n2) { msg.textContent = "❌ Mật khẩu nhập lại không khớp."; msg.className = "lg-msg err"; return; }
+  try {
+    await unwrapDEK(CURRENT_USER, oldP, ENC_CACHE.header.iters);
+  } catch {
+    msg.textContent = "❌ Mật khẩu hiện tại không đúng."; msg.className = "lg-msg err"; return;
+  }
+  const wrapped = await wrapDEK(ACTIVE_DEK, CURRENT_USER.u_norm, n1, 200000);
+  const updated = { ...CURRENT_USER, ...wrapped };
+  const list = getLocalUsers().filter(x => x.u_norm !== CURRENT_USER.u_norm);
+  list.push(updated); saveLocalUsers(list);
+  CURRENT_USER = updated;
+  if (localStorage.getItem(LS_REMEMBER)) localStorage.setItem(LS_REMEMBER, JSON.stringify({ u: CURRENT_USER.u, p: n1 }));
+  msg.textContent = "✅ Đổi mật khẩu thành công trên trình duyệt này!"; msg.className = "lg-msg ok";
+  setTimeout(() => document.getElementById("pwModal").classList.remove("open"), 1100);
+};
+
+// ===== MAIN ROUTER & EVENTS =====
 function render() {
   if (!LIB) return;
   syncTabs();
   if (st.tab === "overview") renderOverview();
+  else if (st.tab === "admin") renderAdminTab();
   else renderListTab();
 }
 
-// Tab bar events
 document.querySelectorAll("#tabBar .nav-pill").forEach(b => b.onclick = () => {
-  st.tab = b.dataset.tab;
-  st.dept = "ALL";
-  st.page = 1;
-  render();
+  if (!hasPerm(b.dataset.perm)) return;
+  st.tab = b.dataset.tab; st.dept = "ALL"; st.page = 1; render();
 });
 
-// Export CSV
 document.getElementById("exportCsvBtn").onclick = () => {
-  const rows = window._lastExport || [];
-  if (!rows.length) { toast("Không có dữ liệu để xuất!"); return; }
+  if (!hasPerm("export")) { toast("Bạn không có quyền xuất Excel!"); return; }
+  const rows = window._lastExport || []; if (!rows.length) { toast("Không có dữ liệu!"); return; }
   const ce = v => '"' + String(v || "").replace(/"/g, '""') + '"';
   const hdr = ["STT","Số ký hiệu","Ngày VB","Loại VB","Phòng ban","Chuyên đề","Trích yếu nội dung","Người ký","Nơi ban hành","Trạng thái"];
   const lines = [hdr.map(ce).join(",")];
   rows.forEach((x, i) => { const d = x.d; lines.push([i+1, d.skh, d.date, d.type, d.dept, d.dom, d.ty, d.signer, d.nbh, d.status].map(ce).join(",")); });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" }));
-  a.download = "ThuVien_VanBan_PCNB_DLBL.csv";
-  a.click();
+  a.download = "ThuVien_VanBan_PCNB_DLBL.csv"; a.click();
   toast(`Đã xuất ${rows.length} văn bản ra file Excel (CSV)!`);
 };
 
-// Login / Logout
-document.getElementById("pwEye").onclick = () => { const i = document.getElementById("pwInput"); i.type = i.type === "password" ? "text" : "password"; };
-async function doLogin(pw, rem) {
-  const btn = document.getElementById("loginBtn"), err = document.getElementById("loginErr");
-  err.classList.remove("show"); btn.disabled = true; btn.textContent = "⏳ Đang xác thực & giải mã...";
+// Password eye buttons
+document.querySelectorAll(".pw-e").forEach(b => b.onclick = () => {
+  const i = document.getElementById(b.dataset.target); if (i) i.type = i.type === "password" ? "text" : "password";
+});
+
+// Toggle Registration & Activation panels
+document.getElementById("rl").onclick = () => {
+  document.getElementById("act_box").classList.remove("open");
+  document.getElementById("rg").classList.toggle("open");
+};
+document.getElementById("al").onclick = () => {
+  document.getElementById("rg").classList.remove("open");
+  document.getElementById("act_box").classList.toggle("open");
+};
+document.getElementById("rb").onclick = registerAccount;
+document.getElementById("copyReqBtn").onclick = () => copyStr(document.getElementById("reqCodeOut").value);
+document.getElementById("act_btn").onclick = activateCode;
+
+// Login submit
+async function handleLogin(u, p, rem) {
+  const btn = document.getElementById("lb"), msg = document.getElementById("lmsg");
+  msg.className = "lg-msg"; btn.disabled = true; btn.textContent = "⏳ Đang xác thực...";
   try {
-    const data = await decryptLib(pw);
-    if (rem) sessionStorage.setItem(SESS_KEY, pw); else sessionStorage.removeItem(SESS_KEY);
+    const data = await authenticate(u, p);
+    if (rem) localStorage.setItem(LS_REMEMBER, JSON.stringify({ u: CURRENT_USER.u, p }));
+    else localStorage.removeItem(LS_REMEMBER);
     initApp(data);
   } catch (e) {
-    sessionStorage.removeItem(SESS_KEY);
-    err.textContent = e.message === "WRONG_PASSWORD" ? "❌ Mật khẩu không chính xác. Vui lòng thử lại." : "⚠️ " + e.message;
-    err.classList.add("show"); document.getElementById("pwInput").select();
-  } finally { btn.disabled = false; btn.textContent = "🔓 Mở khóa Hệ thống"; }
+    msg.textContent = "❌ " + e.message; msg.className = "lg-msg err";
+  } finally {
+    btn.disabled = false; btn.textContent = "Đăng nhập";
+  }
 }
-document.getElementById("loginForm").onsubmit = e => { e.preventDefault(); doLogin(document.getElementById("pwInput").value, document.getElementById("remCheck").checked); };
-document.getElementById("logoutBtn").onclick = () => {
-  sessionStorage.removeItem(SESS_KEY); LIB = null;
-  document.getElementById("pageContent").innerHTML = "";
-  document.getElementById("pwInput").value = "";
-  document.getElementById("appScreen").style.display = "none";
-  document.getElementById("loginScreen").style.display = "flex";
-  document.getElementById("pwInput").focus();
+
+document.getElementById("lf").onsubmit = e => {
+  e.preventDefault();
+  handleLogin(document.getElementById("lu").value, document.getElementById("lp").value, document.getElementById("lr").checked);
 };
-const sPw = sessionStorage.getItem(SESS_KEY);
-if (sPw) doLogin(sPw, true);
+
+document.getElementById("logoutBtn").onclick = () => {
+  localStorage.removeItem(LS_REMEMBER);
+  ACTIVE_DEK = null; CURRENT_USER = null; LIB = null;
+  document.getElementById("pageContent").innerHTML = "";
+  document.getElementById("lp").value = "";
+  document.getElementById("appScreen").style.display = "none";
+  document.getElementById("lg").style.display = "flex";
+  document.getElementById("lu").focus();
+};
+
+// Auto-fill & auto-login if remembered
+try {
+  const saved = JSON.parse(localStorage.getItem(LS_REMEMBER) || "null");
+  if (saved && saved.u && saved.p) {
+    document.getElementById("lu").value = saved.u;
+    document.getElementById("lp").value = saved.p;
+    handleLogin(saved.u, saved.p, true);
+  }
+} catch {}
 </script>
 </body>
 </html>
