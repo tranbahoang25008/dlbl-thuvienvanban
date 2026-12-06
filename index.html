@@ -261,7 +261,74 @@
   .b-dm { background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; font-weight: 500; }
   .b-dt { background: #f8fafc; color: #334155; font-weight: 500; }
   .b-key { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+  .b-ft { background: #ccfbf1; color: #0f766e; border: 1px solid #99f6e4; }
   .b-exp { background: #fee2e2; color: #991b1b; }
+  .b-dl-over { background: #dc2626; color: #fff; }
+  .b-dl-urg { background: #ea580c; color: #fff; }
+  .b-dl-soon { background: #fef08a; color: #854d0e; border: 1px solid #facc15; }
+  .b-dl-ok { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+  .b-dl-done { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+
+  /* Full-text highlighted excerpt box */
+  .ft-snip {
+    background: #f0fdfa; border: 1px solid #99f6e4; border-left: 3.5px solid #0d9488;
+    border-radius: 8px; padding: 8px 11px; margin: 6px 0 8px; font-size: 12.5px; color: #134e4a;
+  }
+  .ft-snip-hd { font-size: 11.5px; font-weight: 700; color: #0f766e; margin-bottom: 3px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .ft-snip-src { font-weight: 500; color: #475569; font-size: 11px; }
+  .ft-snip-bd { line-height: 1.5; color: #1e293b; }
+
+  /* Top Deadline Alert Banner */
+  .dl-banner {
+    max-width: 1460px; margin: 12px auto 0; padding: 0 18px; display: none;
+  }
+  .dl-banner.show { display: block; }
+  .dl-banner-in {
+    background: linear-gradient(90deg, #fef2f2 0%, #fff7ed 60%, #fffbeb 100%);
+    border: 1.5px solid #fca5a5; border-left: 5px solid #dc2626;
+    border-radius: 11px; padding: 10px 15px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    box-shadow: 0 2px 10px rgba(220,38,38,0.08);
+  }
+  .dl-banner-in.warn-only { border-color: #fdba74; border-left-color: #ea580c; background: linear-gradient(90deg, #fff7ed, #fffbeb); }
+  .dl-banner-txt { font-size: 13px; color: #7f1d1d; line-height: 1.45; }
+  .dl-banner-txt strong { color: #991b1b; }
+  .dl-banner-acts { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+
+  /* Deadline KPI Cards */
+  .dl-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+  @media (max-width: 960px) { .dl-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .dl-kpi-grid { grid-template-columns: 1fr; } }
+  .dl-kpi {
+    border-radius: 12px; padding: 13px 15px; color: #fff; cursor: pointer; transition: transform 0.14s, box-shadow 0.14s;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .dl-kpi:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15,23,42,0.18); }
+  .dl-kpi.k-over { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+  .dl-kpi.k-urg { background: linear-gradient(135deg, #ea580c, #c2410c); }
+  .dl-kpi.k-soon { background: linear-gradient(135deg, #d97706, #b45309); }
+  .dl-kpi.k-ok { background: linear-gradient(135deg, #0b63b8, #084d91); }
+  .dl-kpi .dk-lbl { font-size: 11.5px; font-weight: 700; opacity: 0.92; text-transform: uppercase; }
+  .dl-kpi .dk-val { font-size: 28px; font-weight: 800; margin: 4px 0 2px; }
+  .dl-kpi .dk-sub { font-size: 11.5px; opacity: 0.9; }
+
+  .task-card {
+    background: #fff; border: 1px solid var(--border); border-left: 5px solid var(--evn);
+    border-radius: 10px; padding: 12px 15px; margin-bottom: 9px;
+  }
+  .task-card.sev-overdue { border-left-color: #dc2626; background: #fffafa; }
+  .task-card.sev-urgent { border-left-color: #ea580c; background: #fffaf5; }
+  .task-card.sev-soon { border-left-color: #eab308; background: #fefdf5; }
+  .task-card.sev-done { border-left-color: #16a34a; opacity: 0.85; }
+  .ft-reader-body {
+    max-height: 55vh; overflow-y: auto; background: #f8fafc; border: 1px solid #cbd5e1;
+    border-radius: 8px; padding: 12px 14px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; color: #1e293b;
+  }
+  .ft-file-hdr {
+    background: #e2e8f0; color: #0f172a; font-weight: 700; font-size: 12px; padding: 4px 9px;
+    border-radius: 5px; margin: 10px 0 6px;
+  }
+  .ft-file-hdr:first-child { margin-top: 0; }
   .d-title { font-size: 14.5px; font-weight: 700; color: var(--evn); margin-bottom: 4px; }
   .d-meta { font-size: 12px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
   .d-sum { font-size: 13px; color: #334155; margin-bottom: 7px; }
@@ -410,7 +477,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>06/12/2026 22:39</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>06/12/2026 23:03</strong>
     </div>
   </div>
 </div>
@@ -443,6 +510,7 @@
   <div class="tab-bar-wrap">
     <div class="tab-bar" id="tabBar">
       <button class="nav-pill" data-tab="overview" data-perm="overview">Tổng quan</button>
+      <button class="nav-pill c-red" data-tab="deadlines" data-perm="deadlines">⏰ Cảnh báo Hạn xử lý <span class="t-cnt t-cnt-red" id="cnt-dl" style="display:none;">0</span></button>
       <button class="nav-pill" data-tab="all" data-perm="all">🔍 Tra cứu tất cả <span class="t-cnt" id="cnt-all">0</span></button>
       <button class="nav-pill c-purple" data-tab="qd" data-perm="qd">📜 Quyết định <span class="t-cnt" id="cnt-qd">0</span></button>
       <button class="nav-pill c-blue" data-tab="cv" data-perm="cv"><span id="lbl-cv">📨 Công văn Phòng ban</span> <span class="t-cnt" id="cnt-cv">0</span></button>
@@ -454,8 +522,103 @@
     </div>
   </div>
 
+  <!-- Thanh cảnh báo nổi các văn bản quá hạn / sắp đến hạn -->
+  <div class="dl-banner" id="deadlineBanner"></div>
+
   <div class="page-wrap" id="pageContent"></div>
 </section>
+
+<!-- Modal đọc toàn văn nội dung văn bản -->
+<div class="modal-bg" id="ftReadModal">
+  <div class="modal-card" style="max-width:760px;">
+    <h3 id="ftReadTitle">📖 Toàn văn nội dung văn bản</h3>
+    <div id="ftReadSub" style="font-size:12px;color:#475569;margin:-6px 0 10px;"></div>
+    <div id="ftReadBody" class="ft-reader-body"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+      <button type="button" class="btn btn-g" id="ftReadClose">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal bổ sung toàn văn & cài hạn xử lý trên từng văn bản -->
+<div class="modal-bg" id="docEditModal">
+  <div class="modal-card" style="max-width:600px;max-height:92vh;overflow-y:auto;">
+    <h3 id="deTitle">📝 Nội dung toàn văn &amp; Hạn xử lý</h3>
+    <div id="deSub" style="font-size:12px;color:#475569;margin:-6px 0 10px;"></div>
+    <div class="f-row">
+      <div><label class="f-lbl">⏰ Hạn giải quyết văn bản</label><input id="deDue" class="f-in" type="date"></div>
+      <div><label class="f-lbl">👤 Cá nhân chủ trì</label><input id="deOwner" class="f-in" type="text" placeholder="VD: Trần Bá Hoàng"></div>
+    </div>
+    <div class="f-row">
+      <div><label class="f-lbl">Trạng thái xử lý</label>
+        <select id="deState" class="role-sel">
+          <option value="todo_active">⏳ Chưa hoàn thành (Đang theo dõi)</option>
+          <option value="done_ontime">✅ Đã hoàn thành</option>
+        </select>
+      </div>
+      <div><label class="f-lbl">Ghi chú tiến độ / Văn bản trả lời</label><input id="deNote" class="f-in" type="text" placeholder="VD: Đã gửi BC số .../ĐLBL"></div>
+    </div>
+    <div style="margin-bottom:8px;">
+      <label class="f-lbl">📄 Nạp nhanh nội dung từ file Word (.docx) hoặc Text (.txt)</label>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input id="deFile" type="file" accept=".docx,.txt" style="font-size:12px;">
+        <span id="deFileMsg" style="font-size:11.5px;color:#0f766e;font-weight:600;"></span>
+      </div>
+    </div>
+    <div style="margin-bottom:8px;">
+      <label class="f-lbl">Nội dung chi tiết bên trong văn bản (hệ thống sẽ tìm kiếm cả nội dung này)</label>
+      <textarea id="deText" class="code-out" style="min-height:130px;font-family:inherit;font-size:12.5px;" placeholder="Dán nội dung chính bên trong văn bản (hoặc chọn file .docx/.txt ở trên để tự trích xuất)..."></textarea>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:12px;">
+      <button type="button" class="btn btn-red" id="deClear">🗑️ Xóa ghi đè cục bộ</button>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-g" id="deClose">Hủy</button>
+        <button type="button" class="btn btn-do" id="deSave">💾 Lưu nội dung &amp; hạn</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal thêm / sửa hạn xử lý văn bản trong tab Cảnh báo -->
+<div class="modal-bg" id="taskModal">
+  <div class="modal-card" style="max-width:520px;">
+    <h3 id="tmTitle">➕ Thêm hạn giải quyết văn bản</h3>
+    <div class="f-row">
+      <div><label class="f-lbl">Số ký hiệu văn bản</label><input id="tmSkh" class="f-in" placeholder="VD: 5028/PCNB-KT"></div>
+      <div><label class="f-lbl">⏰ Hạn giải quyết *</label><input id="tmDue" class="f-in" type="date" required></div>
+    </div>
+    <div style="margin-bottom:9px;">
+      <label class="f-lbl">Nội dung công việc / Trích yếu văn bản *</label>
+      <input id="tmContent" class="f-in" placeholder="VD: Rà soát, báo cáo tình hình thực hiện...">
+    </div>
+    <div class="f-row">
+      <div><label class="f-lbl">👤 Cá nhân chủ trì</label><input id="tmOwner" class="f-in" placeholder="VD: Trần Bá Hoàng"></div>
+      <div><label class="f-lbl">🏢 Đơn vị / Tổ thực hiện</label><input id="tmDept" class="f-in" placeholder="VD: Tổ KHKTAT"></div>
+    </div>
+    <div class="f-row">
+      <div><label class="f-lbl">Khối văn bản</label>
+        <select id="tmGroup" class="role-sel">
+          <option value="PCNB">🏛️ PCNB</option>
+          <option value="DLBL">⚡ ĐLBL</option>
+        </select>
+      </div>
+      <div><label class="f-lbl">Trạng thái</label>
+        <select id="tmState" class="role-sel">
+          <option value="todo_active">⏳ Chưa hoàn thành</option>
+          <option value="done_ontime">✅ Đã hoàn thành</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-bottom:8px;">
+      <label class="f-lbl">Văn bản trả lời / Ghi chú</label>
+      <input id="tmReply" class="f-in" placeholder="VD: Đã báo cáo qua văn bản số...">
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+      <button type="button" class="btn btn-g" id="tmClose">Hủy</button>
+      <button type="button" class="btn btn-do" id="tmSave">💾 Lưu hạn xử lý</button>
+    </div>
+  </div>
+</div>
 
 <!-- Modal đổi mật khẩu cá nhân -->
 <div class="modal-bg" id="pwModal">
@@ -512,16 +675,19 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261206223957";
+const ENC_URL = "./data.enc?v=20261206230348";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
 const LS_MY_REG = "dlbl_tv_myreg_v2";
+const LS_DOC_CUSTOM = "dlbl_tv_doc_custom_v3";
+const LS_TASK_STORE = "dlbl_tv_tasks_v3";
 
 const PERM_DEFS = [
   ["scope_pcnb", "Kho văn bản PCNB"],
   ["scope_dlbl", "Kho văn bản ĐLBL"],
   ["overview", "Tổng quan"],
+  ["deadlines", "Cảnh báo Hạn xử lý"],
   ["all", "Tra cứu tất cả"],
   ["qd", "Quyết định"],
   ["cv", "Công văn Phòng/Tổ"],
@@ -532,9 +698,9 @@ const PERM_DEFS = [
   ["export", "Xuất Excel (CSV)"],
 ];
 const ROLE_PRESETS = {
-  admin: ["scope_pcnb","scope_dlbl","overview","all","qd","cv","tb","kh","org","key","export","admin"],
-  approver: ["scope_pcnb","scope_dlbl","overview","all","qd","cv","tb","kh","org","key","export"],
-  user: ["scope_pcnb","scope_dlbl","overview","all","qd","cv","tb","kh","key"],
+  admin: ["scope_pcnb","scope_dlbl","overview","deadlines","all","qd","cv","tb","kh","org","key","export","admin"],
+  approver: ["scope_pcnb","scope_dlbl","overview","deadlines","all","qd","cv","tb","kh","org","key","export"],
+  user: ["scope_pcnb","scope_dlbl","overview","deadlines","all","qd","cv","tb","kh","key"],
 };
 const ROLE_LABELS = { admin: "Quản trị viên", approver: "Cán bộ / Lãnh đạo", user: "Người xem" };
 
@@ -817,14 +983,229 @@ function fbCopy(s) { const ta = document.createElement("textarea"); ta.value = s
 
 const OTHER_PLAN_TYPES = new Set(["Kế hoạch","Phương án","Lệnh sản xuất","Công điện","Chỉ thị","Chương trình","Báo cáo","Tờ trình","Nghị quyết","Giấy ủy quyền & Giấy mời","Phiếu đăng ký / Khác","Tờ trình / Quy định / Khác"]);
 const ORG_DEPTS = new Set(["Đảng ủy PCNB (ĐU)","Công đoàn PCNB (CĐ)","Đoàn Thanh niên PCNB (ĐTN)"]);
-let st = { scope: "PCNB", tab: "overview", q: "", dept: "ALL", dom: "ALL", year: "ALL", sort: "rel", hideLdx: false, view: "card", page: 1, pageSize: 50 };
+let st = { scope: "PCNB", tab: "overview", q: "", dept: "ALL", dom: "ALL", year: "ALL", sort: "rel", hideLdx: false, onlyFt: false, onlyTodoDl: false, view: "card", page: 1, pageSize: 50 };
+let dlSt = { q: "", status: "todo", owner: "ALL", mineOnly: false };
+let bannerDismissed = false;
+
+// ===== LOCAL STORAGE FOR CUSTOM FULLTEXT & DEADLINE OVERRIDES =====
+function getDocCustomMap() {
+  try { return JSON.parse(localStorage.getItem(LS_DOC_CUSTOM) || "{}"); } catch { return {}; }
+}
+function saveDocCustomMap(m) { localStorage.setItem(LS_DOC_CUSTOM, JSON.stringify(m)); }
+function getTaskStore() {
+  try { return JSON.parse(localStorage.getItem(LS_TASK_STORE) || '{"overrides":{},"custom":[]}'); }
+  catch { return { overrides: {}, custom: [] }; }
+}
+function saveTaskStore(s) { localStorage.setItem(LS_TASK_STORE, JSON.stringify(s)); }
+function docCustomKey(d) { return String(d.id) + "|" + (d.skh || "").trim().toUpperCase(); }
+
+// ===== IN-BROWSER PURE-JS .DOCX / .TXT TEXT EXTRACTOR =====
+async function extractDocxFromFile(file) {
+  const name = (file.name || "").toLowerCase();
+  if (name.endsWith(".txt")) return (await file.text()).replace(/\s+/g, " ").trim();
+  const ab = await file.arrayBuffer();
+  const u8 = new Uint8Array(ab);
+  const dv = new DataView(ab);
+  // Find End of Central Directory (PK\x05\x06)
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) {
+    if (u8[i] === 0x50 && u8[i+1] === 0x4b && u8[i+2] === 0x05 && u8[i+3] === 0x06) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("Không phải file .docx (ZIP) hợp lệ.");
+  const cdOff = dv.getUint32(eocd + 16, true);
+  const cdCnt = dv.getUint16(eocd + 10, true);
+  const dec = new TextDecoder("utf-8");
+  let p = cdOff;
+  for (let i = 0; i < cdCnt; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true);
+    const compSize = dv.getUint32(p + 20, true);
+    const fnLen = dv.getUint16(p + 28, true);
+    const exLen = dv.getUint16(p + 30, true);
+    const cmLen = dv.getUint16(p + 32, true);
+    const lfhOff = dv.getUint32(p + 42, true);
+    const fname = dec.decode(u8.slice(p + 46, p + 46 + fnLen));
+    p += 46 + fnLen + exLen + cmLen;
+    if (fname === "word/document.xml") {
+      const lFnLen = dv.getUint16(lfhOff + 26, true);
+      const lExLen = dv.getUint16(lfhOff + 28, true);
+      const dataStart = lfhOff + 30 + lFnLen + lExLen;
+      const compBytes = u8.slice(dataStart, dataStart + compSize);
+      let xmlText = "";
+      if (method === 0) xmlText = dec.decode(compBytes);
+      else if (method === 8) {
+        const ds = new DecompressionStream("deflate-raw");
+        xmlText = await new Response(new Response(compBytes).body.pipeThrough(ds)).text();
+      } else throw new Error("Định dạng nén DOCX không hỗ trợ.");
+      const xmlDoc = new DOMParser().parseFromString(xmlText, "application/xml");
+      const paras = [];
+      xmlDoc.querySelectorAll("p").forEach(pn => {
+        const t = Array.from(pn.querySelectorAll("t")).map(x => x.textContent || "").join("").trim();
+        if (t) paras.push(t);
+      });
+      return paras.join("\n").trim();
+    }
+  }
+  throw new Error("Không tìm thấy word/document.xml bên trong file .docx.");
+}
+
+// ===== DEADLINE CALCULATION & ALERT ENGINE =====
+function isoToVn(iso) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || "";
+  const [y, m, d] = iso.split("-");
+  return `${d}/${m}/${y}`;
+}
+function todayMidnightMs() {
+  const n = new Date();
+  return new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
+}
+function calcDeadlineInfo(dueIso, state) {
+  const isDone = String(state || "").startsWith("done");
+  if (isDone) return { sev: "done", days: 9999, label: "✅ Đã hoàn thành", cls: "b-dl-done", rank: 4 };
+  if (!dueIso || !/^\d{4}-\d{2}-\d{2}$/.test(dueIso)) return { sev: "normal", days: 999, label: "⏳ Đang theo dõi", cls: "b-dl-ok", rank: 3 };
+  const [y, m, d] = dueIso.split("-").map(Number);
+  const dueMs = new Date(y, m - 1, d).getTime();
+  const days = Math.round((dueMs - todayMidnightMs()) / 86400000);
+  if (days < 0) return { sev: "overdue", days, label: `🔴 Quá hạn ${-days} ngày`, cls: "b-dl-over", rank: 0 };
+  if (days === 0) return { sev: "urgent", days: 0, label: "🟠 Hôm nay hết hạn!", cls: "b-dl-urg", rank: 1 };
+  if (days <= 3) return { sev: "urgent", days, label: `🟠 Khẩn cấp · Còn ${days} ngày`, cls: "b-dl-urg", rank: 1 };
+  if (days <= 7) return { sev: "soon", days, label: `🟡 Sắp đến hạn · Còn ${days} ngày`, cls: "b-dl-soon", rank: 2 };
+  return { sev: "normal", days, label: `🔵 Còn ${days} ngày`, cls: "b-dl-ok", rank: 3 };
+}
+
+function getEffectiveDocDl(d) {
+  const cm = getDocCustomMap()[docCustomKey(d)];
+  if (cm && cm.due_iso) {
+    return { due: isoToVn(cm.due_iso), due_iso: cm.due_iso, owner: cm.owner || "", dept: d.dept || "", state: cm.state || "todo_active", reply: cm.note || "", src: "custom" };
+  }
+  if (!d.dl) return null;
+  // Also reflect any toggle made in the Deadlines tab for matching skh
+  const store = getTaskStore();
+  if (LIB && LIB.tasks) {
+    const tMatch = LIB.tasks.find(t => t.doc_id === d.id && store.overrides && store.overrides[t.tid]);
+    if (tMatch) {
+      const ov = store.overrides[tMatch.tid];
+      return { ...d.dl, ...ov, due: isoToVn(ov.due_iso || d.dl.due_iso) };
+    }
+  }
+  return d.dl;
+}
+
+function renderDlBadgeHtml(dl) {
+  if (!dl || !dl.due_iso) return "";
+  const info = calcDeadlineInfo(dl.due_iso, dl.state);
+  const who = dl.owner ? ` · ${esc(dl.owner)}` : "";
+  return `<span class="b ${info.cls}" title="Hạn xử lý: ${esc(dl.due || isoToVn(dl.due_iso))}${dl.reply ? ' | ' + esc(dl.reply) : ''}">⏰ ${info.label} (${esc(dl.due || isoToVn(dl.due_iso))})${who}</span>`;
+}
+
+function getMergedTasks() {
+  const store = getTaskStore();
+  const ovs = store.overrides || {};
+  const list = [];
+  const seenKeys = new Set();
+
+  (LIB.tasks || []).forEach(t => {
+    const ov = ovs[t.tid] || {};
+    if (ov._deleted) return;
+    const merged = { ...t, ...ov };
+    if (merged.due_iso) merged.due = isoToVn(merged.due_iso);
+    merged._info = calcDeadlineInfo(merged.due_iso, merged.state);
+    list.push(merged);
+    if (merged.doc_id) seenKeys.add("doc:" + merged.doc_id);
+  });
+
+  // Custom tasks added from Deadlines tab
+  (store.custom || []).forEach(t => {
+    const ov = ovs[t.tid] || {};
+    if (ov._deleted) return;
+    const merged = { ...t, ...ov };
+    if (merged.due_iso) merged.due = isoToVn(merged.due_iso);
+    merged._info = calcDeadlineInfo(merged.due_iso, merged.state);
+    list.push(merged);
+  });
+
+  // Custom deadlines added via per-document editor modal
+  const cmap = getDocCustomMap();
+  Object.entries(cmap).forEach(([k, cm]) => {
+    if (!cm || !cm.due_iso) return;
+    const docId = parseInt(k.split("|")[0], 10);
+    if (seenKeys.has("doc:" + docId)) {
+      // Update matching task in list
+      const ex = list.find(x => x.doc_id === docId);
+      if (ex) {
+        ex.due_iso = cm.due_iso; ex.due = isoToVn(cm.due_iso);
+        if (cm.owner) ex.owner = cm.owner;
+        if (cm.state) ex.state = cm.state;
+        if (cm.note) ex.reply = cm.note;
+        ex._info = calcDeadlineInfo(ex.due_iso, ex.state);
+        return;
+      }
+    }
+    const doc = LIB.docs.find(x => x.id === docId);
+    if (!doc) return;
+    const tObj = {
+      tid: "doccm-" + docId,
+      skh: doc.skh, title: doc.ty, owner: cm.owner || doc.drafter || "", dept: doc.dept || "",
+      due: isoToVn(cm.due_iso), due_iso: cm.due_iso, state: cm.state || "todo_active",
+      reply: cm.note || "", src: "custom", group: doc.group || "PCNB", doc_id: doc.id,
+    };
+    tObj._info = calcDeadlineInfo(tObj.due_iso, tObj.state);
+    list.push(tObj);
+  });
+
+  list.sort((a, b) => a._info.rank - b._info.rank || a._info.days - b._info.days || (a.due_iso || "9").localeCompare(b.due_iso || "9"));
+  return list;
+}
+
+function updateDeadlineAlertsUI() {
+  if (!LIB) return;
+  const tasks = getMergedTasks();
+  const over = tasks.filter(t => t._info.sev === "overdue");
+  const urg = tasks.filter(t => t._info.sev === "urgent");
+  const soon = tasks.filter(t => t._info.sev === "soon");
+  const todoAll = tasks.filter(t => t._info.sev !== "done");
+  const alertCnt = over.length + urg.length + soon.length;
+
+  const badge = document.getElementById("cnt-dl");
+  if (badge) {
+    badge.textContent = alertCnt > 0 ? alertCnt : todoAll.length;
+    badge.style.display = (alertCnt > 0 || todoAll.length > 0) ? "" : "none";
+  }
+
+  const banner = document.getElementById("deadlineBanner");
+  if (!banner) return;
+  if (!hasPerm("deadlines") || bannerDismissed || st.tab === "deadlines" || st.tab === "admin" || alertCnt === 0) {
+    banner.classList.remove("show");
+    banner.innerHTML = "";
+    return;
+  }
+  const topTask = over[0] || urg[0] || soon[0];
+  const parts = [];
+  if (over.length) parts.push(`<strong>🔴 ${over.length} văn bản QUÁ HẠN</strong>`);
+  if (urg.length) parts.push(`<strong>🟠 ${urg.length} văn bản KHẨN CẤP (≤3 ngày)</strong>`);
+  if (soon.length) parts.push(`<strong>🟡 ${soon.length} văn bản sắp đến hạn (4–7 ngày)</strong>`);
+  const topPreview = topTask ? `<div style="font-size:12px;color:#475569;margin-top:2px;">Ưu tiên nhất: <b>${esc(topTask.skh || "VB")}</b> — ${esc(topTask.title.slice(0, 95))}${topTask.title.length > 95 ? "…" : ""} (<b>${topTask._info.label}</b> · Hạn ${esc(topTask.due)}${topTask.owner ? " · " + esc(topTask.owner) : ""})</div>` : "";
+  banner.innerHTML = `<div class="dl-banner-in ${over.length ? '' : 'warn-only'}">
+    <div class="dl-banner-txt">
+      <div>⚠️ <strong>CẢNH BÁO HẠN XỬ LÝ VĂN BẢN:</strong> ${parts.join(" · ")} (tổng ${todoAll.length} việc chưa hoàn thành)</div>
+      ${topPreview}
+    </div>
+    <div class="dl-banner-acts">
+      <button type="button" class="btn btn-red" id="bnJumpDl">⏰ Xem danh sách cảnh báo →</button>
+      <button type="button" class="btn btn-g" id="bnDismiss" title="Ẩn tạm thông báo trong phiên này">✕</button>
+    </div>
+  </div>`;
+  banner.classList.add("show");
+  document.getElementById("bnJumpDl").onclick = () => { st.tab = "deadlines"; render(); };
+  document.getElementById("bnDismiss").onclick = () => { bannerDismissed = true; banner.classList.remove("show"); };
+}
 
 function hasPerm(p) {
   if (!CURRENT_USER) return false;
   if (CURRENT_USER.role === "admin") return true;
   const perms = CURRENT_USER.perms || [];
-  // Backward compat for accounts created before scope_pcnb/scope_dlbl existed
   if ((p === "scope_pcnb" || p === "scope_dlbl") && !perms.includes("scope_pcnb") && !perms.includes("scope_dlbl")) return true;
+  if (p === "deadlines" && !perms.includes("deadlines") && perms.includes("overview")) return true;
   return perms.includes(p);
 }
 
@@ -848,6 +1229,63 @@ function docInTab(d, tab) {
 
 function getScopedDocs() { return LIB.docs.filter(d => docInScope(d, st.scope)); }
 
+function indexDocFulltext(d) {
+  const cm = getDocCustomMap()[docCustomKey(d)];
+  const parts = [];
+  if (cm && cm.fulltext) {
+    d._cmFt = cm.fulltext;
+    d._cmFtN = norm(cm.fulltext);
+    parts.push(d._cmFtN);
+  } else {
+    d._cmFt = ""; d._cmFtN = "";
+  }
+  (d.ft || []).forEach(c => {
+    if (c._n === undefined) c._n = norm(c.t);
+    parts.push(c._n);
+  });
+  d._hasFtNow = parts.length > 0;
+  d._nFt = parts.join(" ");
+}
+
+function buildFtSnippet(d, tokens, rxs, fp) {
+  if (!tokens.length || !d._hasFtNow) return null;
+  const candidates = [];
+  if (d._cmFt) candidates.push({ f: "Nội dung bổ sung cục bộ", t: d._cmFt, _n: d._cmFtN });
+  (d.ft || []).forEach(c => candidates.push(c));
+
+  let best = null, bestScore = 0;
+  for (const c of candidates) {
+    let sc = 0;
+    if (fp.length >= 2 && c._n.indexOf(fp) !== -1) sc += 50;
+    for (let i = 0; i < tokens.length; i++) {
+      if (testTk(c._n, tokens[i], rxs[i])) sc += 10;
+    }
+    if (sc > bestScore) { bestScore = sc; best = c; }
+  }
+  if (!best) return null;
+
+  // Locate first match position in original text via normalized mapping
+  const orig = best.t;
+  const chars = Array.from(orig);
+  let ns = ""; const map = [];
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+    for (let k = 0; k < ch.length; k++) { ns += ch[k]; map.push(i); }
+  }
+  let pos = fp.length >= 2 ? ns.indexOf(fp) : -1;
+  if (pos < 0) {
+    for (const tk of tokens) {
+      const p = ns.indexOf(tk);
+      if (p >= 0) { pos = p; break; }
+    }
+  }
+  const origPos = pos >= 0 && pos < map.length ? map[pos] : 0;
+  const winStart = Math.max(0, origPos - 95);
+  const winEnd = Math.min(chars.length, origPos + 195);
+  const sliceStr = (winStart > 0 ? "…" : "") + chars.slice(winStart, winEnd).join("") + (winEnd < chars.length ? "…" : "");
+  return { file: best.f, html: hl(sliceStr, tokens) };
+}
+
 function getFiltered() {
   const tokens = parseQ(st.q), fp = norm(st.q.replace(/"/g, "")), rxs = tokens.map(makeRx);
   const out = [];
@@ -855,30 +1293,44 @@ function getFiltered() {
     if (!docInScope(d, st.scope)) continue;
     if (!docInTab(d, st.tab)) continue;
     if (st.hideLdx && d.type === "Lệnh điều xe") continue;
+    if (st.onlyFt && !d._hasFtNow) continue;
+    const effDl = getEffectiveDocDl(d);
+    if (st.onlyTodoDl && (!effDl || String(effDl.state || "").startsWith("done"))) continue;
     if (st.year !== "ALL" && String(d.year) !== st.year) continue;
     if (st.dept !== "ALL" && !(d.depts || []).includes(st.dept)) continue;
     if (st.dom !== "ALL" && d.dom !== st.dom) continue;
-    let sc = 0;
+
+    let sc = 0, snippet = null, hitFtOnly = false;
     if (tokens.length > 0) {
-      if (!tokens.every((tk, i) => testTk(d._nAll, tk, rxs[i]))) continue;
+      const matchMeta = tokens.every((tk, i) => testTk(d._nAll, tk, rxs[i]));
+      const matchCombined = matchMeta || (d._hasFtNow && tokens.every((tk, i) => testTk(d._nAll, tk, rxs[i]) || testTk(d._nFt, tk, rxs[i])));
+      if (!matchCombined) continue;
+
       if (fp.length >= 2) {
         if (d._nNum.indexOf(fp) !== -1) sc += 320;
         if (d._nTitle.indexOf(fp) !== -1) sc += 230;
         if (d._nKw.indexOf(fp) !== -1) sc += 190;
         if (d._nSum.indexOf(fp) !== -1) sc += 150;
+        if (d._hasFtNow && d._nFt.indexOf(fp) !== -1) sc += 140;
         if (d._nAtt.indexOf(fp) !== -1) sc += 120;
       }
+      let ftTokenHits = 0;
       for (let i = 0; i < tokens.length; i++) {
         const tk = tokens[i], rx = rxs[i];
         if (testTk(d._nNum, tk, rx)) sc += 50;
         if (testTk(d._nTitle, tk, rx)) sc += 30;
         if (testTk(d._nKw, tk, rx)) sc += 22;
         if (testTk(d._nSum, tk, rx)) sc += 14;
+        if (d._hasFtNow && testTk(d._nFt, tk, rx)) { sc += 18; ftTokenHits++; }
+      }
+      if (ftTokenHits > 0) {
+        snippet = buildFtSnippet(d, tokens, rxs, fp);
+        hitFtOnly = !matchMeta;
       }
       if (d.is_key) sc += 18;
       if (d.status === "Còn hiệu lực") sc += 10;
     } else sc = d.is_key ? 15 : 5;
-    out.push({ d, sc });
+    out.push({ d, sc, snippet, hitFtOnly, effDl });
   }
   if (st.sort === "newest") out.sort((a, b) => (b.d.date_iso || "").localeCompare(a.d.date_iso || "") || a.d.id - b.d.id);
   else if (st.sort === "oldest") out.sort((a, b) => (a.d.date_iso || "9").localeCompare(b.d.date_iso || "9") || a.d.id - b.d.id);
@@ -901,7 +1353,6 @@ function updateTabCounts() {
   document.getElementById("cnt-key").textContent = keyCnt;
   document.getElementById("lbl-cv").textContent = st.scope === "DLBL" ? "📨 Công văn & Nội bộ Tổ" : (st.scope === "ALL" ? "📨 Công văn Phòng/Tổ" : "📨 Công văn Phòng ban");
 
-  // Hide empty PCNB-only tabs when browsing ĐLBL
   const orgTab = document.querySelector('[data-tab="org"]');
   const keyTab = document.querySelector('[data-tab="key"]');
   if (orgTab) orgTab.classList.toggle("hidden", !hasPerm("org") || (st.scope === "DLBL" && orgCnt === 0));
@@ -920,6 +1371,7 @@ function initApp(data) {
     d._nNum = norm(d.skh); d._nTitle = norm(d.ty); d._nSum = norm(d.sum);
     d._nKw = norm((d.kw || []).join(" ")); d._nSigner = norm((d.signer || "") + " " + (d.drafter || "")); d._nAtt = norm((d.att || []).join(" "));
     d._nAll = [d._nNum, d._nTitle, d._nSum, d._nKw, d._nSigner, d._nAtt, norm(d.nbh), norm(d.group), norm(d.dept), norm((d.depts || []).join(" ")), norm(d.type), norm(d.dom), norm(d.note)].join(" ");
+    indexDocFulltext(d);
   });
 
   const pcnbCnt = LIB.docs.filter(d => (d.group || "PCNB") === "PCNB").length;
@@ -928,14 +1380,12 @@ function initApp(data) {
   document.getElementById("sc-dlbl").textContent = dlblCnt.toLocaleString("vi-VN");
   document.getElementById("sc-all").textContent = (pcnbCnt + dlblCnt).toLocaleString("vi-VN");
 
-  // Apply scope permissions (PCNB / ĐLBL)
   const canPcnb = hasPerm("scope_pcnb"), canDlbl = hasPerm("scope_dlbl");
   document.querySelector('[data-scope="PCNB"]').classList.toggle("hidden", !canPcnb);
   document.querySelector('[data-scope="DLBL"]').classList.toggle("hidden", !canDlbl);
   document.getElementById("scAllBtn").classList.toggle("hidden", !(canPcnb && canDlbl));
   st.scope = canPcnb ? "PCNB" : (canDlbl ? "DLBL" : "PCNB");
 
-  // Apply RBAC permissions to header & tabs
   document.getElementById("curUserChip").textContent = `👤 ${CURRENT_USER.u} (${ROLE_LABELS[CURRENT_USER.role] || CURRENT_USER.role})`;
   document.getElementById("exportCsvBtn").style.display = hasPerm("export") ? "" : "none";
 
@@ -946,8 +1396,10 @@ function initApp(data) {
     if (ok && !firstAllowed) firstAllowed = btn.dataset.tab;
   });
   st.tab = hasPerm("overview") ? "overview" : (firstAllowed || "all");
+  bannerDismissed = false;
   updateTabCounts();
   updatePendingBadge();
+  updateDeadlineAlertsUI();
 
   document.getElementById("lg").style.display = "none";
   document.getElementById("appScreen").style.display = "block";
@@ -990,25 +1442,28 @@ function renderOverview() {
   const cvSub = isDlbl ? `🏢 Tổ KHKTAT · KD · TH · TVH` : (st.scope === "ALL" ? "🏢 Phòng ban PCNB & Các tổ ĐLBL" : "🏢 13 Phòng ban & Khối chuyên môn");
   const deptCardTitle = isDlbl ? "🏢 PHÂN BỔ THEO TỔ / BỘ PHẬN ĐLBL & KVBL" : "🏢 PHÂN BỔ THEO PHÒNG BAN / KHỐI";
 
+  const ftCount = all.filter(d => d._hasFtNow).length;
+  const todoTasksCnt = getMergedTasks().filter(t => t._info.sev !== "done").length;
+
   const el = document.getElementById("pageContent");
   el.innerHTML = `
     <div class="evn-panel">
       <div class="evn-panel-title">${panelTitle}</div>
       <div class="kpi-grid">
-        <div class="kpi-card" data-jump="all"><div class="kpi-lbl">TỔNG SỐ VĂN BẢN (${st.scope === "ALL" ? "PCNB + ĐLBL" : st.scope})</div><div class="kpi-val">${all.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${y26.toLocaleString("vi-VN")} văn bản năm 2026</div><div class="kpi-pill kp-blue">● ${y25.toLocaleString("vi-VN")} văn bản năm 2025</div></div>
+        <div class="kpi-card" data-jump="all"><div class="kpi-lbl">TỔNG SỐ VĂN BẢN (${st.scope === "ALL" ? "PCNB + ĐLBL" : st.scope})</div><div class="kpi-val">${all.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${y26.toLocaleString("vi-VN")} văn bản năm 2026</div><div class="kpi-pill kp-blue">📄 ${ftCount} VB đã trích xuất toàn văn</div></div>
         <div class="kpi-card" data-jump="qd"><div class="kpi-lbl">${qdLbl}</div><div class="kpi-val">${qd.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${qd.filter(d=>d.year==="2026").length} QĐ năm 2026</div><div class="kpi-pill kp-blue">● ${qd.filter(d=>d.year==="2025").length} QĐ năm 2025</div></div>
         <div class="kpi-card" data-jump="cv"><div class="kpi-lbl">${cvLbl}</div><div class="kpi-val">${cv.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${cv.filter(d=>d.year==="2026").length} VB năm 2026</div><div class="kpi-pill kp-red">${cvSub}</div></div>
-        <div class="kpi-card" data-jump="tb"><div class="kpi-lbl">THÔNG BÁO (TB)</div><div class="kpi-val">${tb.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${tb.filter(d=>d.year==="2026").length} TB năm 2026</div><div class="kpi-pill kp-blue">● ${tb.filter(d=>d.year==="2025").length} TB năm 2025</div></div>
+        <div class="kpi-card" data-jump="deadlines" style="background:linear-gradient(180deg,#dc2626 0%,#b91c1c 100%);"><div class="kpi-lbl">⏰ THEO DÕI HẠN XỬ LÝ</div><div class="kpi-val">${todoTasksCnt}</div><div class="kpi-pill kp-red">🔴 Cảnh báo quá hạn &amp; sắp đến hạn</div><div class="kpi-pill kp-blue">● Đồng bộ từ QLCV.02 D-Office</div></div>
       </div>
     </div>
     <div class="sec-panel">
-      <div class="sec-head"><span>🎯 TRA CỨU NHANH THEO TỪ KHÓA (${st.scope === "ALL" ? "CẢ PCNB & ĐLBL" : st.scope})</span><span style="font-size:12px;font-weight:500;color:#475569;text-transform:none;">Hỗ trợ gõ có dấu, không dấu, số ký hiệu, người ký, người soạn thảo</span></div>
+      <div class="sec-head"><span>🎯 TRA CỨU NHANH TOÀN VĂN &amp; TRÍCH YẾU (${st.scope === "ALL" ? "CẢ PCNB & ĐLBL" : st.scope})</span><span style="font-size:12px;font-weight:500;color:#475569;text-transform:none;">Tìm xuyên suốt cả tiêu đề lẫn <strong>nội dung bên trong văn bản</strong> (VD: Noja, 300mm2, 80 trieu, Pinpost...)</span></div>
       <form class="big-search" id="ovSearchForm">
-        <input id="ovQInput" type="text" placeholder="Nhập từ khóa cần tìm (VD: nghiem thu, chong set van, dau cap, SCL, SCTX, quyet toan, dang ky xe, 3366...)">
+        <input id="ovQInput" type="text" placeholder="Nhập từ khóa cần tìm (kể cả nội dung bên trong VB: Noja, 300mm2, 80 trieu, Pinpost, nghiem thu, chong set van, 5028...)">
         <button type="submit">🔍 Tìm kiếm ngay</button>
       </form>
       <div class="quick-chips">
-        ${["Nghiệm thu","Đóng điện","Sửa chữa lớn","SCTX","ĐTXD","Quyết toán","Đơn giá","Phân cấp","Kiểm định","Vật tư","CCDC","Sự cố","Tổn thất","An toàn","Đầu cáp","Chống sét van","Đăng ký xe","Chấm điểm"].map(k => `<button class="qchip" data-q="${k}">${k}</button>`).join("")}
+        ${["Noja","300mm2","80 triệu","Pinpost","Nghiệm thu","Đóng điện","Sửa chữa lớn","SCTX","ĐTXD","Quyết toán","Đơn giá","Phân cấp","Kiểm định","Vật tư","CCDC","Sự cố","Tổn thất","An toàn","Đầu cáp","Chống sét van"].map(k => `<button class="qchip" data-q="${k}">${k}</button>`).join("")}
       </div>
     </div>
     <div class="split-2">
@@ -1037,23 +1492,24 @@ function renderListResults() {
   const tCls = tp => tp === "Quyết định" ? "b-qd" : (tp === "Thông báo" ? "b-tb" : (tp === "Công văn" ? "b-cv" : "b-ot"));
   const qClr = document.getElementById("qClr"); if (qClr) qClr.classList.toggle("show", st.q.length > 0);
   document.querySelectorAll(".dchip").forEach(c => c.classList.toggle("active", c.dataset.dp === st.dept));
+  const canEditDoc = CURRENT_USER && (CURRENT_USER.role === "admin" || CURRENT_USER.role === "approver" || hasPerm("deadlines"));
 
   let bodyHtml = "";
-  if (!total) bodyHtml = `<div class="empty"><h3>🔎 Không tìm thấy văn bản phù hợp</h3><p style="margin-top:5px;">Thử rút gọn từ khóa hoặc đặt lại bộ lọc.</p></div>`;
+  if (!total) bodyHtml = `<div class="empty"><h3>🔎 Không tìm thấy văn bản phù hợp</h3><p style="margin-top:5px;">Thử rút gọn từ khóa, chuyển sang <b>Tất cả (PCNB + ĐLBL)</b> hoặc đặt lại bộ lọc.</p></div>`;
   else if (st.view === "table") {
     bodyHtml = `<div class="tbl-wrap"><table class="dtbl">
-      <thead><tr><th>Số ký hiệu</th><th>Ngày VB</th><th>Loại VB</th><th>Phòng ban</th><th>Trích yếu nội dung</th><th>Người ký</th><th>Mở D-Office</th></tr></thead>
-      <tbody>${slice.map(({ d }) => `<tr>
-        <td style="white-space:nowrap;"><span class="b ${d.group==='DLBL'?'b-grp-dlbl':'b-grp-pcnb'}" style="margin-right:4px;">${d.group==='DLBL'?'ĐLBL':'PCNB'}</span><strong>${hl(d.skh, tokens)}</strong>${d.status!=='Còn hiệu lực'?'<br><span class="b b-exp">⚠ Hết HL</span>':''}</td>
+      <thead><tr><th>Số ký hiệu</th><th>Ngày VB</th><th>Loại VB</th><th>Phòng ban</th><th>Trích yếu &amp; Nội dung khớp</th><th>Hạn xử lý</th><th>Thao tác</th></tr></thead>
+      <tbody>${slice.map(({ d, snippet, effDl }) => `<tr>
+        <td style="white-space:nowrap;"><span class="b ${d.group==='DLBL'?'b-grp-dlbl':'b-grp-pcnb'}" style="margin-right:4px;">${d.group==='DLBL'?'ĐLBL':'PCNB'}</span><strong>${hl(d.skh, tokens)}</strong>${d._hasFtNow?'<br><span class="b b-ft">📄 Toàn văn</span>':''}${d.status!=='Còn hiệu lực'?'<br><span class="b b-exp">⚠ Hết HL</span>':''}</td>
         <td style="white-space:nowrap;">${esc(d.date)}</td>
         <td><span class="b ${tCls(d.type)}">${esc(d.type)}</span></td>
         <td>${esc(d.dept)}</td>
-        <td><strong>${hl(d.ty, tokens)}</strong>${d.drafter?`<div style="font-size:11.5px;color:#475569;margin-top:2px;">📝 Soạn thảo: ${hl(d.drafter, tokens)}</div>`:''}${d.note?`<div style="font-size:11.5px;color:#b45309;margin-top:2px;">📌 ${esc(d.note)}</div>`:''}</td>
-        <td>${hl(d.signer, tokens)}</td>
-        <td><a class="btn btn-do" href="${doUrl(d.skh)}" target="_blank" rel="noopener">🌐 D-Office</a></td>
+        <td><strong>${hl(d.ty, tokens)}</strong>${snippet?`<div class="ft-snip" style="margin:4px 0;"><div class="ft-snip-hd">🔎 Khớp nội dung bên trong (${esc(snippet.file)})</div><div class="ft-snip-bd">${snippet.html}</div></div>`:''}${d.drafter?`<div style="font-size:11.5px;color:#475569;margin-top:2px;">📝 Soạn thảo: ${hl(d.drafter, tokens)}</div>`:''}${d.note?`<div style="font-size:11.5px;color:#b45309;margin-top:2px;">📌 ${esc(d.note)}</div>`:''}</td>
+        <td style="white-space:nowrap;">${effDl ? renderDlBadgeHtml(effDl) : '<span style="color:#94a3b8;font-size:11.5px;">—</span>'}</td>
+        <td style="white-space:nowrap;"><a class="btn btn-do" href="${doUrl(d.skh)}" target="_blank" rel="noopener">🌐 D-Office</a>${canEditDoc?` <button class="btn btn-g de-b" data-id="${d.id}" title="Bổ sung nội dung & cài hạn xử lý">📝</button>`:''}</td>
       </tr>`).join("")}</tbody></table></div>`;
   } else {
-    bodyHtml = slice.map(({ d }) => {
+    bodyHtml = slice.map(({ d, snippet, hitFtOnly, effDl }) => {
       const isExp = d.status !== "Còn hiệu lực";
       return `<article class="doc-card ${isExp ? 'exp' : (d.is_key ? 'key' : '')}">
         <div class="badges">
@@ -1063,10 +1519,16 @@ function renderListResults() {
           <span class="b b-dp">🏢 ${esc(d.dept)}</span>
           <span class="b b-dm">${esc(d.dom)}</span>
           ${d.date ? `<span class="b b-dt">📅 ${esc(d.date)}</span>` : ''}
+          ${d._hasFtNow ? `<span class="b b-ft">📄 Có toàn văn</span>` : ''}
           ${d.is_key ? `<span class="b b-key">⭐ VB trọng tâm PKT</span>` : ''}
           ${isExp ? `<span class="b b-exp">⚠ Hết hiệu lực</span>` : ''}
+          ${effDl ? renderDlBadgeHtml(effDl) : ''}
         </div>
         <div class="d-title">${hl(d.ty, tokens)}</div>
+        ${snippet ? `<div class="ft-snip">
+          <div class="ft-snip-hd"><span>🔎 ${hitFtOnly ? 'Tìm thấy BÊN TRONG NỘI DUNG văn bản (không có ở tiêu đề)' : 'Khớp nội dung bên trong văn bản'}</span><span class="ft-snip-src">📄 ${esc(snippet.file)}</span></div>
+          <div class="ft-snip-bd">${snippet.html}</div>
+        </div>` : ''}
         <div class="d-meta">${d.signer ? `<span>✍️ Người ký: <b>${hl(d.signer, tokens)}</b></span>` : ''}${d.drafter ? `<span>📝 Soạn thảo: <b>${hl(d.drafter, tokens)}</b></span>` : ''}<span>🏛️ ${esc(d.nbh)}</span></div>
         ${d.sum ? `<div class="d-sum">${hl(d.sum, tokens)}</div>` : ''}
         ${d.note ? `<div class="d-note"><b>📌 Lưu ý hiệu lực / Liên quan:</b> ${hl(d.note, tokens)}</div>` : ''}
@@ -1074,6 +1536,8 @@ function renderListResults() {
         <div class="d-act">
           <a class="btn btn-do" href="${doUrl(d.skh)}" target="_blank" rel="noopener">🌐 Mở trên D-Office</a>
           <button class="btn btn-g cp-b" data-cp="${esc(d.skh + ' - ' + d.ty)}">📋 Copy trích yếu</button>
+          ${d._hasFtNow ? `<button class="btn btn-green ft-b" data-id="${d.id}">📖 Xem toàn văn</button>` : ''}
+          ${canEditDoc ? `<button class="btn btn-g de-b" data-id="${d.id}">📝 Nội dung &amp; Hạn xử lý</button>` : ''}
           ${(d.att && d.att.length) ? `<button class="btn btn-g at-b" data-id="at-${d.id}">📎 Danh mục phụ lục (${d.att.length})</button>` : ''}
         </div>
         ${(d.att && d.att.length) ? `<div class="att-box" id="at-${d.id}">${d.att.map(a => `<div class="att-i">📄 ${hl(a, tokens)}</div>`).join("")}</div>` : ''}
@@ -1089,12 +1553,15 @@ function renderListResults() {
     pagerHtml = `<div class="pager"><span>Trang <b>${st.page}</b> / ${totalPages} (tổng ${total.toLocaleString("vi-VN")} văn bản)</span><div class="pg-btns">${pb}</div></div>`;
   }
 
+  const ftHitsCnt = matched.filter(m => m.snippet).length;
   const resEl = document.getElementById("listResultsArea");
   if (!resEl) return;
-  resEl.innerHTML = `<div class="result-bar"><span>Tìm thấy <strong>${total.toLocaleString("vi-VN")}</strong> văn bản${st.q ? ` khớp từ khóa <strong>"${esc(st.q)}"</strong>` : ''}${total ? ` (hiển thị ${start+1}–${Math.min(start+st.pageSize, total)})` : ''}</span></div>${bodyHtml}${pagerHtml}`;
+  resEl.innerHTML = `<div class="result-bar"><span>Tìm thấy <strong>${total.toLocaleString("vi-VN")}</strong> văn bản${st.q ? ` khớp từ khóa <strong>"${esc(st.q)}"</strong>` : ''}${ftHitsCnt ? ` (trong đó <strong>${ftHitsCnt}</strong> VB khớp nội dung bên trong)` : ''}${total ? ` — hiển thị ${start+1}–${Math.min(start+st.pageSize, total)}` : ''}</span></div>${bodyHtml}${pagerHtml}`;
   resEl.querySelectorAll(".kw").forEach(k => k.onclick = () => { st.q = k.dataset.kw; document.getElementById("qInput").value = st.q; st.page = 1; renderListResults(); });
   resEl.querySelectorAll(".cp-b").forEach(b => b.onclick = () => copyStr(b.dataset.cp));
   resEl.querySelectorAll(".at-b").forEach(b => b.onclick = () => { const box = document.getElementById(b.dataset.id); if (box) box.classList.toggle("open"); });
+  resEl.querySelectorAll(".ft-b").forEach(b => b.onclick = () => openFtReader(parseInt(b.dataset.id, 10)));
+  resEl.querySelectorAll(".de-b").forEach(b => b.onclick = () => openDocEditModal(parseInt(b.dataset.id, 10)));
   resEl.querySelectorAll(".pg-b").forEach(b => b.onclick = () => { st.page = parseInt(b.dataset.p, 10); renderListResults(); window.scrollTo({ top: 0, behavior: "smooth" }); });
 }
 
@@ -1119,14 +1586,16 @@ function renderListTab() {
       <div class="s-row">
         <div class="s-box">
           <span class="s-ico">🔍</span>
-          <input id="qInput" type="text" value="${esc(st.q)}" placeholder="Gõ từ khóa cần tìm (có dấu hoặc không dấu), VD: nghiem thu, chong set van, dau cap, SCL, SCTX, 3366...">
+          <input id="qInput" type="text" value="${esc(st.q)}" placeholder="Gõ từ khóa (tìm cả tiêu đề &amp; NỘI DUNG BÊN TRONG VB: Noja, 300mm2, 80 trieu, Pinpost, chong set van, 5028...)">
           <button id="qClr" class="s-clr ${st.q?'show':''}">✕</button>
         </div>
         <select id="deptSel"><option value="ALL">Tất cả Phòng ban</option>${deptOpts}</select>
         <select id="domSel"><option value="ALL">Tất cả Chuyên đề</option>${domOpts}</select>
         <select id="yearSel"><option value="ALL" ${st.year==='ALL'?'selected':''}>Tất cả năm</option><option value="2026" ${st.year==='2026'?'selected':''}>Năm 2026</option><option value="2025" ${st.year==='2025'?'selected':''}>Năm 2025</option></select>
         <select id="sortSel"><option value="rel" ${st.sort==='rel'?'selected':''}>Phù hợp nhất</option><option value="newest" ${st.sort==='newest'?'selected':''}>Mới nhất</option><option value="oldest" ${st.sort==='oldest'?'selected':''}>Cũ nhất</option><option value="num" ${st.sort==='num'?'selected':''}>Số ký hiệu</option></select>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;cursor:pointer;"><input type="checkbox" id="ldxChk" ${st.hideLdx?'checked':''}> <span>Ẩn LĐX</span></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;" title="Chỉ hiện các văn bản đã có toàn văn nội dung bên trong"><input type="checkbox" id="ftChk" ${st.onlyFt?'checked':''}> <span>📄 Có toàn văn</span></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;" title="Chỉ hiện các văn bản đang có hạn xử lý chưa hoàn thành"><input type="checkbox" id="dlChk" ${st.onlyTodoDl?'checked':''}> <span>⏰ Có hạn chưa xong</span></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;"><input type="checkbox" id="ldxChk" ${st.hideLdx?'checked':''}> <span>Ẩn LĐX</span></label>
         <button class="v-btn ${st.view==='card'?'active':''}" id="vCard">Thẻ</button>
         <button class="v-btn ${st.view==='table'?'active':''}" id="vTbl">Bảng</button>
         <button class="v-btn" id="resetBtn">Đặt lại</button>
@@ -1142,13 +1611,311 @@ function renderListTab() {
   document.getElementById("domSel").onchange = e => { st.dom = e.target.value; st.page = 1; renderListResults(); };
   document.getElementById("yearSel").onchange = e => { st.year = e.target.value; st.page = 1; renderListResults(); };
   document.getElementById("sortSel").onchange = e => { st.sort = e.target.value; st.page = 1; renderListResults(); };
+  document.getElementById("ftChk").onchange = e => { st.onlyFt = e.target.checked; st.page = 1; renderListResults(); };
+  document.getElementById("dlChk").onchange = e => { st.onlyTodoDl = e.target.checked; st.page = 1; renderListResults(); };
   document.getElementById("ldxChk").onchange = e => { st.hideLdx = e.target.checked; st.page = 1; renderListResults(); };
   document.getElementById("vCard").onclick = () => { st.view = "card"; document.getElementById("vCard").classList.add("active"); document.getElementById("vTbl").classList.remove("active"); renderListResults(); };
   document.getElementById("vTbl").onclick = () => { st.view = "table"; document.getElementById("vTbl").classList.add("active"); document.getElementById("vCard").classList.remove("active"); renderListResults(); };
-  document.getElementById("resetBtn").onclick = () => { st.q = ""; st.dept = "ALL"; st.dom = "ALL"; st.year = "ALL"; st.sort = "rel"; st.hideLdx = false; st.page = 1; renderListTab(); };
+  document.getElementById("resetBtn").onclick = () => { st.q = ""; st.dept = "ALL"; st.dom = "ALL"; st.year = "ALL"; st.sort = "rel"; st.hideLdx = false; st.onlyFt = false; st.onlyTodoDl = false; st.page = 1; renderListTab(); };
   el.querySelectorAll(".dchip").forEach(c => c.onclick = () => { st.dept = c.dataset.dp; document.getElementById("deptSel").value = st.dept; st.page = 1; renderListResults(); });
   renderListResults();
 }
+
+// ===== FULL-TEXT READER & PER-DOCUMENT CONTENT/DEADLINE EDITOR MODALS =====
+function openFtReader(docId) {
+  const d = LIB.docs.find(x => x.id === docId);
+  if (!d) return;
+  const tokens = parseQ(st.q);
+  document.getElementById("ftReadTitle").textContent = `📖 Toàn văn: ${d.skh}`;
+  document.getElementById("ftReadSub").textContent = d.ty;
+  const parts = [];
+  if (d._cmFt) parts.push(`<div class="ft-file-hdr">📝 Nội dung bổ sung trên trình duyệt</div><div>${hl(d._cmFt, tokens)}</div>`);
+  (d.ft || []).forEach(c => {
+    parts.push(`<div class="ft-file-hdr">📄 ${esc(c.f)}</div><div>${hl(c.t, tokens)}</div>`);
+  });
+  document.getElementById("ftReadBody").innerHTML = parts.join("") || "<em>Chưa có nội dung toàn văn.</em>";
+  document.getElementById("ftReadModal").classList.add("open");
+}
+document.getElementById("ftReadClose").onclick = () => document.getElementById("ftReadModal").classList.remove("open");
+
+let editingDocId = null;
+function openDocEditModal(docId) {
+  const d = LIB.docs.find(x => x.id === docId);
+  if (!d) return;
+  editingDocId = docId;
+  const cm = getDocCustomMap()[docCustomKey(d)] || {};
+  const effDl = getEffectiveDocDl(d);
+  document.getElementById("deTitle").textContent = `📝 Nội dung toàn văn & Hạn xử lý — ${d.skh}`;
+  document.getElementById("deSub").textContent = d.ty;
+  document.getElementById("deDue").value = cm.due_iso || (effDl ? effDl.due_iso : "") || "";
+  document.getElementById("deOwner").value = cm.owner || (effDl ? effDl.owner : "") || d.drafter || "";
+  document.getElementById("deState").value = (cm.state || (effDl ? effDl.state : "todo_active")).startsWith("done") ? "done_ontime" : "todo_active";
+  document.getElementById("deNote").value = cm.note || (effDl ? effDl.reply : "") || "";
+  document.getElementById("deText").value = cm.fulltext || "";
+  document.getElementById("deFile").value = "";
+  document.getElementById("deFileMsg").textContent = "";
+  document.getElementById("docEditModal").classList.add("open");
+}
+document.getElementById("deFile").onchange = async e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const msg = document.getElementById("deFileMsg");
+  msg.textContent = "⏳ Đang trích xuất văn bản...";
+  try {
+    const txt = await extractDocxFromFile(f);
+    if (!txt) throw new Error("File không có chữ hoặc là file ảnh scan.");
+    const cur = document.getElementById("deText").value.trim();
+    document.getElementById("deText").value = cur ? (cur + "\n\n" + txt) : txt;
+    msg.textContent = `✅ Đã đọc ${txt.length.toLocaleString("vi-VN")} ký tự từ ${f.name}!`;
+  } catch (err) {
+    msg.textContent = "⚠️ " + err.message;
+  }
+};
+document.getElementById("deClose").onclick = () => document.getElementById("docEditModal").classList.remove("open");
+document.getElementById("deClear").onclick = () => {
+  const d = LIB.docs.find(x => x.id === editingDocId);
+  if (!d) return;
+  const m = getDocCustomMap();
+  delete m[docCustomKey(d)];
+  saveDocCustomMap(m);
+  indexDocFulltext(d);
+  document.getElementById("docEditModal").classList.remove("open");
+  updateDeadlineAlertsUI();
+  render();
+  toast("Đã xóa dữ liệu ghi đè cục bộ của văn bản " + d.skh);
+};
+document.getElementById("deSave").onclick = () => {
+  const d = LIB.docs.find(x => x.id === editingDocId);
+  if (!d) return;
+  const dueIso = document.getElementById("deDue").value.trim();
+  const owner = document.getElementById("deOwner").value.trim();
+  const state = document.getElementById("deState").value;
+  const note = document.getElementById("deNote").value.trim();
+  const fulltext = document.getElementById("deText").value.trim();
+  const m = getDocCustomMap();
+  m[docCustomKey(d)] = { due_iso: dueIso, owner, state, note, fulltext, updated: new Date().toLocaleString("vi-VN") };
+  saveDocCustomMap(m);
+  indexDocFulltext(d);
+  document.getElementById("docEditModal").classList.remove("open");
+  updateDeadlineAlertsUI();
+  render();
+  toast("Đã lưu nội dung toàn văn & hạn xử lý cho " + d.skh + "!");
+};
+
+// ===== DEADLINES ALERT TAB (⏰ CẢNH BÁO HẠN XỬ LÝ) =====
+function renderDeadlinesTab() {
+  if (!hasPerm("deadlines")) { toast("Tài khoản chưa được cấp quyền xem Cảnh báo Hạn xử lý!"); st.tab = "overview"; render(); return; }
+  const allTasks = getMergedTasks();
+  const overCnt = allTasks.filter(t => t._info.sev === "overdue").length;
+  const urgCnt = allTasks.filter(t => t._info.sev === "urgent").length;
+  const soonCnt = allTasks.filter(t => t._info.sev === "soon").length;
+  const okCnt = allTasks.filter(t => t._info.sev === "normal").length;
+  const owners = Array.from(new Set(allTasks.map(t => t.owner).filter(Boolean))).sort((a, b) => a.localeCompare(b, "vi"));
+
+  // Extract logged-in user's display name (before " - ") for 1-click "Việc của tôi"
+  const myBaseName = norm((CURRENT_USER && CURRENT_USER.name ? CURRENT_USER.name.split("-")[0] : "") || "");
+  const qNorm = norm(dlSt.q);
+
+  const filtered = allTasks.filter(t => {
+    if (dlSt.status === "todo" && t._info.sev === "done") return false;
+    if (dlSt.status === "overdue" && t._info.sev !== "overdue") return false;
+    if (dlSt.status === "urgent" && t._info.sev !== "urgent") return false;
+    if (dlSt.status === "soon7" && !["overdue", "urgent", "soon"].includes(t._info.sev)) return false;
+    if (dlSt.status === "soon" && t._info.sev !== "soon") return false;
+    if (dlSt.status === "normal" && t._info.sev !== "normal") return false;
+    if (dlSt.status === "done" && t._info.sev !== "done") return false;
+    if (dlSt.mineOnly && myBaseName && !norm(t.owner).includes(myBaseName)) return false;
+    if (!dlSt.mineOnly && dlSt.owner !== "ALL" && t.owner !== dlSt.owner) return false;
+    if (qNorm) {
+      const hay = norm([t.skh, t.title, t.owner, t.dept, t.due, t.reply].join(" "));
+      if (!hay.includes(qNorm)) return false;
+    }
+    return true;
+  });
+
+  const el = document.getElementById("pageContent");
+  el.innerHTML = `
+    <div class="sec-panel" style="border-top-color:#dc2626;">
+      <div class="sec-head" style="color:#b91c1c;">
+        <span>⏰ HỆ THỐNG CẢNH BÁO HẠN GIẢI QUYẾT VĂN BẢN (ĐỒNG BỘ QLCV.02 &amp; TỰ CÀI ĐẶT)</span>
+        <span style="font-size:12px;font-weight:500;color:#475569;text-transform:none;">Hôm nay: <b>${new Date().toLocaleDateString("vi-VN")}</b> · Tự động đếm ngược theo ngày thực tế</span>
+      </div>
+      <div class="dl-kpi-grid">
+        <div class="dl-kpi k-over" data-dlf="overdue"><div class="dk-lbl">🔴 Quá hạn xử lý</div><div class="dk-val">${overCnt}</div><div class="dk-sub">Cần xử lý &amp; giải trình ngay</div></div>
+        <div class="dl-kpi k-urg" data-dlf="urgent"><div class="dk-lbl">🟠 Khẩn cấp (≤ 3 ngày)</div><div class="dk-val">${urgCnt}</div><div class="dk-sub">Sắp hết hạn trong 72 giờ</div></div>
+        <div class="dl-kpi k-soon" data-dlf="soon"><div class="dk-lbl">🟡 Sắp đến hạn (4–7 ngày)</div><div class="dk-val">${soonCnt}</div><div class="dk-sub">Chủ động hoàn thiện báo cáo</div></div>
+        <div class="dl-kpi k-ok" data-dlf="normal"><div class="dk-lbl">🔵 Trong hạn (&gt; 7 ngày)</div><div class="dk-val">${okCnt}</div><div class="dk-sub">Đang theo dõi đúng tiến độ</div></div>
+      </div>
+
+      <div class="s-row" style="margin-bottom:12px;">
+        <div class="s-box">
+          <span class="s-ico">🔍</span>
+          <input id="dlQ" type="text" value="${esc(dlSt.q)}" placeholder="Tìm theo số ký hiệu, nội dung công việc, cá nhân chủ trì...">
+        </div>
+        <select id="dlStatusSel">
+          <option value="todo" ${dlSt.status==='todo'?'selected':''}>⏳ Chưa hoàn thành (${overCnt+urgCnt+soonCnt+okCnt})</option>
+          <option value="overdue" ${dlSt.status==='overdue'?'selected':''}>🔴 Chỉ Quá hạn (${overCnt})</option>
+          <option value="urgent" ${dlSt.status==='urgent'?'selected':''}>🟠 Khẩn cấp ≤3 ngày (${urgCnt})</option>
+          <option value="soon7" ${dlSt.status==='soon7'?'selected':''}>⚠️ Cảnh báo ≤7 ngày + Quá hạn (${overCnt+urgCnt+soonCnt})</option>
+          <option value="normal" ${dlSt.status==='normal'?'selected':''}>🔵 Trong hạn &gt;7 ngày (${okCnt})</option>
+          <option value="done" ${dlSt.status==='done'?'selected':''}>✅ Đã hoàn thành</option>
+          <option value="all" ${dlSt.status==='all'?'selected':''}>📚 Tất cả (${allTasks.length})</option>
+        </select>
+        <select id="dlOwnerSel">
+          <option value="ALL">👤 Tất cả người chủ trì</option>
+          ${owners.map(o => `<option value="${esc(o)}" ${dlSt.owner===o?'selected':''}>${esc(o)}</option>`).join("")}
+        </select>
+        <button type="button" class="v-btn ${dlSt.mineOnly?'active':''}" id="dlMineBtn">👤 Việc của tôi</button>
+        <button type="button" class="btn btn-green" id="dlAddBtn">➕ Thêm hạn mới</button>
+        <button type="button" class="btn btn-do" id="dlExpBtn">📥 Xuất Excel Hạn</button>
+      </div>
+
+      <div class="result-bar"><span>Đang hiển thị <strong>${filtered.length}</strong> văn bản / công việc có hạn xử lý</span></div>
+      ${!filtered.length ? `<div class="empty"><h3>✅ Không có văn bản nào trong nhóm lọc này</h3><p style="margin-top:5px;">Chuyển bộ lọc trạng thái hoặc bấm <b>➕ Thêm hạn mới</b> để theo dõi văn bản mới.</p></div>` : filtered.map(t => {
+        const info = t._info;
+        const isDone = info.sev === "done";
+        return `<div class="task-card sev-${info.sev}">
+          <div class="badges">
+            <span class="b ${info.cls}">${info.label}</span>
+            <span class="b b-dt">📅 Hạn: <strong>${esc(t.due || isoToVn(t.due_iso))}</strong></span>
+            ${t.skh ? `<span class="b b-num">${esc(t.skh)}</span>` : ''}
+            <span class="b ${t.group==='DLBL'?'b-grp-dlbl':'b-grp-pcnb'}">${t.group==='DLBL'?'⚡ ĐLBL':'🏛️ PCNB'}</span>
+            ${t.owner ? `<span class="b b-dp">👤 Chủ trì: ${esc(t.owner)}</span>` : ''}
+            ${t.dept ? `<span class="b b-dm">🏢 ${esc(t.dept)}</span>` : ''}
+            <span class="b b-dm">${t.src==='qlcv'?'📊 QLCV.02 D-Office':(t.src==='auto_text'?'🤖 Tự nhận diện':'✏️ Tự cài đặt')}</span>
+          </div>
+          <div class="d-title" style="color:#0f172a;font-size:14px;">${esc(t.title)}</div>
+          ${t.reply ? `<div class="d-note" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534;margin-top:5px;">📎 Ghi chú / VB trả lời: ${esc(t.reply)}</div>` : ''}
+          <div class="d-act" style="margin-top:7px;">
+            <button type="button" class="btn ${isDone?'btn-g':'btn-green'} tk-tog" data-tid="${esc(t.tid)}">${isDone?'↩️ Mở lại chưa xong':'✅ Đánh dấu Hoàn thành'}</button>
+            <button type="button" class="btn btn-g tk-edit" data-tid="${esc(t.tid)}">✏️ Sửa hạn</button>
+            ${t.skh ? `<a class="btn btn-do" href="${doUrl(t.skh)}" target="_blank" rel="noopener">🌐 Mở D-Office</a>` : ''}
+            ${t.doc_id ? `<button type="button" class="btn btn-g tk-jump" data-skh="${esc(t.skh)}" data-grp="${esc(t.group||'PCNB')}">📄 Xem trong thư viện</button>` : ''}
+          </div>
+        </div>`;
+      }).join("")}
+    </div>
+  `;
+
+  el.querySelectorAll(".dl-kpi").forEach(k => k.onclick = () => { dlSt.status = k.dataset.dlf; renderDeadlinesTab(); });
+  let dDeb;
+  const dlQInput = document.getElementById("dlQ");
+  dlQInput.oninput = e => {
+    const pos = e.target.selectionStart || e.target.value.length;
+    clearTimeout(dDeb);
+    dDeb = setTimeout(() => {
+      dlSt.q = e.target.value;
+      renderDeadlinesTab();
+      const ni = document.getElementById("dlQ");
+      if (ni) { ni.focus(); ni.setSelectionRange(pos, pos); }
+    }, 120);
+  };
+  document.getElementById("dlStatusSel").onchange = e => { dlSt.status = e.target.value; renderDeadlinesTab(); };
+  document.getElementById("dlOwnerSel").onchange = e => { dlSt.owner = e.target.value; dlSt.mineOnly = false; renderDeadlinesTab(); };
+  document.getElementById("dlMineBtn").onclick = () => { dlSt.mineOnly = !dlSt.mineOnly; if (dlSt.mineOnly) dlSt.owner = "ALL"; renderDeadlinesTab(); };
+  document.getElementById("dlAddBtn").onclick = () => openTaskModal(null);
+  document.getElementById("dlExpBtn").onclick = () => {
+    const ce = v => '"' + String(v || "").replace(/"/g, '""') + '"';
+    const hdr = ["STT","Mức cảnh báo","Hạn giải quyết","Số ký hiệu","Khối","Nội dung công việc","Cá nhân chủ trì","Đơn vị","Trạng thái","VB trả lời / Ghi chú"];
+    const lines = [hdr.map(ce).join(",")];
+    filtered.forEach((t, i) => lines.push([i+1, t._info.label, t.due, t.skh, t.group, t.title, t.owner, t.dept, t._info.sev==='done'?'Đã hoàn thành':'Chưa hoàn thành', t.reply].map(ce).join(",")));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" }));
+    a.download = `CanhBao_HanXuLy_VanBan_DLBL.csv`; a.click();
+    toast(`Đã xuất ${filtered.length} hạn xử lý ra file Excel (CSV)!`);
+  };
+
+  el.querySelectorAll(".tk-tog").forEach(b => b.onclick = () => {
+    const tid = b.dataset.tid;
+    const t = allTasks.find(x => x.tid === tid);
+    if (!t) return;
+    const nextState = t._info.sev === "done" ? "todo_active" : "done_ontime";
+    if (tid.startsWith("doccm-")) {
+      const docId = parseInt(tid.slice(6), 10);
+      const doc = LIB.docs.find(x => x.id === docId);
+      if (doc) {
+        const m = getDocCustomMap();
+        const k = docCustomKey(doc);
+        m[k] = { ...(m[k] || {}), state: nextState };
+        saveDocCustomMap(m);
+      }
+    } else {
+      const store = getTaskStore();
+      store.overrides[tid] = { ...(store.overrides[tid] || {}), state: nextState };
+      saveTaskStore(store);
+    }
+    updateDeadlineAlertsUI();
+    renderDeadlinesTab();
+    toast(nextState === "done_ontime" ? "✅ Đã đánh dấu hoàn thành!" : "↩️ Đã mở lại trạng thái đang theo dõi!");
+  });
+
+  el.querySelectorAll(".tk-edit").forEach(b => b.onclick = () => {
+    const t = allTasks.find(x => x.tid === b.dataset.tid);
+    if (t) openTaskModal(t);
+  });
+
+  el.querySelectorAll(".tk-jump").forEach(b => b.onclick = () => {
+    st.scope = b.dataset.grp || "PCNB";
+    st.tab = "all"; st.q = b.dataset.skh || ""; st.dept = "ALL"; st.dom = "ALL"; st.page = 1;
+    updateTabCounts();
+    render();
+  });
+}
+
+let editingTaskId = null;
+function openTaskModal(taskObj) {
+  editingTaskId = taskObj ? taskObj.tid : null;
+  document.getElementById("tmTitle").textContent = taskObj ? `✏️ Sửa hạn xử lý — ${taskObj.skh || "Công việc"}` : "➕ Thêm hạn giải quyết văn bản mới";
+  document.getElementById("tmSkh").value = taskObj ? (taskObj.skh || "") : "";
+  document.getElementById("tmDue").value = taskObj ? (taskObj.due_iso || "") : "";
+  document.getElementById("tmContent").value = taskObj ? (taskObj.title || "") : "";
+  document.getElementById("tmOwner").value = taskObj ? (taskObj.owner || "") : (CURRENT_USER && CURRENT_USER.name ? CURRENT_USER.name.split("-")[0].trim() : "");
+  document.getElementById("tmDept").value = taskObj ? (taskObj.dept || "") : "Tổ KHKTAT";
+  document.getElementById("tmGroup").value = taskObj ? (taskObj.group || "PCNB") : "PCNB";
+  document.getElementById("tmState").value = (taskObj && String(taskObj.state || "").startsWith("done")) ? "done_ontime" : "todo_active";
+  document.getElementById("tmReply").value = taskObj ? (taskObj.reply || "") : "";
+  document.getElementById("taskModal").classList.add("open");
+}
+document.getElementById("tmClose").onclick = () => document.getElementById("taskModal").classList.remove("open");
+document.getElementById("tmSave").onclick = () => {
+  const skh = document.getElementById("tmSkh").value.trim();
+  const dueIso = document.getElementById("tmDue").value.trim();
+  const title = document.getElementById("tmContent").value.trim();
+  const owner = document.getElementById("tmOwner").value.trim();
+  const dept = document.getElementById("tmDept").value.trim();
+  const group = document.getElementById("tmGroup").value;
+  const state = document.getElementById("tmState").value;
+  const reply = document.getElementById("tmReply").value.trim();
+  if (!dueIso || !title) { toast("Vui lòng nhập đầy đủ Hạn giải quyết và Nội dung công việc!"); return; }
+
+  const store = getTaskStore();
+  if (editingTaskId) {
+    if (editingTaskId.startsWith("doccm-")) {
+      const docId = parseInt(editingTaskId.slice(6), 10);
+      const doc = LIB.docs.find(x => x.id === docId);
+      if (doc) {
+        const m = getDocCustomMap();
+        const k = docCustomKey(doc);
+        m[k] = { ...(m[k] || {}), due_iso: dueIso, owner, state, note: reply };
+        saveDocCustomMap(m);
+      }
+    } else {
+      store.overrides[editingTaskId] = { ...(store.overrides[editingTaskId] || {}), skh, due_iso: dueIso, due: isoToVn(dueIso), title, owner, dept, group, state, reply };
+      saveTaskStore(store);
+    }
+    toast("Đã cập nhật hạn xử lý!");
+  } else {
+    store.custom.unshift({
+      tid: "usr-" + Date.now(), skh, title, owner, dept, due: isoToVn(dueIso), due_iso: dueIso,
+      state, reply, src: "custom", group, doc_id: null,
+    });
+    saveTaskStore(store);
+    toast("Đã thêm hạn xử lý mới vào danh sách cảnh báo!");
+  }
+  document.getElementById("taskModal").classList.remove("open");
+  updateDeadlineAlertsUI();
+  renderDeadlinesTab();
+};
 
 // ===== ADMIN TAB: QUẢN TRỊ TÀI KHOẢN & PHÂN QUYỀN =====
 function buildPermCheckboxes(prefix, selectedArr) {
@@ -1450,7 +2217,9 @@ document.getElementById("savePwMod").onclick = async () => {
 function render() {
   if (!LIB) return;
   syncTabs();
+  updateDeadlineAlertsUI();
   if (st.tab === "overview") renderOverview();
+  else if (st.tab === "deadlines") renderDeadlinesTab();
   else if (st.tab === "admin") renderAdminTab();
   else renderListTab();
 }
