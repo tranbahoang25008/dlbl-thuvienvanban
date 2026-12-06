@@ -497,7 +497,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 05:36</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 05:48</strong>
     </div>
   </div>
 </div>
@@ -511,6 +511,7 @@
     </div>
     <div class="top-actions">
       <span class="user-chip" id="curUserChip">👤 ...</span>
+      <button class="top-btn" id="refreshDataBtn" title="Tải lại bản dữ liệu mới nhất từ máy chủ (không cần đăng nhập lại)">🔄 Làm mới</button>
       <button class="top-btn top-btn-sync" id="openSyncBtn" title="Nhập Excel D-Office, thêm văn bản mới & đồng bộ lên Web">🔄 Đồng bộ VB mới <span class="t-cnt" id="syncPendingCnt" style="display:none;background:#fef08a;color:#854d0e;margin-left:3px;">0</span></button>
       <button class="top-btn" id="chgPwBtn">🔑 Đổi mật khẩu</button>
       <button class="top-btn" id="exportCsvBtn">📥 Xuất Excel</button>
@@ -864,7 +865,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207053601";
+const ENC_URL = "./data.enc?v=20261207054835";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -933,12 +934,13 @@ async function unwrapDEK(userRec, password, defaultIters) {
   return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, kek, ct));
 }
 
-async function loadEncBundle() {
-  if (ENC_CACHE) return ENC_CACHE;
+async function loadEncBundle(forceReload) {
+  if (ENC_CACHE && !forceReload) return ENC_CACHE;
   if (!window.crypto || !window.crypto.subtle) {
     throw new Error("Trình duyệt cần mở qua HTTPS (Vercel) hoặc http://localhost để dùng mã hóa AES-256.");
   }
-  const resp = await fetch(ENC_URL, { cache: "no-store" });
+  const freshUrl = ENC_URL + "&t=" + Date.now();
+  const resp = await fetch(freshUrl, { cache: "no-store" });
   if (!resp.ok) throw new Error("Không tải được tệp dữ liệu (data.enc).");
   const buf = new Uint8Array(await resp.arrayBuffer());
   const magic = String.fromCharCode(buf[0], buf[1], buf[2], buf[3]);
@@ -949,6 +951,28 @@ async function loadEncBundle() {
   const dataCt = buf.slice(8 + hLen + 12);
   ENC_CACHE = { header, dataIv, dataCt };
   return ENC_CACHE;
+}
+
+async function reloadFreshDataFromServer() {
+  if (!ACTIVE_DEK) return;
+  const btn = document.getElementById("refreshDataBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ Đang tải..."; }
+  try {
+    const bundle = await loadEncBundle(true);
+    const dekKey = await crypto.subtle.importKey("raw", ACTIVE_DEK, { name: "AES-GCM" }, false, ["decrypt"]);
+    const plainGz = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bundle.dataIv }, dekKey, bundle.dataCt);
+    const jsonTxt = await new Response(new Response(plainGz).body.pipeThrough(new DecompressionStream("gzip"))).text();
+    const freshData = JSON.parse(jsonTxt);
+    const prevScope = st.scope, prevTab = st.tab;
+    initApp(freshData);
+    st.scope = prevScope; st.tab = prevTab;
+    updateTabCounts(); updateDeadlineAlertsUI(); render();
+    toast("✅ Đã làm mới dữ liệu mới nhất từ máy chủ (" + (bundle.header.built || "") + ")!");
+  } catch (e) {
+    toast("⚠️ Không thể làm mới trực tiếp: " + e.message + " — Hãy bấm Ctrl+F5 để tải lại trang.");
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "🔄 Làm mới"; }
+  }
 }
 
 // Local user store (merges baked users from data.enc with browser-activated/admin-managed users)
@@ -1265,18 +1289,25 @@ function calcDeadlineInfo(dueIso, state) {
   return { sev: "normal", days, label: `🔵 Còn ${days} ngày`, cls: "b-dl-ok", rank: 3 };
 }
 
+function taskStableKey(t) {
+  return "sk:" + canonSkhJs(t.skh) + "|" + norm(t.owner) + "|" + (t.due_iso || "");
+}
+function getTaskOverride(ovs, t) {
+  if (!ovs) return null;
+  return ovs[taskStableKey(t)] || ovs[t.tid] || null;
+}
+
 function getEffectiveDocDl(d) {
   const cm = getDocCustomMap()[docCustomKey(d)];
   if (cm && cm.due_iso) {
     return { due: isoToVn(cm.due_iso), due_iso: cm.due_iso, owner: cm.owner || "", dept: d.dept || "", state: cm.state || "todo_active", reply: cm.note || "", src: "custom" };
   }
   if (!d.dl) return null;
-  // Also reflect any toggle made in the Deadlines tab for matching skh
   const store = getTaskStore();
   if (LIB && LIB.tasks) {
-    const tMatch = LIB.tasks.find(t => t.doc_id === d.id && store.overrides && store.overrides[t.tid]);
+    const tMatch = LIB.tasks.find(t => (t.doc_id === d.id || canonSkhJs(t.skh) === canonSkhJs(d.skh)) && getTaskOverride(store.overrides, t));
     if (tMatch) {
-      const ov = store.overrides[tMatch.tid];
+      const ov = getTaskOverride(store.overrides, tMatch);
       return { ...d.dl, ...ov, due: isoToVn(ov.due_iso || d.dl.due_iso) };
     }
   }
@@ -1297,7 +1328,7 @@ function getMergedTasks() {
   const seenKeys = new Set();
 
   (LIB.tasks || []).forEach(t => {
-    const ov = ovs[t.tid] || {};
+    const ov = getTaskOverride(ovs, t) || {};
     if (ov._deleted) return;
     const merged = { ...t, ...ov };
     if (merged.due_iso) merged.due = isoToVn(merged.due_iso);
@@ -1308,7 +1339,7 @@ function getMergedTasks() {
 
   // Custom tasks added from Deadlines tab
   (store.custom || []).forEach(t => {
-    const ov = ovs[t.tid] || {};
+    const ov = getTaskOverride(ovs, t) || {};
     if (ov._deleted) return;
     const merged = { ...t, ...ov };
     if (merged.due_iso) merged.due = isoToVn(merged.due_iso);
@@ -2119,12 +2150,18 @@ function renderDeadlinesTab() {
       }
     } else {
       const store = getTaskStore();
-      store.overrides[tid] = { ...(store.overrides[tid] || {}), state: nextState };
+      const sk = taskStableKey(t);
+      store.overrides[sk] = { ...(store.overrides[sk] || store.overrides[tid] || {}), state: nextState };
       saveTaskStore(store);
     }
+    updateSyncPendingBadge();
     updateDeadlineAlertsUI();
     renderDeadlinesTab();
-    toast(nextState === "done_ontime" ? "✅ Đã đánh dấu hoàn thành!" : "↩️ Đã mở lại trạng thái đang theo dõi!");
+    if (nextState === "done_ontime") {
+      autoSyncDataEncSilently("Hoan thanh VB " + (t.skh || ""), "✅ Đã đánh dấu hoàn thành " + (t.skh || "") + " (đã lưu bền vững qua Ctrl+F5)!");
+    } else {
+      autoSyncDataEncSilently("Mo lai VB " + (t.skh || ""), "↩️ Đã mở lại trạng thái đang theo dõi!");
+    }
   });
 
   el.querySelectorAll(".tk-edit").forEach(b => b.onclick = () => {
@@ -2178,17 +2215,21 @@ document.getElementById("tmSave").onclick = () => {
         saveDocCustomMap(m);
       }
     } else {
-      store.overrides[editingTaskId] = { ...(store.overrides[editingTaskId] || {}), skh, due_iso: dueIso, due: isoToVn(dueIso), title, owner, dept, group, state, reply };
+      const origT = getMergedTasks().find(x => x.tid === editingTaskId);
+      const ovKey = origT ? taskStableKey(origT) : editingTaskId;
+      store.overrides[ovKey] = { ...(store.overrides[ovKey] || {}), skh, due_iso: dueIso, due: isoToVn(dueIso), title, owner, dept, group, state, reply };
       saveTaskStore(store);
     }
-    toast("Đã cập nhật hạn xử lý!");
+    updateSyncPendingBadge();
+    autoSyncDataEncSilently("Cap nhat han " + skh, "Đã cập nhật hạn xử lý (bền vững qua Ctrl+F5)!");
   } else {
     store.custom.unshift({
       tid: "usr-" + Date.now(), skh, title, owner, dept, due: isoToVn(dueIso), due_iso: dueIso,
       state, reply, src: "custom", group, doc_id: null,
     });
     saveTaskStore(store);
-    toast("Đã thêm hạn xử lý mới vào danh sách cảnh báo!");
+    updateSyncPendingBadge();
+    autoSyncDataEncSilently("Them han " + skh, "Đã thêm hạn xử lý mới vào danh sách cảnh báo!");
   }
   document.getElementById("taskModal").classList.remove("open");
   updateDeadlineAlertsUI();
@@ -2754,7 +2795,8 @@ async function importExcelFiles(files) {
           const existing = (LIB.tasks || []).find(t => (canonSkhJs(t.skh) + "|" + norm(t.owner) + "|" + (t.due_iso || "")) === tk);
           if (existing) {
             if (existing.state !== state || existing.reply !== reply) {
-              store.overrides[existing.tid] = { ...(store.overrides[existing.tid] || {}), state, reply };
+              const sk = taskStableKey(existing);
+              store.overrides[sk] = { ...(store.overrides[sk] || {}), state, reply };
               updatedT++;
             }
           } else if (state.startsWith("todo")) {
@@ -2910,7 +2952,36 @@ function switchSyncPane(paneId) {
   if (paneId === "sp-pub") updateSyncPendingBadge();
 }
 
+document.getElementById("refreshDataBtn").onclick = reloadFreshDataFromServer;
 document.getElementById("openSyncBtn").onclick = () => openSyncModal("sp-online");
+
+async function autoSyncDataEncSilently(commitNote, fallbackToast) {
+  let cfg = null;
+  try { cfg = JSON.parse(localStorage.getItem(LS_GH_CFG) || "null"); } catch {}
+  if (!cfg || !cfg.token || !cfg.repo || !hasPerm("sync")) {
+    toast(fallbackToast);
+    return;
+  }
+  toast("⏳ Đang tự động lưu lên máy chủ Vercel cho toàn đơn vị...");
+  try {
+    const encBytes = await buildNewDataEncBytes();
+    const b64Content = bytesToB64Fast(encBytes);
+    const branch = cfg.branch || "main";
+    const apiUrl = `https://api.github.com/repos/${cfg.repo}/contents/data.enc`;
+    const headers = { "Authorization": `Bearer ${cfg.token}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json" };
+    let sha;
+    const gResp = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+    if (gResp.ok) sha = (await gResp.json()).sha;
+    const pResp = await fetch(apiUrl, {
+      method: "PUT", headers,
+      body: JSON.stringify({ message: `${commitNote} (${new Date().toLocaleString("vi-VN")})`, content: b64Content, branch, ...(sha ? { sha } : {}) }),
+    });
+    if (!pResp.ok) throw new Error("HTTP " + pResp.status);
+    toast("✅ Đã đồng bộ lên Vercel! Mọi máy khác bấm Ctrl+F5 sẽ nhận ngay sau 15 giây.");
+  } catch (e) {
+    toast(fallbackToast + " (Chưa tự đẩy GitHub: " + e.message + ")");
+  }
+}
 document.getElementById("syncCloseX").onclick = () => document.getElementById("syncModal").classList.remove("open");
 document.getElementById("syncCloseBtn").onclick = () => document.getElementById("syncModal").classList.remove("open");
 document.querySelectorAll(".sync-tab").forEach(b => b.onclick = () => switchSyncPane(b.dataset.sp));
