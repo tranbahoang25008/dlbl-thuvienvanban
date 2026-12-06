@@ -136,6 +136,26 @@
     color: #fff; padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
   }
   .top-btn:hover { background: rgba(255,255,255,0.26); }
+  .top-btn-sync { background: #10b981; border-color: #6ee7b7; color: #fff; }
+  .top-btn-sync:hover { background: #059669; }
+  .sync-tabs { display: flex; gap: 6px; border-bottom: 1.5px solid #e2e8f0; margin-bottom: 13px; flex-wrap: wrap; }
+  .sync-tab {
+    padding: 7px 12px; border: none; background: #f1f5f9; color: #334155; font-size: 12.5px; font-weight: 700;
+    border-radius: 8px 8px 0 0; cursor: pointer;
+  }
+  .sync-tab.active { background: var(--evn); color: #fff; }
+  .sync-pane { display: none; }
+  .sync-pane.active { display: block; }
+  .drop-zone {
+    border: 2px dashed #60a5fa; background: #f0f9ff; border-radius: 10px; padding: 18px 14px;
+    text-align: center; cursor: pointer; transition: all 0.15s; margin-bottom: 10px;
+  }
+  .drop-zone:hover, .drop-zone.drag { background: #dbeafe; border-color: #0b63b8; }
+  .sync-log {
+    background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 11px;
+    font-size: 12px; max-height: 150px; overflow-y: auto; line-height: 1.5; margin-top: 8px; display: none;
+  }
+  .sync-log.show { display: block; }
   .top-btn-lock { background: rgba(220,38,38,0.34); border-color: rgba(254,202,202,0.55); }
   .top-btn-lock:hover { background: rgba(220,38,38,0.55); }
 
@@ -477,7 +497,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>06/12/2026 23:03</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>06/12/2026 23:16</strong>
     </div>
   </div>
 </div>
@@ -491,6 +511,7 @@
     </div>
     <div class="top-actions">
       <span class="user-chip" id="curUserChip">👤 ...</span>
+      <button class="top-btn top-btn-sync" id="openSyncBtn" title="Nhập Excel D-Office, thêm văn bản mới & đồng bộ lên Web">🔄 Đồng bộ VB mới <span class="t-cnt" id="syncPendingCnt" style="display:none;background:#fef08a;color:#854d0e;margin-left:3px;">0</span></button>
       <button class="top-btn" id="chgPwBtn">🔑 Đổi mật khẩu</button>
       <button class="top-btn" id="exportCsvBtn">📥 Xuất Excel</button>
       <button class="top-btn top-btn-lock" id="logoutBtn">🔒 Đăng xuất</button>
@@ -620,6 +641,136 @@
   </div>
 </div>
 
+<!-- Modal Trung tâm Đồng bộ Văn bản mới & Hạn xử lý -->
+<div class="modal-bg" id="syncModal">
+  <div class="modal-card" style="max-width:680px;max-height:92vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+      <h3 style="margin:0;">🔄 Đồng bộ Văn bản mới &amp; Hạn xử lý (Chủ động 1 chạm)</h3>
+      <button type="button" class="btn btn-g" id="syncCloseX">✕</button>
+    </div>
+    <div style="font-size:12px;color:#475569;margin-bottom:11px;">
+      Nạp trực tiếp file Excel tải từ D-Office (PCNB / ĐLBL / QLCV.02) hoặc nhập nhanh văn bản mới, sau đó xuất bản thẳng lên <b>dlbl-thuvienvanban.vercel.app</b> cho toàn đơn vị dùng ngay.
+    </div>
+
+    <div class="sync-tabs">
+      <button type="button" class="sync-tab active" data-sp="sp-excel">📊 Nhập Excel D-Office</button>
+      <button type="button" class="sync-tab" data-sp="sp-quick">➕ Thêm nhanh 1 VB mới</button>
+      <button type="button" class="sync-tab" data-sp="sp-pub">🚀 Đẩy lên Web (Vercel)</button>
+    </div>
+
+    <!-- Pane 1: Import Excel D-Office -->
+    <div class="sync-pane active" id="sp-excel">
+      <div class="f-row" style="margin-bottom:10px;">
+        <div>
+          <label class="f-lbl">Khối văn bản mặc định (khi nhập danh sách VB)</label>
+          <select id="syScopeSel" class="role-sel">
+            <option value="AUTO" selected>🤖 Tự nhận diện (PCNB hay ĐLBL theo Số ký hiệu / Nơi ban hành)</option>
+            <option value="PCNB">🏛️ Ép vào kho PCNB</option>
+            <option value="DLBL">⚡ Ép vào kho ĐLBL (Điện lực / Đội QLĐLKV)</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <a class="btn btn-do" href="https://doffice.npc.com.vn/search" target="_blank" rel="noopener" style="width:100%;justify-content:center;padding:8px 10px;">🌐 Mở D-Office để xuất Excel</a>
+        </div>
+      </div>
+
+      <div class="drop-zone" id="syDropZone">
+        <div style="font-size:24px;margin-bottom:4px;">📂</div>
+        <div style="font-size:13.5px;font-weight:700;color:#0b63b8;">Bấm chọn hoặc kéo thả 1 hoặc nhiều file Excel (.xlsx) từ D-Office vào đây</div>
+        <div style="font-size:11.5px;color:#475569;margin-top:4px;">Hỗ trợ cả <b>Danh sách Văn bản đến / đi / nội bộ</b> (tự lọc trùng) và <b>Báo cáo hạn xử lý QLCV.02</b></div>
+        <input id="syExcelInput" type="file" accept=".xlsx" multiple style="display:none;">
+      </div>
+
+      <div id="syExcelLog" class="sync-log"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;">
+        <span id="syDeltaInfo" style="font-size:12px;color:#0f766e;font-weight:600;"></span>
+        <button type="button" class="btn btn-green" id="syGoPub1">🚀 Sang bước Đẩy lên Web (Vercel) →</button>
+      </div>
+    </div>
+
+    <!-- Pane 2: Quick add 1 document -->
+    <div class="sync-pane" id="sp-quick">
+      <div class="f-row">
+        <div><label class="f-lbl">Khối văn bản</label>
+          <select id="sqGroup" class="role-sel">
+            <option value="PCNB">🏛️ Văn bản PCNB</option>
+            <option value="DLBL">⚡ Văn bản ĐLBL</option>
+          </select>
+        </div>
+        <div><label class="f-lbl">Số ký hiệu *</label><input id="sqSkh" class="f-in" placeholder="VD: 5400/PCNB-KT hoặc 820/ĐLBL-KHKTAT"></div>
+      </div>
+      <div class="f-row">
+        <div><label class="f-lbl">Ngày ban hành</label><input id="sqDate" class="f-in" type="date"></div>
+        <div><label class="f-lbl">Người ký</label><input id="sqSigner" class="f-in" placeholder="VD: Đinh Quang Thuần / Phan Công Toàn"></div>
+      </div>
+      <div style="margin-bottom:9px;">
+        <label class="f-lbl">Trích yếu nội dung *</label>
+        <input id="sqTitle" class="f-in" placeholder="Nhập trích yếu văn bản...">
+      </div>
+      <div class="f-row">
+        <div><label class="f-lbl">⏰ Hạn giải quyết (nếu có)</label><input id="sqDue" class="f-in" type="date"></div>
+        <div><label class="f-lbl">👤 Cá nhân chủ trì (nếu có hạn)</label><input id="sqOwner" class="f-in" placeholder="VD: Trần Bá Hoàng"></div>
+      </div>
+      <div style="margin-bottom:8px;">
+        <label class="f-lbl">📄 Kèm nội dung toàn văn từ file Word (.docx / .txt) hoặc dán trực tiếp</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:5px;">
+          <input id="sqFile" type="file" accept=".docx,.txt" style="font-size:12px;">
+          <span id="sqFileMsg" style="font-size:11.5px;color:#0f766e;font-weight:600;"></span>
+        </div>
+        <textarea id="sqFt" class="code-out" style="min-height:85px;font-family:inherit;font-size:12.5px;" placeholder="Dán nội dung bên trong văn bản (không bắt buộc)..."></textarea>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn btn-do" id="sqSaveBtn">💾 Thêm văn bản vào thư viện ngay</button>
+      </div>
+    </div>
+
+    <!-- Pane 3: Publish to Vercel / Download data.enc -->
+    <div class="sync-pane" id="sp-pub">
+      <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:9px;padding:11px 13px;margin-bottom:11px;font-size:12.5px;color:#14532d;">
+        <b>Trạng thái kho dữ liệu hiện tại:</b>
+        <span id="spPubSummary">...</span>
+      </div>
+
+      <div style="border:1px solid #bfdbfe;background:#f8fafc;border-radius:10px;padding:12px 13px;margin-bottom:11px;">
+        <div style="font-size:13px;font-weight:700;color:#0b63b8;margin-bottom:6px;">Cách A — 🚀 Đẩy thẳng lên GitHub / Vercel trong 1 cú bấm (không cần mở GitHub)</div>
+        <div style="font-size:11.5px;color:#475569;margin-bottom:8px;line-height:1.45;">
+          Nhập mã <b>GitHub Personal Access Token</b> 1 lần duy nhất (chỉ lưu cục bộ trên trình duyệt của Admin, không lưu vào <code>data.enc</code>). Từ các lần sau chỉ cần bấm nút là toàn đơn vị nhận dữ liệu mới sau 15 giây!
+        </div>
+        <div class="f-row">
+          <div><label class="f-lbl">Kho GitHub (Owner/Repo)</label><input id="ghRepo" class="f-in" value="tranbahoang25008/dlbl-thuvienvanban"></div>
+          <div><label class="f-lbl">Nhánh (Branch)</label><input id="ghBranch" class="f-in" value="main"></div>
+        </div>
+        <div style="margin-bottom:8px;">
+          <label class="f-lbl">GitHub Token (Fine-grained / Classic có quyền Contents: Write)</label>
+          <div class="pw-w" style="margin-bottom:0;">
+            <input id="ghToken" class="f-in" type="password" placeholder="ghp_... hoặc github_pat_...">
+            <button type="button" class="pw-e" data-target="ghToken">👁️</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="btn btn-green" id="ghPushBtn" style="padding:8px 15px;font-size:13px;">🚀 Đồng bộ thẳng lên Vercel ngay</button>
+          <button type="button" class="btn btn-g" id="ghSaveCfgBtn">💾 Lưu cấu hình Token</button>
+          <a class="btn btn-g" href="https://github.com/settings/tokens/new?description=DLBL-ThuVienVanBan-Sync&scopes=repo" target="_blank" rel="noopener">🔑 Lấy Token GitHub</a>
+        </div>
+        <div id="ghPushMsg" class="lg-msg" style="margin-top:8px;"></div>
+      </div>
+
+      <div style="border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:12px 13px;margin-bottom:10px;">
+        <div style="font-size:13px;font-weight:700;color:#334155;margin-bottom:6px;">Cách B — 💾 Tải file <code>data.enc</code> mới về máy rồi tải lên GitHub</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-do" id="dlDataEncBtn">💾 Tạo &amp; Tải file data.enc mới</button>
+          <a class="btn btn-g" href="https://github.com/tranbahoang25008/dlbl-thuvienvanban/upload/main" target="_blank" rel="noopener">📤 Mở trang Upload GitHub</a>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:6px;border-top:1px dashed #cbd5e1;">
+        <button type="button" class="btn btn-red" id="syClearLocalBtn">🗑️ Xóa dữ liệu nạp tạm cục bộ</button>
+        <button type="button" class="btn btn-g" id="syncCloseBtn">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Modal đổi mật khẩu cá nhân -->
 <div class="modal-bg" id="pwModal">
   <div class="modal-card">
@@ -675,13 +826,15 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261206230348";
+const ENC_URL = "./data.enc?v=20261206231605";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
 const LS_MY_REG = "dlbl_tv_myreg_v2";
 const LS_DOC_CUSTOM = "dlbl_tv_doc_custom_v3";
 const LS_TASK_STORE = "dlbl_tv_tasks_v3";
+const LS_SYNC_STORE = "dlbl_tv_synced_v3";
+const LS_GH_CFG = "dlbl_tv_gh_cfg_v3";
 
 const PERM_DEFS = [
   ["scope_pcnb", "Kho văn bản PCNB"],
@@ -696,10 +849,11 @@ const PERM_DEFS = [
   ["org", "Đảng ủy · Công đoàn"],
   ["key", "VB Trọng tâm"],
   ["export", "Xuất Excel (CSV)"],
+  ["sync", "Đồng bộ VB mới"],
 ];
 const ROLE_PRESETS = {
-  admin: ["scope_pcnb","scope_dlbl","overview","deadlines","all","qd","cv","tb","kh","org","key","export","admin"],
-  approver: ["scope_pcnb","scope_dlbl","overview","deadlines","all","qd","cv","tb","kh","org","key","export"],
+  admin: ["scope_pcnb","scope_dlbl","overview","deadlines","all","qd","cv","tb","kh","org","key","export","sync","admin"],
+  approver: ["scope_pcnb","scope_dlbl","overview","deadlines","all","qd","cv","tb","kh","org","key","export","sync"],
   user: ["scope_pcnb","scope_dlbl","overview","deadlines","all","qd","cv","tb","kh","key"],
 };
 const ROLE_LABELS = { admin: "Quản trị viên", approver: "Cán bộ / Lãnh đạo", user: "Người xem" };
@@ -1367,18 +1521,30 @@ function updatePendingBadge() {
 
 function initApp(data) {
   LIB = data;
-  LIB.docs.forEach(d => {
-    d._nNum = norm(d.skh); d._nTitle = norm(d.ty); d._nSum = norm(d.sum);
-    d._nKw = norm((d.kw || []).join(" ")); d._nSigner = norm((d.signer || "") + " " + (d.drafter || "")); d._nAtt = norm((d.att || []).join(" "));
-    d._nAll = [d._nNum, d._nTitle, d._nSum, d._nKw, d._nSigner, d._nAtt, norm(d.nbh), norm(d.group), norm(d.dept), norm((d.depts || []).join(" ")), norm(d.type), norm(d.dom), norm(d.note)].join(" ");
-    indexDocFulltext(d);
-  });
+  // Merge any locally synced docs/tasks not yet published to data.enc
+  const syncSt = getSyncStore();
+  if (syncSt.docs && syncSt.docs.length) {
+    const existingKeys = new Set(LIB.docs.map(d => canonSkhJs(d.skh) + "|" + String(d.year || "")));
+    let maxId = LIB.docs.reduce((m, d) => Math.max(m, d.id || 0), 0);
+    syncSt.docs.forEach(sd => {
+      const k = canonSkhJs(sd.skh) + "|" + String(sd.year || "");
+      if (!existingKeys.has(k)) {
+        existingKeys.add(k);
+        LIB.docs.unshift({ ...sd, id: ++maxId });
+      }
+    });
+  }
+  if (syncSt.tasks && syncSt.tasks.length) {
+    const tKeys = new Set((LIB.tasks || []).map(t => canonSkhJs(t.skh) + "|" + norm(t.owner) + "|" + (t.due_iso || "")));
+    if (!LIB.tasks) LIB.tasks = [];
+    syncSt.tasks.forEach(stItem => {
+      const tk = canonSkhJs(stItem.skh) + "|" + norm(stItem.owner) + "|" + (stItem.due_iso || "");
+      if (!tKeys.has(tk)) { tKeys.add(tk); LIB.tasks.push({ ...stItem }); }
+    });
+  }
 
-  const pcnbCnt = LIB.docs.filter(d => (d.group || "PCNB") === "PCNB").length;
-  const dlblCnt = LIB.docs.filter(d => d.group === "DLBL").length;
-  document.getElementById("sc-pcnb").textContent = pcnbCnt.toLocaleString("vi-VN");
-  document.getElementById("sc-dlbl").textContent = dlblCnt.toLocaleString("vi-VN");
-  document.getElementById("sc-all").textContent = (pcnbCnt + dlblCnt).toLocaleString("vi-VN");
+  LIB.docs.forEach(d => indexSingleDoc(d));
+  refreshScopeCounts();
 
   const canPcnb = hasPerm("scope_pcnb"), canDlbl = hasPerm("scope_dlbl");
   document.querySelector('[data-scope="PCNB"]').classList.toggle("hidden", !canPcnb);
@@ -1388,6 +1554,7 @@ function initApp(data) {
 
   document.getElementById("curUserChip").textContent = `👤 ${CURRENT_USER.u} (${ROLE_LABELS[CURRENT_USER.role] || CURRENT_USER.role})`;
   document.getElementById("exportCsvBtn").style.display = hasPerm("export") ? "" : "none";
+  document.getElementById("openSyncBtn").style.display = hasPerm("sync") ? "" : "none";
 
   let firstAllowed = null;
   document.querySelectorAll("#tabBar .nav-pill").forEach(btn => {
@@ -1399,11 +1566,27 @@ function initApp(data) {
   bannerDismissed = false;
   updateTabCounts();
   updatePendingBadge();
+  updateSyncPendingBadge();
   updateDeadlineAlertsUI();
 
   document.getElementById("lg").style.display = "none";
   document.getElementById("appScreen").style.display = "block";
   render();
+}
+
+function indexSingleDoc(d) {
+  d._nNum = norm(d.skh); d._nTitle = norm(d.ty); d._nSum = norm(d.sum);
+  d._nKw = norm((d.kw || []).join(" ")); d._nSigner = norm((d.signer || "") + " " + (d.drafter || "")); d._nAtt = norm((d.att || []).join(" "));
+  d._nAll = [d._nNum, d._nTitle, d._nSum, d._nKw, d._nSigner, d._nAtt, norm(d.nbh), norm(d.group), norm(d.dept), norm((d.depts || []).join(" ")), norm(d.type), norm(d.dom), norm(d.note)].join(" ");
+  indexDocFulltext(d);
+}
+function refreshScopeCounts() {
+  if (!LIB) return;
+  const pcnbCnt = LIB.docs.filter(d => (d.group || "PCNB") === "PCNB").length;
+  const dlblCnt = LIB.docs.filter(d => d.group === "DLBL").length;
+  document.getElementById("sc-pcnb").textContent = pcnbCnt.toLocaleString("vi-VN");
+  document.getElementById("sc-dlbl").textContent = dlblCnt.toLocaleString("vi-VN");
+  document.getElementById("sc-all").textContent = (pcnbCnt + dlblCnt).toLocaleString("vi-VN");
 }
 
 function syncTabs() {
@@ -2211,6 +2394,537 @@ document.getElementById("savePwMod").onclick = async () => {
   if (localStorage.getItem(LS_REMEMBER)) localStorage.setItem(LS_REMEMBER, JSON.stringify({ u: CURRENT_USER.u, p: n1 }));
   msg.textContent = "✅ Đổi mật khẩu thành công trên trình duyệt này!"; msg.className = "lg-msg ok";
   setTimeout(() => document.getElementById("pwModal").classList.remove("open"), 1100);
+};
+
+// ===== ON-DEMAND SYNC ENGINE (EXCEL D-OFFICE PARSER + IN-BROWSER DATA.ENC BUILDER + 1-CLICK GITHUB PUSH) =====
+function getSyncStore() {
+  try { return JSON.parse(localStorage.getItem(LS_SYNC_STORE) || '{"docs":[],"tasks":[]}'); }
+  catch { return { docs: [], tasks: [] }; }
+}
+function saveSyncStore(s) { localStorage.setItem(LS_SYNC_STORE, JSON.stringify(s)); }
+function canonSkhJs(skh) {
+  let s = String(skh || "").trim().toUpperCase().replace(/Ð/g, "Đ").replace(/\s+/g, "").replace(/^0+(\d)/, "$1");
+  if (s.includes("-") && s.includes("+")) {
+    const idx = s.indexOf("-");
+    const parts = s.slice(idx + 1).split("+").filter(Boolean).sort();
+    return s.slice(0, idx) + "-" + parts.join("+");
+  }
+  return s;
+}
+function updateSyncPendingBadge() {
+  const s = getSyncStore();
+  const cmCnt = Object.keys(getDocCustomMap()).length;
+  const tStore = getTaskStore();
+  const tkCnt = Object.keys(tStore.overrides || {}).length + (tStore.custom || []).length;
+  const total = (s.docs || []).length + (s.tasks || []).length + cmCnt + tkCnt;
+  const b = document.getElementById("syncPendingCnt");
+  if (b) { b.textContent = "+" + total; b.style.display = total > 0 ? "" : "none"; }
+  const info = document.getElementById("syDeltaInfo");
+  if (info) info.textContent = total > 0 ? `📌 Có ${total} thay đổi / VB mới sẵn sàng đẩy lên Web` : "Chưa có thay đổi mới chưa xuất bản.";
+  const pubSum = document.getElementById("spPubSummary");
+  if (pubSum && LIB) {
+    const pcnb = LIB.docs.filter(d => (d.group || "PCNB") === "PCNB").length;
+    const dlbl = LIB.docs.filter(d => d.group === "DLBL").length;
+    const todo = getMergedTasks().filter(t => t._info.sev !== "done").length;
+    pubSum.innerHTML = `<b>${LIB.docs.length.toLocaleString("vi-VN")}</b> văn bản (PCNB: ${pcnb.toLocaleString("vi-VN")} · ĐLBL: ${dlbl.toLocaleString("vi-VN")}) · <b>${todo}</b> hạn xử lý đang theo dõi${total > 0 ? ` · <span style="color:#b45309;">+${total} cập nhật mới trên máy này</span>` : ''}.`;
+  }
+}
+
+async function readZipEntries(ab, wantedFn) {
+  const u8 = new Uint8Array(ab), dv = new DataView(ab), dec = new TextDecoder("utf-8");
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) {
+    if (u8[i] === 0x50 && u8[i+1] === 0x4b && u8[i+2] === 0x05 && u8[i+3] === 0x06) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("File không phải định dạng ZIP/XLSX hợp lệ.");
+  const cdOff = dv.getUint32(eocd + 16, true), cdCnt = dv.getUint16(eocd + 10, true);
+  const out = {};
+  let p = cdOff;
+  for (let i = 0; i < cdCnt; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), compSize = dv.getUint32(p + 20, true);
+    const fnLen = dv.getUint16(p + 28, true), exLen = dv.getUint16(p + 30, true), cmLen = dv.getUint16(p + 32, true);
+    const lfhOff = dv.getUint32(p + 42, true);
+    const fname = dec.decode(u8.slice(p + 46, p + 46 + fnLen));
+    p += 46 + fnLen + exLen + cmLen;
+    if (wantedFn(fname)) {
+      const lFnLen = dv.getUint16(lfhOff + 26, true), lExLen = dv.getUint16(lfhOff + 28, true);
+      const dataStart = lfhOff + 30 + lFnLen + lExLen;
+      const compBytes = u8.slice(dataStart, dataStart + compSize);
+      if (method === 0) out[fname] = dec.decode(compBytes);
+      else if (method === 8) out[fname] = await new Response(new Response(compBytes).body.pipeThrough(new DecompressionStream("deflate-raw"))).text();
+    }
+  }
+  return out;
+}
+
+function colRefToIdx(ref) {
+  const m = /^([A-Z]+)/i.exec(ref || "");
+  if (!m) return -1;
+  let n = 0;
+  for (const ch of m[1].toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return n - 1;
+}
+
+async function parseXlsxRows(file) {
+  const ab = await file.arrayBuffer();
+  const entries = await readZipEntries(ab, fn => fn === "xl/sharedStrings.xml" || fn === "xl/worksheets/sheet1.xml");
+  if (!entries["xl/worksheets/sheet1.xml"]) throw new Error("Không tìm thấy sheet1 trong file Excel.");
+  const dp = new DOMParser();
+  const shared = [];
+  if (entries["xl/sharedStrings.xml"]) {
+    const ssDoc = dp.parseFromString(entries["xl/sharedStrings.xml"], "application/xml");
+    ssDoc.querySelectorAll("si").forEach(si => {
+      shared.push(Array.from(si.querySelectorAll("t")).map(t => t.textContent || "").join(""));
+    });
+  }
+  const wsDoc = dp.parseFromString(entries["xl/worksheets/sheet1.xml"], "application/xml");
+  const rows = [];
+  wsDoc.querySelectorAll("sheetData > row").forEach(rowEl => {
+    const arr = [];
+    rowEl.querySelectorAll("c").forEach(c => {
+      const colIdx = colRefToIdx(c.getAttribute("r"));
+      const t = c.getAttribute("t") || "";
+      let val = "";
+      if (t === "s") {
+        const vEl = c.querySelector("v");
+        const idx = vEl ? parseInt(vEl.textContent, 10) : -1;
+        val = (idx >= 0 && idx < shared.length) ? shared[idx] : "";
+      } else if (t === "inlineStr") {
+        val = Array.from(c.querySelectorAll("t")).map(x => x.textContent || "").join("");
+      } else {
+        const vEl = c.querySelector("v");
+        val = vEl ? (vEl.textContent || "") : "";
+      }
+      if (colIdx >= 0) arr[colIdx] = val;
+      else arr.push(val);
+    });
+    rows.push(arr.map(x => x === undefined ? "" : String(x)));
+  });
+  return rows;
+}
+
+function parseVnDateJs(s) {
+  const txt = String(s || "").trim();
+  const m = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/.exec(txt);
+  if (m) {
+    const dd = String(parseInt(m[1], 10)).padStart(2, "0");
+    const mm = String(parseInt(m[2], 10)).padStart(2, "0");
+    const yy = m[3];
+    return { disp: `${dd}/${mm}/${yy}`, iso: `${yy}-${mm}-${dd}`, year: yy };
+  }
+  // Excel numeric date serial fallback
+  if (/^\d{5}(\.\d+)?$/.test(txt)) {
+    const serial = Math.floor(parseFloat(txt));
+    if (serial > 40000 && serial < 55000) {
+      const dt = new Date(Date.UTC(1899, 11, 30) + serial * 86400000);
+      const dd = String(dt.getUTCDate()).padStart(2, "0"), mm = String(dt.getUTCMonth() + 1).padStart(2, "0"), yy = String(dt.getUTCFullYear());
+      return { disp: `${dd}/${mm}/${yy}`, iso: `${yy}-${mm}-${dd}`, year: yy };
+    }
+  }
+  return { disp: txt, iso: "", year: "" };
+}
+
+function classifyDocJs(skhRaw, tyRaw, nbhRaw, drafterRaw, forcedScope) {
+  const skh = String(skhRaw || "").trim().replace(/Ð/g, "Đ");
+  const ty = String(tyRaw || "").replace(/\s+/g, " ").trim();
+  const nbh = String(nbhRaw || "").replace(/\s+/g, " ").trim();
+  const drafter = String(drafterRaw || "").replace(/\s+/g, " ").trim();
+  const up = skh.toUpperCase(), tn = norm(ty), nbhn = norm(nbh);
+
+  // Determine PCNB vs DLBL
+  let grp = forcedScope && forcedScope !== "AUTO" ? forcedScope : "PCNB";
+  if (forcedScope === "AUTO") {
+    if (/(ĐLBL|DLBL|KVBL|ĐQLĐLKVBL|ĐL-BL)/.test(up) || nbhn.includes("binh luc")) grp = "DLBL";
+    else if (/(PCNB|EVNNPC|HĐTV|HDTV)/.test(up) || nbhn.includes("ninh binh")) grp = "PCNB";
+    else if (drafter && !nbh) grp = "DLBL";
+  }
+
+  // Document type
+  let type = "Công văn";
+  if (/\/QĐ-|\/QD-/.test(up) || tn.startsWith("quyet dinh") || tn.startsWith("ve viec thanh lap") || tn.startsWith("ve viec giao") || tn.startsWith("ve viec phe duyet")) type = "Quyết định";
+  else if (/\/TB-/.test(up) || tn.startsWith("thong bao")) type = "Thông báo";
+  else if (/\/KH-/.test(up) || tn.startsWith("ke hoach")) type = "Kế hoạch";
+  else if (/\/BC-/.test(up) || tn.startsWith("bao cao")) type = "Báo cáo";
+  else if (/\/TTR-|\/TTr-/.test(up) || tn.startsWith("to trinh")) type = "Tờ trình";
+  else if (/\/PA-/.test(up) || tn.startsWith("phuong an")) type = "Phương án";
+  else if (/\/LSX-|\/LĐX-/.test(up) || tn.includes("lenh huy dong xe")) type = /LĐX|lenh huy dong xe/.test(skh + " " + tn) ? "Lệnh điều xe" : "Lệnh sản xuất";
+  else if (/\/CĐ-/.test(up)) type = "Công điện";
+  else if (/\/CT-/.test(up)) type = "Chỉ thị";
+  else if (/\/GM-|\/GUQ-/.test(up)) type = "Giấy ủy quyền & Giấy mời";
+
+  // Department
+  let dept = grp === "DLBL" ? "Ban Giám đốc / Chung ĐLBL" : "Ban Giám đốc / Chung PCNB";
+  if (grp === "DLBL") {
+    if (/KHKTAT/.test(up)) dept = "Tổ KHKTAT (Kế hoạch - Kỹ thuật - An toàn)";
+    else if (/[-+]KD\b|KINH DOANH/.test(up + " " + tn.toUpperCase())) dept = "Tổ Kinh doanh (KD)";
+    else if (/[-+]TH\b|TONG HOP/.test(up + " " + tn.toUpperCase())) dept = "Tổ Tổng hợp (TH)";
+    else if (/QLVH|TVH|DOI QLVH/.test(up + " " + tn.toUpperCase())) dept = "Tổ / Đội QLVH (TVH)";
+    else if (/KTGSMBĐ|GSMBĐ/.test(up)) dept = "Tổ KTGSMBĐ";
+    else if (/TCKT/.test(up)) dept = "Tổ Tài chính Kế toán";
+  } else {
+    const map = [
+      [/[-+]KT\b/, "Phòng Kỹ thuật (KT)"], [/[-+]KHVT\b/, "Phòng Kế hoạch & Vật tư (KHVT)"],
+      [/[-+]KD\b/, "Phòng Kinh doanh (KD)"], [/[-+]AT\b/, "Phòng An toàn (AT)"],
+      [/[-+]TCKT\b/, "Phòng Tài chính Kế toán (TCKT)"], [/[-+]TCNS\b/, "Phòng Tổ chức & Nhân sự (TCNS)"],
+      [/[-+]ĐT\b|[-+]QLĐT\b/, "Phòng Quản lý Đầu tư (ĐT)"], [/[-+]ĐĐ\b/, "Phòng Điều độ (ĐĐ)"],
+      [/[-+]VT&CNTT\b|[-+]CNTT\b/, "Phòng VT & CNTT"], [/[-+]KTGSMBĐ\b/, "Phòng KTGSMBĐ"],
+      [/[-+]TTBVPC\b/, "Phòng Thanh tra BVPC"], [/[-+]VP\b/, "Văn phòng PCNB (VP)"],
+      [/[-+]BQLDA\b/, "Ban Quản lý Dự án (BQLDA)"], [/ĐU-PCNB|[-+]ĐU\b/, "Đảng ủy PCNB (ĐU)"],
+      [/CĐ-PCNB|[-+]CĐ\b/, "Công đoàn PCNB (CĐ)"],
+    ];
+    for (const [rx, name] of map) if (rx.test(up)) { dept = name; break; }
+  }
+
+  // Domain
+  let dom = "Quản trị, Văn phòng & Khác";
+  if (/nghiem thu|dong dien|su co|qlvh|luoi dien|mba|recloser|lbs|chong set|cap ngam|ton that|saidi|saifi/.test(tn)) dom = "QLVH Lưới điện, Nghiệm thu & Sự cố";
+  else if (/sua chua lon|scl|sctx|sua chua thuong xuyen|vat tu|ccdc|thiet bi/.test(tn)) dom = "SCL, SCTX, Vật tư & Thiết bị";
+  else if (/dtxd|dau tu|du an|quyet toan|don gia|du toan|dau thau/.test(tn)) dom = "ĐTXD, Đấu thầu & Quyết toán";
+  else if (/an toan|atld|pccc|gbat|hanh lang|vi pham/.test(tn)) dom = "An toàn, PCCC & Hành lang lưới điện";
+  else if (/kinh doanh|khach hang|cong to|do dem|hoa don|gia dien|dien mat troi/.test(tn)) dom = "Kinh doanh, Đo đếm & Khách hàng";
+  else if (/tai chinh|ke toan|chi phi|ngan sach|luong|thuong/.test(tn)) dom = "Tài chính, Kế toán & Chi phí";
+  else if (/nhan su|dao tao|thi dua|khen thuong|ky luat|dinh bien|bo nhiem/.test(tn)) dom = "Tổ chức, Nhân sự, Đào tạo & Thi đua";
+  else if (/cntt|phan mem|chuyen doi so|bao mat|mang|doffice/.test(tn)) dom = "CNTT, Viễn thông & Chuyển đổi số";
+  else if (/dieu xe|o to|xe chuyen dung/.test(tn)) dom = "Quản lý Phương tiện & Lệnh điều xe";
+
+  return { skh, ty, nbh: nbh || (grp === "DLBL" ? "Điện lực Bình Lục" : "Công ty Điện lực Ninh Bình"), drafter, group: grp, type, dept, depts: [dept], dom };
+}
+
+async function importExcelFiles(files) {
+  const logEl = document.getElementById("syExcelLog");
+  logEl.classList.add("show");
+  const forcedScope = document.getElementById("syScopeSel").value;
+  const syncSt = getSyncStore();
+  const existingDocKeys = new Set(LIB.docs.map(d => canonSkhJs(d.skh) + "|" + String(d.year || "")));
+  const existingTaskKeys = new Set((LIB.tasks || []).map(t => canonSkhJs(t.skh) + "|" + norm(t.owner) + "|" + (t.due_iso || "")));
+  let maxId = LIB.docs.reduce((m, d) => Math.max(m, d.id || 0), 0);
+  let totalAddedDocs = 0, totalSkippedDocs = 0, totalAddedTasks = 0;
+  const logs = [];
+
+  for (const file of Array.from(files || [])) {
+    try {
+      const rows = await parseXlsxRows(file);
+      const headSample = rows.slice(0, 7).map(r => r.join(" ")).join(" ").toLowerCase();
+
+      // Detect QLCV.02 deadline report
+      if (headSample.includes("cá nhân chủ trì") || headSample.includes("thời hạn giải quyết") || headSample.includes("qlcv")) {
+        let addedT = 0, updatedT = 0;
+        const store = getTaskStore();
+        for (const r of rows) {
+          if (!r || r.length < 6 || !/^\d+$/.test(String(r[0] || "").trim())) continue;
+          const owner = (r[1] || "").trim(), dept = (r[2] || "").trim();
+          const taskRaw = (r[3] || "").replace(/\s+/g, " ").trim();
+          const dt = parseVnDateJs(r[4]);
+          if (!dt.iso && !taskRaw) continue;
+          const doneOk = String(r[5] || "").trim().toLowerCase() === "x";
+          const doneLate = String(r[6] || "").trim().toLowerCase() === "x";
+          const todoOk = String(r[7] || "").trim().toLowerCase() === "x";
+          const todoLate = String(r[8] || "").trim().toLowerCase() === "x";
+          let skh = "", title = taskRaw;
+          const m = /^\(([^)]*)\)\s*(.*)$/.exec(taskRaw);
+          if (m) { skh = m[1].trim().replace(/Ð/g, "Đ"); title = m[2].trim() || taskRaw; }
+          let reply = String(r[9] || "").trim().replace(/^[,;\s]+|[,;\s]+$/g, "");
+          if (reply === skh) reply = "";
+          const state = doneOk ? "done_ontime" : (doneLate ? "done_late" : (todoLate ? "todo_overdue" : "todo_active"));
+
+          // Only import unfinished tasks or update existing tasks' state
+          const tk = canonSkhJs(skh) + "|" + norm(owner) + "|" + dt.iso;
+          const existing = (LIB.tasks || []).find(t => (canonSkhJs(t.skh) + "|" + norm(t.owner) + "|" + (t.due_iso || "")) === tk);
+          if (existing) {
+            if (existing.state !== state || existing.reply !== reply) {
+              store.overrides[existing.tid] = { ...(store.overrides[existing.tid] || {}), state, reply };
+              updatedT++;
+            }
+          } else if (state.startsWith("todo")) {
+            const mdoc = LIB.docs.find(d => canonSkhJs(d.skh) === canonSkhJs(skh));
+            const newTask = {
+              tid: "sy-" + Date.now() + "-" + addedT, skh, title, owner, dept, due: dt.disp, due_iso: dt.iso,
+              state, reply, src: "qlcv", group: mdoc ? mdoc.group : (/(ĐLBL|DLBL|KVBL)/.test(skh.toUpperCase()) ? "DLBL" : "PCNB"),
+              doc_id: mdoc ? mdoc.id : null,
+            };
+            LIB.tasks.push(newTask);
+            syncSt.tasks.push(newTask);
+            existingTaskKeys.add(tk);
+            addedT++; totalAddedTasks++;
+          }
+        }
+        saveTaskStore(store);
+        logs.push(`📊 <b>${esc(file.name)}</b> (Báo cáo hạn QLCV.02): <span style="color:#15803d;">+${addedT} hạn mới</span>, cập nhật ${updatedT} trạng thái.`);
+        continue;
+      }
+
+      // Otherwise parse as D-Office Document List Excel
+      let hdrIdx = rows.findIndex(r => r.some(c => norm(c).includes("so ky hieu")) && r.some(c => norm(c).includes("trich yeu")));
+      if (hdrIdx < 0) { logs.push(`⚠️ <b>${esc(file.name)}</b>: Không nhận diện được cột "Số ký hiệu" / "Trích yếu nội dung".`); continue; }
+      const hdr = rows[hdrIdx].map(c => norm(c));
+      const cDate = hdr.findIndex(h => h.includes("ngay van ban") || h.includes("ngay ban hanh"));
+      const cSkh = hdr.findIndex(h => h.includes("so ky hieu"));
+      const cTy = hdr.findIndex(h => h.includes("trich yeu"));
+      const cSigner = hdr.findIndex(h => h.includes("nguoi ky"));
+      const cNbh = hdr.findIndex(h => h.includes("noi ban hanh"));
+      const cDrafter = hdr.findIndex(h => h.includes("nguoi soan"));
+
+      let addedD = 0, skippedD = 0;
+      for (let i = hdrIdx + 1; i < rows.length; i++) {
+        const r = rows[i];
+        const skh = (r[cSkh] || "").trim().replace(/Ð/g, "Đ");
+        const ty = (r[cTy] || "").replace(/\s+/g, " ").trim();
+        if (!skh || !ty) continue;
+        const dt = parseVnDateJs(cDate >= 0 ? r[cDate] : "");
+        const yr = dt.year || String(new Date().getFullYear());
+        const dkey = canonSkhJs(skh) + "|" + yr;
+        if (existingDocKeys.has(dkey)) { skippedD++; totalSkippedDocs++; continue; }
+
+        const cls = classifyDocJs(skh, ty, cNbh >= 0 ? r[cNbh] : "", cDrafter >= 0 ? r[cDrafter] : "", forcedScope);
+        const rec = {
+          id: ++maxId, skh: cls.skh, ty: cls.ty, date: dt.disp, date_iso: dt.iso, year: yr,
+          signer: cSigner >= 0 ? (r[cSigner] || "").trim() : "", drafter: cls.drafter, nbh: cls.nbh,
+          group: cls.group, issuer: cls.group === "DLBL" ? "ĐLBL" : "PCNB", type: cls.type,
+          dept: cls.dept, depts: cls.depts, dom: cls.dom, kw: [], sum: "", status: "Còn hiệu lực",
+          note: "Đồng bộ ngày " + new Date().toLocaleDateString("vi-VN"), is_key: false, has_ft: false, att: [],
+        };
+        indexSingleDoc(rec);
+        LIB.docs.unshift(rec);
+        syncSt.docs.unshift({ ...rec, _nNum: undefined, _nTitle: undefined, _nSum: undefined, _nKw: undefined, _nSigner: undefined, _nAtt: undefined, _nAll: undefined, _nFt: undefined, _cmFt: undefined, _cmFtN: undefined, _hasFtNow: undefined });
+        existingDocKeys.add(dkey);
+        addedD++; totalAddedDocs++;
+      }
+      logs.push(`📄 <b>${esc(file.name)}</b>: <span style="color:#15803d;"><b>+${addedD} văn bản mới</b></span> (bỏ qua ${skippedD} VB đã có sẵn).`);
+    } catch (err) {
+      logs.push(`❌ <b>${esc(file.name)}</b>: Lỗi đọc file — ${esc(err.message)}`);
+    }
+  }
+
+  saveSyncStore(syncSt);
+  refreshScopeCounts();
+  updateTabCounts();
+  updateSyncPendingBadge();
+  updateDeadlineAlertsUI();
+  render();
+  logEl.innerHTML = logs.join("<br>");
+  if (totalAddedDocs > 0 || totalAddedTasks > 0) {
+    toast(`✅ Đã đồng bộ +${totalAddedDocs} văn bản mới & +${totalAddedTasks} hạn xử lý!`);
+  }
+}
+
+function buildCleanPayloadForPublish() {
+  const cmap = getDocCustomMap();
+  const cleanDocs = LIB.docs.map(d => {
+    const out = {};
+    ["id","skh","ty","date","date_iso","year","signer","drafter","nbh","group","issuer","type","dept","depts","dom","kw","sum","status","note","is_key","has_ft","att","dl"].forEach(k => {
+      if (d[k] !== undefined) out[k] = d[k];
+    });
+    const ftArr = (d.ft || []).map(c => ({ f: c.f, t: c.t }));
+    const cm = cmap[docCustomKey(d)];
+    if (cm && cm.fulltext) {
+      ftArr.unshift({ f: "Nội dung bổ sung", t: cm.fulltext });
+      out.has_ft = true;
+    }
+    if (ftArr.length) out.ft = ftArr;
+    if (cm && cm.due_iso) {
+      out.dl = { due: isoToVn(cm.due_iso), due_iso: cm.due_iso, owner: cm.owner || "", dept: d.dept || "", state: cm.state || "todo_active", reply: cm.note || "", src: "custom" };
+    }
+    return out;
+  });
+  const mergedTasks = getMergedTasks().map(t => ({
+    tid: t.tid, skh: t.skh, title: t.title, owner: t.owner, dept: t.dept,
+    due: t.due, due_iso: t.due_iso, state: t.state, reply: t.reply, src: t.src, group: t.group, doc_id: t.doc_id,
+  }));
+  return {
+    types: LIB.types, depts: LIB.depts, depts_pcnb: LIB.depts_pcnb, depts_dlbl: LIB.depts_dlbl,
+    domains: LIB.domains, docs: cleanDocs, tasks: mergedTasks,
+    stats: { ft_docs: cleanDocs.filter(d => d.has_ft).length, qlcv_todo: mergedTasks.filter(t => String(t.state || "").startsWith("todo")).length },
+  };
+}
+
+async function buildNewDataEncBytes() {
+  const payload = buildCleanPayloadForPublish();
+  const jsonBytes = new TextEncoder().encode(JSON.stringify(payload));
+  const gzBuf = await new Response(new Response(jsonBytes).body.pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+  const dataIv = crypto.getRandomValues(new Uint8Array(12));
+  const dekKey = await crypto.subtle.importKey("raw", ACTIVE_DEK, { name: "AES-GCM" }, false, ["encrypt"]);
+  const dataCt = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: dataIv }, dekKey, gzBuf));
+
+  const newHeader = { ...ENC_CACHE.header, built: new Date().toLocaleString("vi-VN") };
+  const hBytes = new TextEncoder().encode(JSON.stringify(newHeader));
+  const out = new Uint8Array(8 + hBytes.length + 12 + dataCt.length);
+  out.set([80, 67, 78, 50], 0); // "PCN2"
+  new DataView(out.buffer).setUint32(4, hBytes.length, false);
+  out.set(hBytes, 8);
+  out.set(dataIv, 8 + hBytes.length);
+  out.set(dataCt, 8 + hBytes.length + 12);
+  return out;
+}
+
+function bytesToB64Fast(u8) {
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < u8.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+// Sync Modal Bindings
+function openSyncModal(paneId) {
+  if (!hasPerm("sync")) { toast("Tài khoản chưa được cấp quyền Đồng bộ văn bản!"); return; }
+  document.getElementById("sqDate").value = new Date().toISOString().slice(0, 10);
+  try {
+    const cfg = JSON.parse(localStorage.getItem(LS_GH_CFG) || "{}");
+    if (cfg.repo) document.getElementById("ghRepo").value = cfg.repo;
+    if (cfg.branch) document.getElementById("ghBranch").value = cfg.branch;
+    if (cfg.token) document.getElementById("ghToken").value = cfg.token;
+  } catch {}
+  document.getElementById("ghPushMsg").className = "lg-msg";
+  updateSyncPendingBadge();
+  if (paneId) switchSyncPane(paneId);
+  document.getElementById("syncModal").classList.add("open");
+}
+function switchSyncPane(paneId) {
+  document.querySelectorAll(".sync-tab").forEach(b => b.classList.toggle("active", b.dataset.sp === paneId));
+  document.querySelectorAll(".sync-pane").forEach(p => p.classList.toggle("active", p.id === paneId));
+  if (paneId === "sp-pub") updateSyncPendingBadge();
+}
+
+document.getElementById("openSyncBtn").onclick = () => openSyncModal("sp-excel");
+document.getElementById("syncCloseX").onclick = () => document.getElementById("syncModal").classList.remove("open");
+document.getElementById("syncCloseBtn").onclick = () => document.getElementById("syncModal").classList.remove("open");
+document.querySelectorAll(".sync-tab").forEach(b => b.onclick = () => switchSyncPane(b.dataset.sp));
+document.getElementById("syGoPub1").onclick = () => switchSyncPane("sp-pub");
+
+const syDZ = document.getElementById("syDropZone");
+const syIn = document.getElementById("syExcelInput");
+syDZ.onclick = () => syIn.click();
+syDZ.ondragover = e => { e.preventDefault(); syDZ.classList.add("drag"); };
+syDZ.ondragleave = () => syDZ.classList.remove("drag");
+syDZ.ondrop = e => { e.preventDefault(); syDZ.classList.remove("drag"); if (e.dataTransfer.files.length) importExcelFiles(e.dataTransfer.files); };
+syIn.onchange = e => { if (e.target.files.length) importExcelFiles(e.target.files); e.target.value = ""; };
+
+document.getElementById("sqFile").onchange = async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const msg = document.getElementById("sqFileMsg"); msg.textContent = "⏳ Đang đọc...";
+  try {
+    const txt = await extractDocxFromFile(f);
+    document.getElementById("sqFt").value = txt;
+    msg.textContent = `✅ Đã đọc ${txt.length.toLocaleString("vi-VN")} ký tự!`;
+  } catch (err) { msg.textContent = "⚠️ " + err.message; }
+};
+
+document.getElementById("sqSaveBtn").onclick = () => {
+  const grp = document.getElementById("sqGroup").value;
+  const skh = document.getElementById("sqSkh").value.trim().replace(/Ð/g, "Đ");
+  const iso = document.getElementById("sqDate").value.trim();
+  const signer = document.getElementById("sqSigner").value.trim();
+  const title = document.getElementById("sqTitle").value.trim();
+  const dueIso = document.getElementById("sqDue").value.trim();
+  const owner = document.getElementById("sqOwner").value.trim();
+  const ftTxt = document.getElementById("sqFt").value.trim();
+  if (!skh || !title) { toast("Vui lòng nhập Số ký hiệu và Trích yếu nội dung!"); return; }
+
+  const cls = classifyDocJs(skh, title, "", "", grp);
+  const maxId = LIB.docs.reduce((m, d) => Math.max(m, d.id || 0), 0);
+  const rec = {
+    id: maxId + 1, skh: cls.skh, ty: cls.ty, date: isoToVn(iso), date_iso: iso, year: iso ? iso.slice(0, 4) : String(new Date().getFullYear()),
+    signer, drafter: owner, nbh: cls.nbh, group: grp, issuer: grp, type: cls.type,
+    dept: cls.dept, depts: cls.depts, dom: cls.dom, kw: [], sum: "", status: "Còn hiệu lực",
+    note: "Nhập nhanh ngày " + new Date().toLocaleDateString("vi-VN"), is_key: false, has_ft: !!ftTxt, att: [],
+  };
+  if (ftTxt) rec.ft = [{ f: "Nội dung nhập nhanh", t: ftTxt }];
+  if (dueIso) rec.dl = { due: isoToVn(dueIso), due_iso: dueIso, owner, dept: cls.dept, state: "todo_active", reply: "", src: "custom" };
+  indexSingleDoc(rec);
+  LIB.docs.unshift(rec);
+
+  const syncSt = getSyncStore();
+  syncSt.docs.unshift({ ...rec, _nNum: undefined, _nTitle: undefined, _nSum: undefined, _nKw: undefined, _nSigner: undefined, _nAtt: undefined, _nAll: undefined, _nFt: undefined, _cmFt: undefined, _cmFtN: undefined, _hasFtNow: undefined });
+  if (dueIso) {
+    const tObj = { tid: "sq-" + Date.now(), skh: rec.skh, title: rec.ty, owner, dept: rec.dept, due: isoToVn(dueIso), due_iso: dueIso, state: "todo_active", reply: "", src: "custom", group: grp, doc_id: rec.id };
+    LIB.tasks.unshift(tObj);
+    syncSt.tasks.unshift(tObj);
+  }
+  saveSyncStore(syncSt);
+  ["sqSkh","sqSigner","sqTitle","sqDue","sqOwner","sqFt"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("sqFile").value = ""; document.getElementById("sqFileMsg").textContent = "";
+  refreshScopeCounts(); updateTabCounts(); updateSyncPendingBadge(); updateDeadlineAlertsUI(); render();
+  toast(`✅ Đã thêm văn bản ${rec.skh} vào thư viện!`);
+  switchSyncPane("sp-pub");
+};
+
+document.getElementById("ghSaveCfgBtn").onclick = () => {
+  localStorage.setItem(LS_GH_CFG, JSON.stringify({
+    repo: document.getElementById("ghRepo").value.trim(),
+    branch: document.getElementById("ghBranch").value.trim() || "main",
+    token: document.getElementById("ghToken").value.trim(),
+  }));
+  toast("💾 Đã lưu cấu hình GitHub Token trên trình duyệt này!");
+};
+
+document.getElementById("dlDataEncBtn").onclick = async () => {
+  try {
+    const encBytes = await buildNewDataEncBytes();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([encBytes], { type: "application/octet-stream" }));
+    a.download = "data.enc"; a.click();
+    toast(`✅ Đã tạo & tải file data.enc mới (${(encBytes.length/1024).toFixed(1)} KB)!`);
+  } catch (e) { toast("❌ Lỗi tạo data.enc: " + e.message); }
+};
+
+document.getElementById("ghPushBtn").onclick = async () => {
+  const msg = document.getElementById("ghPushMsg");
+  const btn = document.getElementById("ghPushBtn");
+  const repo = document.getElementById("ghRepo").value.trim();
+  const branch = document.getElementById("ghBranch").value.trim() || "main";
+  const token = document.getElementById("ghToken").value.trim();
+  if (!repo || !token) {
+    msg.textContent = "⚠️ Vui lòng nhập Kho GitHub và GitHub Token trước khi đẩy lên Vercel (hoặc dùng Cách B tải file data.enc).";
+    msg.className = "lg-msg err"; return;
+  }
+  localStorage.setItem(LS_GH_CFG, JSON.stringify({ repo, branch, token }));
+  btn.disabled = true; msg.className = "lg-msg ok"; msg.textContent = "⏳ Đang nén & mã hóa AES-256-GCM gói dữ liệu data.enc mới...";
+  try {
+    const encBytes = await buildNewDataEncBytes();
+    const b64Content = bytesToB64Fast(encBytes);
+    const apiUrl = `https://api.github.com/repos/${repo}/contents/data.enc`;
+    const headers = { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json" };
+
+    msg.textContent = "⏳ Đang kiểm tra phiên bản trên GitHub...";
+    let sha = undefined;
+    const gResp = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+    if (gResp.ok) { const j = await gResp.json(); sha = j.sha; }
+    else if (gResp.status !== 404) { throw new Error(`GitHub phản hồi lỗi ${gResp.status} (kiểm tra lại Token / quyền Contents: Write).`); }
+
+    msg.textContent = `⏳ Đang đẩy data.enc (${(encBytes.length/1024).toFixed(1)} KB) lên GitHub...`;
+    const pResp = await fetch(apiUrl, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({
+        message: `Dong bo van ban & han xu ly (${new Date().toLocaleString("vi-VN")})`,
+        content: b64Content,
+        branch,
+        ...(sha ? { sha } : {}),
+      }),
+    });
+    if (!pResp.ok) {
+      const errTxt = await pResp.text();
+      throw new Error(`Không đẩy được lên GitHub (${pResp.status}): ${errTxt.slice(0, 180)}`);
+    }
+    // Clear local pending store since changes are now published in server data.enc
+    saveSyncStore({ docs: [], tasks: [] });
+    updateSyncPendingBadge();
+    msg.textContent = `✅ ĐỒNG BỘ THÀNH CÔNG! Đã đẩy data.enc (${(encBytes.length/1024).toFixed(1)} KB) lên GitHub. Website Vercel sẽ tự cập nhật cho toàn đơn vị sau ~15–30 giây!`;
+    msg.className = "lg-msg ok";
+  } catch (e) {
+    msg.textContent = "❌ " + e.message;
+    msg.className = "lg-msg err";
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+document.getElementById("syClearLocalBtn").onclick = () => {
+  saveSyncStore({ docs: [], tasks: [] });
+  updateSyncPendingBadge();
+  toast("Đã xóa bộ nhớ tạm đồng bộ cục bộ. Tải lại trang để khớp bản gốc trên máy chủ.");
 };
 
 // ===== MAIN ROUTER & EVENTS =====
