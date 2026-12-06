@@ -139,6 +139,31 @@
   .top-btn-lock { background: rgba(220,38,38,0.34); border-color: rgba(254,202,202,0.55); }
   .top-btn-lock:hover { background: rgba(220,38,38,0.55); }
 
+  .scope-bar-wrap {
+    background: #eaf2fc;
+    border-bottom: 1px solid #c7dbf4;
+    padding: 8px 18px;
+  }
+  .scope-bar {
+    max-width: 1460px; margin: 0 auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  .scope-lbl { font-size: 12px; font-weight: 700; color: #084d91; text-transform: uppercase; margin-right: 4px; }
+  .scope-btn {
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 15px; border-radius: 9px;
+    border: 1.5px solid #93c5fd; background: #fff; color: #0b63b8; font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: all 0.14s;
+  }
+  .scope-btn:hover { background: #dbeafe; }
+  .scope-btn.active { background: #0b63b8; color: #fff; border-color: #0b63b8; box-shadow: 0 2px 8px rgba(11,99,184,0.24); }
+  .scope-btn.dlbl-btn { border-color: #6ee7b7; color: #065f46; }
+  .scope-btn.dlbl-btn:hover { background: #d1fae5; }
+  .scope-btn.dlbl-btn.active { background: #0a8f5b; color: #fff; border-color: #0a8f5b; box-shadow: 0 2px 8px rgba(10,143,91,0.26); }
+  .scope-btn.hidden { display: none; }
+  .scope-cnt { font-size: 11.5px; padding: 1px 7px; border-radius: 999px; background: rgba(15,23,42,0.08); }
+  .scope-btn.active .scope-cnt { background: rgba(255,255,255,0.24); color: #fff; }
+  .b-grp-pcnb { background: #0b63b8; color: #fff; }
+  .b-grp-dlbl { background: #0a8f5b; color: #fff; }
+
   .tab-bar-wrap {
     background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 9px 18px;
     position: sticky; top: 0; z-index: 90;
@@ -385,7 +410,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>06/12/2026 22:14</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>06/12/2026 22:39</strong>
     </div>
   </div>
 </div>
@@ -395,7 +420,7 @@
   <div class="top-header">
     <div>
       <h1>CÔNG TY ĐIỆN LỰC NINH BÌNH - ĐIỆN LỰC BÌNH LỤC</h1>
-      <p>Hệ thống thư viện &amp; tra cứu văn bản điều hành PCNB</p>
+      <p>Hệ thống thư viện &amp; tra cứu văn bản điều hành PCNB &amp; ĐLBL</p>
     </div>
     <div class="top-actions">
       <span class="user-chip" id="curUserChip">👤 ...</span>
@@ -405,14 +430,24 @@
     </div>
   </div>
 
+  <!-- Thanh chọn 2 mục đơn vị lớn: PCNB và ĐLBL -->
+  <div class="scope-bar-wrap">
+    <div class="scope-bar" id="scopeBar">
+      <span class="scope-lbl">📂 Kho văn bản:</span>
+      <button class="scope-btn active" data-scope="PCNB" data-perm="scope_pcnb">🏛️ Văn bản PCNB <span class="scope-cnt" id="sc-pcnb">0</span></button>
+      <button class="scope-btn dlbl-btn" data-scope="DLBL" data-perm="scope_dlbl">⚡ Văn bản ĐLBL (Điện lực &amp; Đội QLĐLKV) <span class="scope-cnt" id="sc-dlbl">0</span></button>
+      <button class="scope-btn" data-scope="ALL" id="scAllBtn">📚 Tất cả (PCNB + ĐLBL) <span class="scope-cnt" id="sc-all">0</span></button>
+    </div>
+  </div>
+
   <div class="tab-bar-wrap">
     <div class="tab-bar" id="tabBar">
       <button class="nav-pill" data-tab="overview" data-perm="overview">Tổng quan</button>
       <button class="nav-pill" data-tab="all" data-perm="all">🔍 Tra cứu tất cả <span class="t-cnt" id="cnt-all">0</span></button>
       <button class="nav-pill c-purple" data-tab="qd" data-perm="qd">📜 Quyết định <span class="t-cnt" id="cnt-qd">0</span></button>
-      <button class="nav-pill c-blue" data-tab="cv" data-perm="cv">📨 Công văn Phòng ban <span class="t-cnt" id="cnt-cv">0</span></button>
+      <button class="nav-pill c-blue" data-tab="cv" data-perm="cv"><span id="lbl-cv">📨 Công văn Phòng ban</span> <span class="t-cnt" id="cnt-cv">0</span></button>
       <button class="nav-pill c-green" data-tab="tb" data-perm="tb">📢 Thông báo <span class="t-cnt" id="cnt-tb">0</span></button>
-      <button class="nav-pill c-red" data-tab="kh" data-perm="kh">⚡ Kế hoạch · PA · LSX <span class="t-cnt" id="cnt-kh">0</span></button>
+      <button class="nav-pill c-red" data-tab="kh" data-perm="kh">⚡ Kế hoạch · BC · TTr · LSX <span class="t-cnt" id="cnt-kh">0</span></button>
       <button class="nav-pill c-purple" data-tab="org" data-perm="org">🏛️ Đảng ủy · Công đoàn <span class="t-cnt" id="cnt-org">0</span></button>
       <button class="nav-pill c-amber" data-tab="key" data-perm="key">⭐ VB Trọng tâm &amp; Biểu mẫu <span class="t-cnt" id="cnt-key">0</span></button>
       <button class="nav-pill c-red hidden" data-tab="admin" data-perm="admin">🛡️ Quản trị &amp; Phân quyền <span class="t-cnt t-cnt-red" id="cnt-pnd" style="display:none;">0</span></button>
@@ -477,27 +512,29 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261206221450";
+const ENC_URL = "./data.enc?v=20261206223957";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
 const LS_MY_REG = "dlbl_tv_myreg_v2";
 
 const PERM_DEFS = [
+  ["scope_pcnb", "Kho văn bản PCNB"],
+  ["scope_dlbl", "Kho văn bản ĐLBL"],
   ["overview", "Tổng quan"],
   ["all", "Tra cứu tất cả"],
   ["qd", "Quyết định"],
-  ["cv", "Công văn Phòng ban"],
+  ["cv", "Công văn Phòng/Tổ"],
   ["tb", "Thông báo"],
-  ["kh", "Kế hoạch · PA · LSX"],
+  ["kh", "Kế hoạch · BC · TTr · LSX"],
   ["org", "Đảng ủy · Công đoàn"],
   ["key", "VB Trọng tâm"],
   ["export", "Xuất Excel (CSV)"],
 ];
 const ROLE_PRESETS = {
-  admin: ["overview","all","qd","cv","tb","kh","org","key","export","admin"],
-  approver: ["overview","all","qd","cv","tb","kh","org","key","export"],
-  user: ["overview","all","qd","cv","tb","kh","key"],
+  admin: ["scope_pcnb","scope_dlbl","overview","all","qd","cv","tb","kh","org","key","export","admin"],
+  approver: ["scope_pcnb","scope_dlbl","overview","all","qd","cv","tb","kh","org","key","export"],
+  user: ["scope_pcnb","scope_dlbl","overview","all","qd","cv","tb","kh","key"],
 };
 const ROLE_LABELS = { admin: "Quản trị viên", approver: "Cán bộ / Lãnh đạo", user: "Người xem" };
 
@@ -778,20 +815,30 @@ function copyStr(s) {
 }
 function fbCopy(s) { const ta = document.createElement("textarea"); ta.value = s; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); toast("Đã sao chép!"); }
 
-const OTHER_PLAN_TYPES = new Set(["Kế hoạch","Phương án","Lệnh sản xuất","Công điện","Chỉ thị","Chương trình","Báo cáo","Nghị quyết","Giấy ủy quyền & Giấy mời","Tờ trình / Quy định / Khác"]);
+const OTHER_PLAN_TYPES = new Set(["Kế hoạch","Phương án","Lệnh sản xuất","Công điện","Chỉ thị","Chương trình","Báo cáo","Tờ trình","Nghị quyết","Giấy ủy quyền & Giấy mời","Phiếu đăng ký / Khác","Tờ trình / Quy định / Khác"]);
 const ORG_DEPTS = new Set(["Đảng ủy PCNB (ĐU)","Công đoàn PCNB (CĐ)","Đoàn Thanh niên PCNB (ĐTN)"]);
-let st = { tab: "overview", q: "", dept: "ALL", dom: "ALL", year: "ALL", sort: "rel", hideLdx: false, view: "card", page: 1, pageSize: 50 };
+let st = { scope: "PCNB", tab: "overview", q: "", dept: "ALL", dom: "ALL", year: "ALL", sort: "rel", hideLdx: false, view: "card", page: 1, pageSize: 50 };
 
 function hasPerm(p) {
   if (!CURRENT_USER) return false;
   if (CURRENT_USER.role === "admin") return true;
-  return (CURRENT_USER.perms || []).includes(p);
+  const perms = CURRENT_USER.perms || [];
+  // Backward compat for accounts created before scope_pcnb/scope_dlbl existed
+  if ((p === "scope_pcnb" || p === "scope_dlbl") && !perms.includes("scope_pcnb") && !perms.includes("scope_dlbl")) return true;
+  return perms.includes(p);
+}
+
+function docInScope(d, scope) {
+  const g = d.group || "PCNB";
+  if (scope === "PCNB") return g === "PCNB";
+  if (scope === "DLBL") return g === "DLBL";
+  return (g === "PCNB" && hasPerm("scope_pcnb")) || (g === "DLBL" && hasPerm("scope_dlbl"));
 }
 
 function docInTab(d, tab) {
   if (tab === "all" || tab === "overview") return true;
   if (tab === "qd") return d.type === "Quyết định";
-  if (tab === "cv") return d.type === "Công văn";
+  if (tab === "cv") return d.type === "Công văn" || d.type === "Văn bản nội bộ";
   if (tab === "tb") return d.type === "Thông báo";
   if (tab === "kh") return OTHER_PLAN_TYPES.has(d.type);
   if (tab === "org") return ORG_DEPTS.has(d.dept);
@@ -799,10 +846,13 @@ function docInTab(d, tab) {
   return true;
 }
 
+function getScopedDocs() { return LIB.docs.filter(d => docInScope(d, st.scope)); }
+
 function getFiltered() {
   const tokens = parseQ(st.q), fp = norm(st.q.replace(/"/g, "")), rxs = tokens.map(makeRx);
   const out = [];
   for (const d of LIB.docs) {
+    if (!docInScope(d, st.scope)) continue;
     if (!docInTab(d, st.tab)) continue;
     if (st.hideLdx && d.type === "Lệnh điều xe") continue;
     if (st.year !== "ALL" && String(d.year) !== st.year) continue;
@@ -838,6 +888,26 @@ function getFiltered() {
   return out;
 }
 
+function updateTabCounts() {
+  const scoped = getScopedDocs();
+  document.getElementById("cnt-all").textContent = scoped.length.toLocaleString("vi-VN");
+  document.getElementById("cnt-qd").textContent = scoped.filter(d => docInTab(d, "qd")).length;
+  document.getElementById("cnt-cv").textContent = scoped.filter(d => docInTab(d, "cv")).length;
+  document.getElementById("cnt-tb").textContent = scoped.filter(d => docInTab(d, "tb")).length;
+  document.getElementById("cnt-kh").textContent = scoped.filter(d => docInTab(d, "kh")).length;
+  const orgCnt = scoped.filter(d => docInTab(d, "org")).length;
+  const keyCnt = scoped.filter(d => docInTab(d, "key")).length;
+  document.getElementById("cnt-org").textContent = orgCnt;
+  document.getElementById("cnt-key").textContent = keyCnt;
+  document.getElementById("lbl-cv").textContent = st.scope === "DLBL" ? "📨 Công văn & Nội bộ Tổ" : (st.scope === "ALL" ? "📨 Công văn Phòng/Tổ" : "📨 Công văn Phòng ban");
+
+  // Hide empty PCNB-only tabs when browsing ĐLBL
+  const orgTab = document.querySelector('[data-tab="org"]');
+  const keyTab = document.querySelector('[data-tab="key"]');
+  if (orgTab) orgTab.classList.toggle("hidden", !hasPerm("org") || (st.scope === "DLBL" && orgCnt === 0));
+  if (keyTab) keyTab.classList.toggle("hidden", !hasPerm("key") || (st.scope === "DLBL" && keyCnt === 0));
+}
+
 function updatePendingBadge() {
   const cnt = getPendingReqs().filter(x => x.status === "pending").length;
   const el = document.getElementById("cnt-pnd");
@@ -848,16 +918,22 @@ function initApp(data) {
   LIB = data;
   LIB.docs.forEach(d => {
     d._nNum = norm(d.skh); d._nTitle = norm(d.ty); d._nSum = norm(d.sum);
-    d._nKw = norm((d.kw || []).join(" ")); d._nSigner = norm(d.signer); d._nAtt = norm((d.att || []).join(" "));
-    d._nAll = [d._nNum, d._nTitle, d._nSum, d._nKw, d._nSigner, d._nAtt, norm(d.dept), norm((d.depts || []).join(" ")), norm(d.type), norm(d.dom), norm(d.note)].join(" ");
+    d._nKw = norm((d.kw || []).join(" ")); d._nSigner = norm((d.signer || "") + " " + (d.drafter || "")); d._nAtt = norm((d.att || []).join(" "));
+    d._nAll = [d._nNum, d._nTitle, d._nSum, d._nKw, d._nSigner, d._nAtt, norm(d.nbh), norm(d.group), norm(d.dept), norm((d.depts || []).join(" ")), norm(d.type), norm(d.dom), norm(d.note)].join(" ");
   });
-  document.getElementById("cnt-all").textContent = LIB.docs.length.toLocaleString("vi-VN");
-  document.getElementById("cnt-qd").textContent = LIB.docs.filter(d => docInTab(d, "qd")).length;
-  document.getElementById("cnt-cv").textContent = LIB.docs.filter(d => docInTab(d, "cv")).length;
-  document.getElementById("cnt-tb").textContent = LIB.docs.filter(d => docInTab(d, "tb")).length;
-  document.getElementById("cnt-kh").textContent = LIB.docs.filter(d => docInTab(d, "kh")).length;
-  document.getElementById("cnt-org").textContent = LIB.docs.filter(d => docInTab(d, "org")).length;
-  document.getElementById("cnt-key").textContent = LIB.docs.filter(d => docInTab(d, "key")).length;
+
+  const pcnbCnt = LIB.docs.filter(d => (d.group || "PCNB") === "PCNB").length;
+  const dlblCnt = LIB.docs.filter(d => d.group === "DLBL").length;
+  document.getElementById("sc-pcnb").textContent = pcnbCnt.toLocaleString("vi-VN");
+  document.getElementById("sc-dlbl").textContent = dlblCnt.toLocaleString("vi-VN");
+  document.getElementById("sc-all").textContent = (pcnbCnt + dlblCnt).toLocaleString("vi-VN");
+
+  // Apply scope permissions (PCNB / ĐLBL)
+  const canPcnb = hasPerm("scope_pcnb"), canDlbl = hasPerm("scope_dlbl");
+  document.querySelector('[data-scope="PCNB"]').classList.toggle("hidden", !canPcnb);
+  document.querySelector('[data-scope="DLBL"]').classList.toggle("hidden", !canDlbl);
+  document.getElementById("scAllBtn").classList.toggle("hidden", !(canPcnb && canDlbl));
+  st.scope = canPcnb ? "PCNB" : (canDlbl ? "DLBL" : "PCNB");
 
   // Apply RBAC permissions to header & tabs
   document.getElementById("curUserChip").textContent = `👤 ${CURRENT_USER.u} (${ROLE_LABELS[CURRENT_USER.role] || CURRENT_USER.role})`;
@@ -870,6 +946,7 @@ function initApp(data) {
     if (ok && !firstAllowed) firstAllowed = btn.dataset.tab;
   });
   st.tab = hasPerm("overview") ? "overview" : (firstAllowed || "all");
+  updateTabCounts();
   updatePendingBadge();
 
   document.getElementById("lg").style.display = "none";
@@ -877,13 +954,18 @@ function initApp(data) {
   render();
 }
 
-function syncTabs() { document.querySelectorAll("#tabBar .nav-pill").forEach(b => b.classList.toggle("active", b.dataset.tab === st.tab)); }
+function syncTabs() {
+  document.querySelectorAll("#scopeBar .scope-btn").forEach(b => b.classList.toggle("active", b.dataset.scope === st.scope));
+  document.querySelectorAll("#tabBar .nav-pill").forEach(b => b.classList.toggle("active", b.dataset.tab === st.tab));
+}
 
 // ===== OVERVIEW TAB =====
 function renderOverview() {
-  const all = LIB.docs;
+  const all = getScopedDocs();
   const y26 = all.filter(d => d.year === "2026").length, y25 = all.filter(d => d.year === "2025").length;
-  const qd = all.filter(d => d.type === "Quyết định"), cv = all.filter(d => d.type === "Công văn"), tb = all.filter(d => d.type === "Thông báo");
+  const qd = all.filter(d => d.type === "Quyết định");
+  const cv = all.filter(d => d.type === "Công văn" || d.type === "Văn bản nội bộ");
+  const tb = all.filter(d => d.type === "Thông báo");
   const dCnt = {}, mCnt = {};
   all.forEach(d => {
     (d.depts || []).forEach(dp => { if (dp !== "Ban Giám đốc / Chung PCNB") dCnt[dp] = (dCnt[dp] || 0) + 1; });
@@ -898,29 +980,39 @@ function renderOverview() {
     </div>`).join("");
   };
   window._lastExport = all.map(d => ({ d }));
+
+  const isDlbl = st.scope === "DLBL";
+  const panelTitle = isDlbl
+    ? "KHO VĂN BẢN ĐIỆN LỰC BÌNH LỤC & ĐỘI QLĐLKV BÌNH LỤC (ĐLBL) · 2025 – 2026"
+    : (st.scope === "ALL" ? "TỔNG HỢP KHO VĂN BẢN PCNB & ĐIỆN LỰC BÌNH LỤC · 2025 – 2026" : "KHO VĂN BẢN ĐIỀU HÀNH CÔNG TY ĐIỆN LỰC NINH BÌNH (PCNB) · 2025 – 2026");
+  const qdLbl = isDlbl ? "QUYẾT ĐỊNH (ĐLBL / KVBL)" : "QUYẾT ĐỊNH (QĐ)";
+  const cvLbl = isDlbl ? "CÔNG VĂN & NỘI BỘ CÁC TỔ" : "CÔNG VĂN CÁC PHÒNG BAN";
+  const cvSub = isDlbl ? `🏢 Tổ KHKTAT · KD · TH · TVH` : (st.scope === "ALL" ? "🏢 Phòng ban PCNB & Các tổ ĐLBL" : "🏢 13 Phòng ban & Khối chuyên môn");
+  const deptCardTitle = isDlbl ? "🏢 PHÂN BỔ THEO TỔ / BỘ PHẬN ĐLBL & KVBL" : "🏢 PHÂN BỔ THEO PHÒNG BAN / KHỐI";
+
   const el = document.getElementById("pageContent");
   el.innerHTML = `
     <div class="evn-panel">
-      <div class="evn-panel-title">KHO VĂN BẢN ĐIỀU HÀNH PCNB · CẬP NHẬT ĐẾN THÁNG 12/2026</div>
+      <div class="evn-panel-title">${panelTitle}</div>
       <div class="kpi-grid">
-        <div class="kpi-card" data-jump="all"><div class="kpi-lbl">TỔNG SỐ VĂN BẢN LƯU TRỮ</div><div class="kpi-val">${all.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${y26.toLocaleString("vi-VN")} văn bản năm 2026</div><div class="kpi-pill kp-blue">● ${y25.toLocaleString("vi-VN")} văn bản năm 2025</div></div>
-        <div class="kpi-card" data-jump="qd"><div class="kpi-lbl">QUYẾT ĐỊNH (QĐ-PCNB)</div><div class="kpi-val">${qd.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${qd.filter(d=>d.year==="2026").length} QĐ năm 2026</div><div class="kpi-pill kp-blue">● ${qd.filter(d=>d.year==="2025").length} QĐ năm 2025</div></div>
-        <div class="kpi-card" data-jump="cv"><div class="kpi-lbl">CÔNG VĂN CÁC PHÒNG BAN</div><div class="kpi-val">${cv.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${cv.filter(d=>d.year==="2026").length} CV năm 2026</div><div class="kpi-pill kp-red">🏢 13 Phòng ban &amp; Khối chuyên môn</div></div>
-        <div class="kpi-card" data-jump="tb"><div class="kpi-lbl">THÔNG BÁO (TB-PCNB)</div><div class="kpi-val">${tb.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${tb.filter(d=>d.year==="2026").length} TB năm 2026</div><div class="kpi-pill kp-blue">● ${tb.filter(d=>d.year==="2025").length} TB năm 2025</div></div>
+        <div class="kpi-card" data-jump="all"><div class="kpi-lbl">TỔNG SỐ VĂN BẢN (${st.scope === "ALL" ? "PCNB + ĐLBL" : st.scope})</div><div class="kpi-val">${all.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${y26.toLocaleString("vi-VN")} văn bản năm 2026</div><div class="kpi-pill kp-blue">● ${y25.toLocaleString("vi-VN")} văn bản năm 2025</div></div>
+        <div class="kpi-card" data-jump="qd"><div class="kpi-lbl">${qdLbl}</div><div class="kpi-val">${qd.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${qd.filter(d=>d.year==="2026").length} QĐ năm 2026</div><div class="kpi-pill kp-blue">● ${qd.filter(d=>d.year==="2025").length} QĐ năm 2025</div></div>
+        <div class="kpi-card" data-jump="cv"><div class="kpi-lbl">${cvLbl}</div><div class="kpi-val">${cv.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${cv.filter(d=>d.year==="2026").length} VB năm 2026</div><div class="kpi-pill kp-red">${cvSub}</div></div>
+        <div class="kpi-card" data-jump="tb"><div class="kpi-lbl">THÔNG BÁO (TB)</div><div class="kpi-val">${tb.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${tb.filter(d=>d.year==="2026").length} TB năm 2026</div><div class="kpi-pill kp-blue">● ${tb.filter(d=>d.year==="2025").length} TB năm 2025</div></div>
       </div>
     </div>
     <div class="sec-panel">
-      <div class="sec-head"><span>🎯 TRA CỨU NHANH THEO TỪ KHÓA</span><span style="font-size:12px;font-weight:500;color:#475569;text-transform:none;">Hỗ trợ gõ có dấu hoặc không dấu</span></div>
+      <div class="sec-head"><span>🎯 TRA CỨU NHANH THEO TỪ KHÓA (${st.scope === "ALL" ? "CẢ PCNB & ĐLBL" : st.scope})</span><span style="font-size:12px;font-weight:500;color:#475569;text-transform:none;">Hỗ trợ gõ có dấu, không dấu, số ký hiệu, người ký, người soạn thảo</span></div>
       <form class="big-search" id="ovSearchForm">
-        <input id="ovQInput" type="text" placeholder="Nhập từ khóa cần tìm (VD: nghiem thu, chong set van, dau cap, SCL, SCTX, quyet toan, don gia, 3366...)">
+        <input id="ovQInput" type="text" placeholder="Nhập từ khóa cần tìm (VD: nghiem thu, chong set van, dau cap, SCL, SCTX, quyet toan, dang ky xe, 3366...)">
         <button type="submit">🔍 Tìm kiếm ngay</button>
       </form>
       <div class="quick-chips">
-        ${["Nghiệm thu","Đóng điện","Sửa chữa lớn","SCTX","ĐTXD","Quyết toán","Đơn giá","Phân cấp","Kiểm định","Vật tư","Sự cố","Tổn thất","An toàn","Đầu cáp","Chống sét van","Chấm điểm","Quy trình"].map(k => `<button class="qchip" data-q="${k}">${k}</button>`).join("")}
+        ${["Nghiệm thu","Đóng điện","Sửa chữa lớn","SCTX","ĐTXD","Quyết toán","Đơn giá","Phân cấp","Kiểm định","Vật tư","CCDC","Sự cố","Tổn thất","An toàn","Đầu cáp","Chống sét van","Đăng ký xe","Chấm điểm"].map(k => `<button class="qchip" data-q="${k}">${k}</button>`).join("")}
       </div>
     </div>
     <div class="split-2">
-      <div class="sub-card"><h3>🏢 PHÂN BỔ THEO PHÒNG BAN / KHỐI PCNB</h3>${mkBars(dCnt, "dept")}</div>
+      <div class="sub-card"><h3>${deptCardTitle}</h3>${mkBars(dCnt, "dept")}</div>
       <div class="sub-card"><h3>🏷️ PHÂN BỔ THEO 12 CHUYÊN ĐỀ NGHIỆP VỤ</h3>${mkBars(mCnt, "dom")}</div>
     </div>
   `;
@@ -952,11 +1044,11 @@ function renderListResults() {
     bodyHtml = `<div class="tbl-wrap"><table class="dtbl">
       <thead><tr><th>Số ký hiệu</th><th>Ngày VB</th><th>Loại VB</th><th>Phòng ban</th><th>Trích yếu nội dung</th><th>Người ký</th><th>Mở D-Office</th></tr></thead>
       <tbody>${slice.map(({ d }) => `<tr>
-        <td style="white-space:nowrap;"><strong>${hl(d.skh, tokens)}</strong>${d.status!=='Còn hiệu lực'?'<br><span class="b b-exp">⚠ Hết HL</span>':''}</td>
+        <td style="white-space:nowrap;"><span class="b ${d.group==='DLBL'?'b-grp-dlbl':'b-grp-pcnb'}" style="margin-right:4px;">${d.group==='DLBL'?'ĐLBL':'PCNB'}</span><strong>${hl(d.skh, tokens)}</strong>${d.status!=='Còn hiệu lực'?'<br><span class="b b-exp">⚠ Hết HL</span>':''}</td>
         <td style="white-space:nowrap;">${esc(d.date)}</td>
         <td><span class="b ${tCls(d.type)}">${esc(d.type)}</span></td>
         <td>${esc(d.dept)}</td>
-        <td><strong>${hl(d.ty, tokens)}</strong>${d.note?`<div style="font-size:11.5px;color:#b45309;margin-top:2px;">📌 ${esc(d.note)}</div>`:''}</td>
+        <td><strong>${hl(d.ty, tokens)}</strong>${d.drafter?`<div style="font-size:11.5px;color:#475569;margin-top:2px;">📝 Soạn thảo: ${hl(d.drafter, tokens)}</div>`:''}${d.note?`<div style="font-size:11.5px;color:#b45309;margin-top:2px;">📌 ${esc(d.note)}</div>`:''}</td>
         <td>${hl(d.signer, tokens)}</td>
         <td><a class="btn btn-do" href="${doUrl(d.skh)}" target="_blank" rel="noopener">🌐 D-Office</a></td>
       </tr>`).join("")}</tbody></table></div>`;
@@ -965,6 +1057,7 @@ function renderListResults() {
       const isExp = d.status !== "Còn hiệu lực";
       return `<article class="doc-card ${isExp ? 'exp' : (d.is_key ? 'key' : '')}">
         <div class="badges">
+          <span class="b ${d.group==='DLBL'?'b-grp-dlbl':'b-grp-pcnb'}">${d.group==='DLBL'?'⚡ ĐLBL':'🏛️ PCNB'}</span>
           <span class="b b-num">${hl(d.skh, tokens)}</span>
           <span class="b ${tCls(d.type)}">${esc(d.type)}</span>
           <span class="b b-dp">🏢 ${esc(d.dept)}</span>
@@ -974,7 +1067,7 @@ function renderListResults() {
           ${isExp ? `<span class="b b-exp">⚠ Hết hiệu lực</span>` : ''}
         </div>
         <div class="d-title">${hl(d.ty, tokens)}</div>
-        <div class="d-meta">${d.signer ? `<span>✍️ Người ký: <b>${hl(d.signer, tokens)}</b></span>` : ''}<span>🏛️ ${esc(d.nbh)}</span></div>
+        <div class="d-meta">${d.signer ? `<span>✍️ Người ký: <b>${hl(d.signer, tokens)}</b></span>` : ''}${d.drafter ? `<span>📝 Soạn thảo: <b>${hl(d.drafter, tokens)}</b></span>` : ''}<span>🏛️ ${esc(d.nbh)}</span></div>
         ${d.sum ? `<div class="d-sum">${hl(d.sum, tokens)}</div>` : ''}
         ${d.note ? `<div class="d-note"><b>📌 Lưu ý hiệu lực / Liên quan:</b> ${hl(d.note, tokens)}</div>` : ''}
         ${(d.kw && d.kw.length) ? `<div class="kws">${d.kw.map(k => `<span class="kw" data-kw="${esc(k)}">#${hl(k, tokens)}</span>`).join("")}</div>` : ''}
@@ -1006,10 +1099,19 @@ function renderListResults() {
 }
 
 function renderListTab() {
-  const deptOpts = LIB.depts.map(dp => `<option value="${esc(dp)}" ${st.dept===dp?'selected':''}>${esc(dp)}</option>`).join("");
+  const activeDepts = st.scope === "DLBL" ? (LIB.depts_dlbl || LIB.depts) : (st.scope === "PCNB" ? (LIB.depts_pcnb || LIB.depts) : LIB.depts);
+  const deptOpts = activeDepts.map(dp => `<option value="${esc(dp)}" ${st.dept===dp?'selected':''}>${esc(dp)}</option>`).join("");
   const domOpts = LIB.domains.map(dm => `<option value="${esc(dm)}" ${st.dom===dm?'selected':''}>${esc(dm)}</option>`).join("");
-  const cvDepts = LIB.depts.filter(dp => dp.startsWith("Phòng ") || dp.startsWith("Ban Quản lý") || dp.startsWith("Văn phòng"));
-  const deptChipsHtml = st.tab === "cv" ? `<div class="dept-chips"><button class="dchip ${st.dept==='ALL'?'active':''}" data-dp="ALL">Tất cả Phòng ban</button>${cvDepts.map(dp => `<button class="dchip ${st.dept===dp?'active':''}" data-dp="${esc(dp)}">${esc(dp)}</button>`).join("")}</div>` : "";
+
+  let chipList = [];
+  if (st.tab === "cv") {
+    chipList = st.scope === "DLBL"
+      ? activeDepts.filter(dp => dp.startsWith("Tổ "))
+      : activeDepts.filter(dp => dp.startsWith("Phòng ") || dp.startsWith("Ban Quản lý") || dp.startsWith("Văn phòng") || dp.startsWith("Tổ "));
+  } else if (st.scope === "DLBL" && (st.tab === "all" || st.tab === "qd" || st.tab === "tb" || st.tab === "kh")) {
+    chipList = activeDepts;
+  }
+  const deptChipsHtml = chipList.length ? `<div class="dept-chips"><button class="dchip ${st.dept==='ALL'?'active':''}" data-dp="ALL">${st.scope==='DLBL'?'Tất cả Tổ / Bộ phận':'Tất cả Phòng ban'}</button>${chipList.map(dp => `<button class="dchip ${st.dept===dp?'active':''}" data-dp="${esc(dp)}">${esc(dp)}</button>`).join("")}</div>` : "";
 
   const el = document.getElementById("pageContent");
   el.innerHTML = `
@@ -1353,6 +1455,18 @@ function render() {
   else renderListTab();
 }
 
+document.querySelectorAll("#scopeBar .scope-btn").forEach(b => b.onclick = () => {
+  const sc = b.dataset.scope;
+  if (sc === "PCNB" && !hasPerm("scope_pcnb")) return;
+  if (sc === "DLBL" && !hasPerm("scope_dlbl")) return;
+  st.scope = sc; st.dept = "ALL"; st.page = 1;
+  updateTabCounts();
+  // If current tab became hidden (e.g. Đảng ủy in ĐLBL mode), fall back to overview/all
+  const curBtn = document.querySelector(`#tabBar [data-tab="${st.tab}"]`);
+  if (curBtn && curBtn.classList.contains("hidden")) st.tab = hasPerm("overview") ? "overview" : "all";
+  render();
+});
+
 document.querySelectorAll("#tabBar .nav-pill").forEach(b => b.onclick = () => {
   if (!hasPerm(b.dataset.perm)) return;
   st.tab = b.dataset.tab; st.dept = "ALL"; st.page = 1; render();
@@ -1362,12 +1476,12 @@ document.getElementById("exportCsvBtn").onclick = () => {
   if (!hasPerm("export")) { toast("Bạn không có quyền xuất Excel!"); return; }
   const rows = window._lastExport || []; if (!rows.length) { toast("Không có dữ liệu!"); return; }
   const ce = v => '"' + String(v || "").replace(/"/g, '""') + '"';
-  const hdr = ["STT","Số ký hiệu","Ngày VB","Loại VB","Phòng ban","Chuyên đề","Trích yếu nội dung","Người ký","Nơi ban hành","Trạng thái"];
+  const hdr = ["STT","Khối","Số ký hiệu","Ngày VB","Loại VB","Phòng ban / Tổ","Chuyên đề","Trích yếu nội dung","Người ký","Người soạn thảo","Nơi ban hành","Trạng thái"];
   const lines = [hdr.map(ce).join(",")];
-  rows.forEach((x, i) => { const d = x.d; lines.push([i+1, d.skh, d.date, d.type, d.dept, d.dom, d.ty, d.signer, d.nbh, d.status].map(ce).join(",")); });
+  rows.forEach((x, i) => { const d = x.d; lines.push([i+1, d.group==='DLBL'?'ĐLBL':'PCNB', d.skh, d.date, d.type, d.dept, d.dom, d.ty, d.signer, d.drafter||"", d.nbh, d.status].map(ce).join(",")); });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" }));
-  a.download = "ThuVien_VanBan_PCNB_DLBL.csv"; a.click();
+  a.download = `ThuVien_VanBan_${st.scope}_DLBL.csv`; a.click();
   toast(`Đã xuất ${rows.length} văn bản ra file Excel (CSV)!`);
 };
 
