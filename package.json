@@ -1,0 +1,6 @@
+{
+  "name": "dlbl-thuvienvanban",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hệ thống Thư viện & Tra cứu Văn bản Điều hành PCNB - Điện lực Bình Lục (Bảo vệ mật khẩu AES-256-GCM)"
+}
