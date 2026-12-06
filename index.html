@@ -497,7 +497,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>06/12/2026 23:16</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>06/12/2026 23:56</strong>
     </div>
   </div>
 </div>
@@ -653,13 +653,55 @@
     </div>
 
     <div class="sync-tabs">
-      <button type="button" class="sync-tab active" data-sp="sp-excel">📊 Nhập Excel D-Office</button>
-      <button type="button" class="sync-tab" data-sp="sp-quick">➕ Thêm nhanh 1 VB mới</button>
+      <button type="button" class="sync-tab active" data-sp="sp-online">⚡ Đồng bộ Online D-Office</button>
+      <button type="button" class="sync-tab" data-sp="sp-excel">📊 Nhập Excel dự phòng</button>
+      <button type="button" class="sync-tab" data-sp="sp-quick">➕ Thêm nhanh 1 VB</button>
       <button type="button" class="sync-tab" data-sp="sp-pub">🚀 Đẩy lên Web (Vercel)</button>
     </div>
 
+    <!-- Pane 0: Online Direct Sync from open D-Office tab (ZERO file download) -->
+    <div class="sync-pane active" id="sp-online">
+      <div id="extStatusBox" style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:9px;padding:10px 12px;font-size:12.5px;margin-bottom:10px;line-height:1.45;">
+        ⏳ Đang kiểm tra Cầu nối đồng bộ trực tuyến D-Office...
+      </div>
+
+      <div class="f-row" style="margin-bottom:8px;">
+        <div>
+          <label class="f-lbl">Khoảng thời gian lấy văn bản mới từ D-Office</label>
+          <select id="onDaysSel" class="role-sel">
+            <option value="7">7 ngày gần nhất</option>
+            <option value="30" selected>30 ngày gần nhất (Khuyên dùng)</option>
+            <option value="90">90 ngày gần nhất</option>
+            <option value="365">Cả năm nay</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <a class="btn btn-g" href="https://doffice.npc.com.vn/search" target="_blank" rel="noopener" style="width:100%;justify-content:center;padding:8px 10px;">🌐 Mở tab D-Office</a>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;margin-bottom:11px;">
+        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="onChkPcnb" checked> <span>🏛️ Lấy văn bản PCNB</span></label>
+        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="onChkDlbl" checked> <span>⚡ Lấy văn bản ĐLBL (Đi &amp; Nội bộ)</span></label>
+        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="onChkAutoPub" checked> <span>🚀 Tự đẩy thẳng lên Vercel (nếu đã lưu GitHub Token)</span></label>
+      </div>
+
+      <button type="button" class="btn btn-green" id="onSyncNowBtn" style="width:100%;justify-content:center;padding:11px;font-size:14px;">⚡ Đồng bộ trực tuyến từ D-Office ngay (Không cần tải file)</button>
+      <div id="onSyncLog" class="sync-log"></div>
+
+      <details id="extInstallHelp" style="margin-top:11px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:9px 11px;font-size:12px;color:#78350f;">
+        <summary style="cursor:pointer;font-weight:700;">💡 Hướng dẫn cài Tiện ích cầu nối D-Office (chỉ làm 1 lần — 20 giây)</summary>
+        <ol style="margin:7px 0 0 18px;line-height:1.55;">
+          <li>Mở <code>chrome://extensions</code> (trên Chrome) hoặc <code>edge://extensions</code> (trên Edge).</li>
+          <li>Bật công tắc <b>Chế độ nhà phát triển (Developer mode)</b> ở góc trên bên phải.</li>
+          <li>Bấm <b>Tải tiện ích đã giải nén (Load unpacked)</b> → chọn thư mục <code>dlbl-thuvienvanban\tien_ich_dong_bo_doffice</code> trên máy bạn.</li>
+          <li>Bấm <b>F5</b> tải lại tab D-Office và trang này → Từ nay về sau chỉ cần mở D-Office và bấm 1 nút là đồng bộ trực tuyến luôn!</li>
+        </ol>
+      </details>
+    </div>
+
     <!-- Pane 1: Import Excel D-Office -->
-    <div class="sync-pane active" id="sp-excel">
+    <div class="sync-pane" id="sp-excel">
       <div class="f-row" style="margin-bottom:10px;">
         <div>
           <label class="f-lbl">Khối văn bản mặc định (khi nhập danh sách VB)</label>
@@ -826,7 +868,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261206231605";
+const ENC_URL = "./data.enc?v=20261206235606";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1572,6 +1614,11 @@ function initApp(data) {
   document.getElementById("lg").style.display = "none";
   document.getElementById("appScreen").style.display = "block";
   render();
+  if (window._pendingOnlinePush) {
+    const p = window._pendingOnlinePush;
+    window._pendingOnlinePush = null;
+    setTimeout(() => { openSyncModal("sp-online"); mergeOnlineDofficePayload(p, document.getElementById("onSyncLog")); }, 300);
+  }
 }
 
 function indexSingleDoc(d) {
@@ -1623,7 +1670,8 @@ function renderOverview() {
   const qdLbl = isDlbl ? "QUYẾT ĐỊNH (ĐLBL / KVBL)" : "QUYẾT ĐỊNH (QĐ)";
   const cvLbl = isDlbl ? "CÔNG VĂN & NỘI BỘ CÁC TỔ" : "CÔNG VĂN CÁC PHÒNG BAN";
   const cvSub = isDlbl ? `🏢 Tổ KHKTAT · KD · TH · TVH` : (st.scope === "ALL" ? "🏢 Phòng ban PCNB & Các tổ ĐLBL" : "🏢 13 Phòng ban & Khối chuyên môn");
-  const deptCardTitle = isDlbl ? "🏢 PHÂN BỔ THEO TỔ / BỘ PHẬN ĐLBL & KVBL" : "🏢 PHÂN BỔ THEO PHÒNG BAN / KHỐI";
+  const deptCardTitle = isDlbl ? "👷 PHÂN BỔ THEO CÁC TỔ ĐLBL" : (st.scope === "ALL" ? "🏢 PHÂN BỔ THEO PHÒNG BAN PCNB & TỔ ĐLBL" : "🏢 PHÂN BỔ THEO PHÒNG BAN / KHỐI PCNB");
+  const domCardTitle = isDlbl ? "🏷️ 10 CHUYÊN ĐỀ CÔNG TÁC ĐLBL" : (st.scope === "ALL" ? "🏷️ PHÂN BỔ THEO CHUYÊN ĐỀ (PCNB & ĐLBL)" : "🏷️ 10 CHUYÊN ĐỀ NGHIỆP VỤ PCNB");
 
   const ftCount = all.filter(d => d._hasFtNow).length;
   const todoTasksCnt = getMergedTasks().filter(t => t._info.sev !== "done").length;
@@ -1651,7 +1699,7 @@ function renderOverview() {
     </div>
     <div class="split-2">
       <div class="sub-card"><h3>${deptCardTitle}</h3>${mkBars(dCnt, "dept")}</div>
-      <div class="sub-card"><h3>🏷️ PHÂN BỔ THEO 12 CHUYÊN ĐỀ NGHIỆP VỤ</h3>${mkBars(mCnt, "dom")}</div>
+      <div class="sub-card"><h3>${domCardTitle}</h3>${mkBars(mCnt, "dom")}</div>
     </div>
   `;
   const jumpAllowed = target => { if (!hasPerm(target)) { toast("Tài khoản của bạn chưa được cấp quyền xem mục này!"); return; } st.tab = target; st.dept = "ALL"; st.dom = "ALL"; st.page = 1; render(); };
@@ -1680,8 +1728,9 @@ function renderListResults() {
   let bodyHtml = "";
   if (!total) bodyHtml = `<div class="empty"><h3>🔎 Không tìm thấy văn bản phù hợp</h3><p style="margin-top:5px;">Thử rút gọn từ khóa, chuyển sang <b>Tất cả (PCNB + ĐLBL)</b> hoặc đặt lại bộ lọc.</p></div>`;
   else if (st.view === "table") {
+    const colDeptLbl = st.scope === "DLBL" ? "Tổ công tác" : (st.scope === "ALL" ? "Phòng ban / Tổ" : "Phòng ban");
     bodyHtml = `<div class="tbl-wrap"><table class="dtbl">
-      <thead><tr><th>Số ký hiệu</th><th>Ngày VB</th><th>Loại VB</th><th>Phòng ban</th><th>Trích yếu &amp; Nội dung khớp</th><th>Hạn xử lý</th><th>Thao tác</th></tr></thead>
+      <thead><tr><th>Số ký hiệu</th><th>Ngày VB</th><th>Loại VB</th><th>${colDeptLbl}</th><th>Trích yếu &amp; Nội dung khớp</th><th>Hạn xử lý</th><th>Thao tác</th></tr></thead>
       <tbody>${slice.map(({ d, snippet, effDl }) => `<tr>
         <td style="white-space:nowrap;"><span class="b ${d.group==='DLBL'?'b-grp-dlbl':'b-grp-pcnb'}" style="margin-right:4px;">${d.group==='DLBL'?'ĐLBL':'PCNB'}</span><strong>${hl(d.skh, tokens)}</strong>${d._hasFtNow?'<br><span class="b b-ft">📄 Toàn văn</span>':''}${d.status!=='Còn hiệu lực'?'<br><span class="b b-exp">⚠ Hết HL</span>':''}</td>
         <td style="white-space:nowrap;">${esc(d.date)}</td>
@@ -1749,19 +1798,44 @@ function renderListResults() {
 }
 
 function renderListTab() {
-  const activeDepts = st.scope === "DLBL" ? (LIB.depts_dlbl || LIB.depts) : (st.scope === "PCNB" ? (LIB.depts_pcnb || LIB.depts) : LIB.depts);
-  const deptOpts = activeDepts.map(dp => `<option value="${esc(dp)}" ${st.dept===dp?'selected':''}>${esc(dp)}</option>`).join("");
-  const domOpts = LIB.domains.map(dm => `<option value="${esc(dm)}" ${st.dom===dm?'selected':''}>${esc(dm)}</option>`).join("");
+  const pcnbDepts = LIB.depts_pcnb || [];
+  const dlblDepts = LIB.depts_dlbl || [];
+  const pcnbDoms = LIB.domains_pcnb || LIB.domains || [];
+  const dlblDoms = LIB.domains_dlbl || LIB.domains || [];
+
+  let deptAllLbl = "Tất cả Phòng ban (PCNB)", deptOptsHtml = "";
+  let domAllLbl = "Tất cả Chuyên đề PCNB", domOptsHtml = "";
+
+  if (st.scope === "DLBL") {
+    deptAllLbl = "Tất cả Tổ (ĐLBL)";
+    deptOptsHtml = dlblDepts.map(dp => `<option value="${esc(dp)}" ${st.dept===dp?'selected':''}>${esc(dp)}</option>`).join("");
+    domAllLbl = "Tất cả Chuyên đề ĐLBL";
+    domOptsHtml = dlblDoms.map(dm => `<option value="${esc(dm)}" ${st.dom===dm?'selected':''}>${esc(dm)}</option>`).join("");
+  } else if (st.scope === "PCNB") {
+    deptAllLbl = "Tất cả Phòng ban (PCNB)";
+    deptOptsHtml = pcnbDepts.map(dp => `<option value="${esc(dp)}" ${st.dept===dp?'selected':''}>${esc(dp)}</option>`).join("");
+    domAllLbl = "Tất cả Chuyên đề PCNB";
+    domOptsHtml = pcnbDoms.map(dm => `<option value="${esc(dm)}" ${st.dom===dm?'selected':''}>${esc(dm)}</option>`).join("");
+  } else {
+    deptAllLbl = "Tất cả Phòng ban & Tổ";
+    deptOptsHtml =
+      `<optgroup label="🏛️ Phòng ban PCNB">${pcnbDepts.map(dp => `<option value="${esc(dp)}" ${st.dept===dp?'selected':''}>${esc(dp)}</option>`).join("")}</optgroup>` +
+      `<optgroup label="⚡ Các Tổ ĐLBL">${dlblDepts.map(dp => `<option value="${esc(dp)}" ${st.dept===dp?'selected':''}>${esc(dp)}</option>`).join("")}</optgroup>`;
+    domAllLbl = "Tất cả Chuyên đề (PCNB & ĐLBL)";
+    domOptsHtml =
+      `<optgroup label="🏛️ Chuyên đề PCNB">${pcnbDoms.map(dm => `<option value="${esc(dm)}" ${st.dom===dm?'selected':''}>${esc(dm)}</option>`).join("")}</optgroup>` +
+      `<optgroup label="⚡ Chuyên đề ĐLBL">${dlblDoms.map(dm => `<option value="${esc(dm)}" ${st.dom===dm?'selected':''}>${esc(dm)}</option>`).join("")}</optgroup>`;
+  }
 
   let chipList = [];
-  if (st.tab === "cv") {
-    chipList = st.scope === "DLBL"
-      ? activeDepts.filter(dp => dp.startsWith("Tổ "))
-      : activeDepts.filter(dp => dp.startsWith("Phòng ") || dp.startsWith("Ban Quản lý") || dp.startsWith("Văn phòng") || dp.startsWith("Tổ "));
-  } else if (st.scope === "DLBL" && (st.tab === "all" || st.tab === "qd" || st.tab === "tb" || st.tab === "kh")) {
-    chipList = activeDepts;
+  if (st.scope === "DLBL" && (st.tab === "all" || st.tab === "cv" || st.tab === "qd" || st.tab === "tb" || st.tab === "kh")) {
+    chipList = dlblDepts;
+  } else if (st.tab === "cv") {
+    chipList = st.scope === "PCNB"
+      ? pcnbDepts.filter(dp => dp.startsWith("Phòng ") || dp.startsWith("Ban Quản lý") || dp.startsWith("Văn phòng"))
+      : pcnbDepts.filter(dp => dp.startsWith("Phòng ") || dp.startsWith("Ban Quản lý") || dp.startsWith("Văn phòng")).concat(dlblDepts);
   }
-  const deptChipsHtml = chipList.length ? `<div class="dept-chips"><button class="dchip ${st.dept==='ALL'?'active':''}" data-dp="ALL">${st.scope==='DLBL'?'Tất cả Tổ / Bộ phận':'Tất cả Phòng ban'}</button>${chipList.map(dp => `<button class="dchip ${st.dept===dp?'active':''}" data-dp="${esc(dp)}">${esc(dp)}</button>`).join("")}</div>` : "";
+  const deptChipsHtml = chipList.length ? `<div class="dept-chips"><button class="dchip ${st.dept==='ALL'?'active':''}" data-dp="ALL">${st.scope==='DLBL'?'Tất cả Tổ':'Tất cả Phòng ban'}</button>${chipList.map(dp => `<button class="dchip ${st.dept===dp?'active':''}" data-dp="${esc(dp)}">${esc(dp)}</button>`).join("")}</div>` : "";
 
   const el = document.getElementById("pageContent");
   el.innerHTML = `
@@ -1772,8 +1846,8 @@ function renderListTab() {
           <input id="qInput" type="text" value="${esc(st.q)}" placeholder="Gõ từ khóa (tìm cả tiêu đề &amp; NỘI DUNG BÊN TRONG VB: Noja, 300mm2, 80 trieu, Pinpost, chong set van, 5028...)">
           <button id="qClr" class="s-clr ${st.q?'show':''}">✕</button>
         </div>
-        <select id="deptSel"><option value="ALL">Tất cả Phòng ban</option>${deptOpts}</select>
-        <select id="domSel"><option value="ALL">Tất cả Chuyên đề</option>${domOpts}</select>
+        <select id="deptSel"><option value="ALL">${deptAllLbl}</option>${deptOptsHtml}</select>
+        <select id="domSel"><option value="ALL">${domAllLbl}</option>${domOptsHtml}</select>
         <select id="yearSel"><option value="ALL" ${st.year==='ALL'?'selected':''}>Tất cả năm</option><option value="2026" ${st.year==='2026'?'selected':''}>Năm 2026</option><option value="2025" ${st.year==='2025'?'selected':''}>Năm 2025</option></select>
         <select id="sortSel"><option value="rel" ${st.sort==='rel'?'selected':''}>Phù hợp nhất</option><option value="newest" ${st.sort==='newest'?'selected':''}>Mới nhất</option><option value="oldest" ${st.sort==='oldest'?'selected':''}>Cũ nhất</option><option value="num" ${st.sort==='num'?'selected':''}>Số ký hiệu</option></select>
         <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;" title="Chỉ hiện các văn bản đã có toàn văn nội dung bên trong"><input type="checkbox" id="ftChk" ${st.onlyFt?'checked':''}> <span>📄 Có toàn văn</span></label>
@@ -2553,40 +2627,66 @@ function classifyDocJs(skhRaw, tyRaw, nbhRaw, drafterRaw, forcedScope) {
   else if (/\/CT-/.test(up)) type = "Chỉ thị";
   else if (/\/GM-|\/GUQ-/.test(up)) type = "Giấy ủy quyền & Giấy mời";
 
-  // Department
-  let dept = grp === "DLBL" ? "Ban Giám đốc / Chung ĐLBL" : "Ban Giám đốc / Chung PCNB";
+  // Department (PCNB: Phòng ban | ĐLBL: chỉ các Tổ)
+  let dept = grp === "DLBL" ? "Tổ KHKTAT" : "Ban Giám đốc / Chung PCNB";
   if (grp === "DLBL") {
-    if (/KHKTAT/.test(up)) dept = "Tổ KHKTAT (Kế hoạch - Kỹ thuật - An toàn)";
-    else if (/[-+]KD\b|KINH DOANH/.test(up + " " + tn.toUpperCase())) dept = "Tổ Kinh doanh (KD)";
-    else if (/[-+]TH\b|TONG HOP/.test(up + " " + tn.toUpperCase())) dept = "Tổ Tổng hợp (TH)";
-    else if (/QLVH|TVH|DOI QLVH/.test(up + " " + tn.toUpperCase())) dept = "Tổ / Đội QLVH (TVH)";
-    else if (/KTGSMBĐ|GSMBĐ/.test(up)) dept = "Tổ KTGSMBĐ";
-    else if (/TCKT/.test(up)) dept = "Tổ Tài chính Kế toán";
+    const drN = norm(drafter);
+    const drMap = {
+      "tran ba hoang": "Tổ KHKTAT", "dinh ngoc linh": "Tổ KHKTAT", "nguyen cong duc": "Tổ KHKTAT", "le xuan manh": "Tổ KHKTAT", "tran thi tuyen": "Tổ KHKTAT", "nguyen ba dong": "Tổ KHKTAT",
+      "nguyen thieu lang": "Tổ Kinh doanh", "dao nhat minh": "Tổ Kinh doanh",
+      "nguyen thi hai yen": "Tổ Tổng hợp", "chu thi hoa": "Tổ Tổng hợp", "nguyen thi lan": "Tổ Tổng hợp", "pham duc trung": "Tổ Tổng hợp", "tran thi mai": "Tổ Tổng hợp", "phan thanh nam": "Tổ Tổng hợp",
+      "tran huu tuan": "Tổ Trực vận hành",
+    };
+    if (/KHKTAT|KHKT|KTVAT/.test(up)) dept = "Tổ KHKTAT";
+    else if (/[-+]KD\b|\/KD\b/.test(up)) dept = "Tổ Kinh doanh";
+    else if (/[-+]TH\b|\/TH\b/.test(up)) dept = "Tổ Tổng hợp";
+    else if (/TVH|QLVH/.test(up)) dept = "Tổ Trực vận hành";
+    else if (drMap[drN]) dept = drMap[drN];
+    else if (/khach hang|cong to|vi pham su dung dien|kinh doanh|cap dien|dau noi|tien dien/.test(tn)) dept = "Tổ Kinh doanh";
+    else if (/nhan su|khen thuong|thi dua|ke khai|chuc danh|hoi nghi|tai khoan|giay uy quyen|tong hop/.test(tn)) dept = "Tổ Tổng hợp";
+    else if (/truc van hanh|nhat ky van hanh/.test(tn)) dept = "Tổ Trực vận hành";
+    else dept = "Tổ KHKTAT";
   } else {
     const map = [
       [/[-+]KT\b/, "Phòng Kỹ thuật (KT)"], [/[-+]KHVT\b/, "Phòng Kế hoạch & Vật tư (KHVT)"],
       [/[-+]KD\b/, "Phòng Kinh doanh (KD)"], [/[-+]AT\b/, "Phòng An toàn (AT)"],
       [/[-+]TCKT\b/, "Phòng Tài chính Kế toán (TCKT)"], [/[-+]TCNS\b/, "Phòng Tổ chức & Nhân sự (TCNS)"],
       [/[-+]ĐT\b|[-+]QLĐT\b/, "Phòng Quản lý Đầu tư (ĐT)"], [/[-+]ĐĐ\b/, "Phòng Điều độ (ĐĐ)"],
-      [/[-+]VT&CNTT\b|[-+]CNTT\b/, "Phòng VT & CNTT"], [/[-+]KTGSMBĐ\b/, "Phòng KTGSMBĐ"],
-      [/[-+]TTBVPC\b/, "Phòng Thanh tra BVPC"], [/[-+]VP\b/, "Văn phòng PCNB (VP)"],
-      [/[-+]BQLDA\b/, "Ban Quản lý Dự án (BQLDA)"], [/ĐU-PCNB|[-+]ĐU\b/, "Đảng ủy PCNB (ĐU)"],
-      [/CĐ-PCNB|[-+]CĐ\b/, "Công đoàn PCNB (CĐ)"],
+      [/[-+]CNTTCĐS\b|[-+]VTCNTT\b|[-+]VT&CNTT\b|[-+]CNTT\b/, "Phòng CNTT & Chuyển đổi số (CNTTCĐS)"],
+      [/[-+]KTGSMBĐ\b/, "Phòng Kiểm tra GSMBĐ (KTGSMBĐ)"],
+      [/[-+]TTBVPC\b|[-+]TTBV\b/, "Phòng Thanh tra Bảo vệ & Pháp chế (TTBVPC)"],
+      [/[-+]VP\b/, "Văn phòng (VP)"], [/[-+]QLDA\b|[-+]BQLDA\b/, "Ban Quản lý Dự án (QLDA)"],
+      [/ĐU-PCNB|[-+]ĐU\b/, "Đảng ủy PCNB (ĐU)"], [/CĐPCNB|CĐ-PCNB|[-+]CĐ\b/, "Công đoàn PCNB (CĐ)"],
+      [/[-+]ĐTN\b/, "Đoàn Thanh niên PCNB (ĐTN)"],
     ];
     for (const [rx, name] of map) if (rx.test(up)) { dept = name; break; }
   }
 
-  // Domain
-  let dom = "Quản trị, Văn phòng & Khác";
-  if (/nghiem thu|dong dien|su co|qlvh|luoi dien|mba|recloser|lbs|chong set|cap ngam|ton that|saidi|saifi/.test(tn)) dom = "QLVH Lưới điện, Nghiệm thu & Sự cố";
-  else if (/sua chua lon|scl|sctx|sua chua thuong xuyen|vat tu|ccdc|thiet bi/.test(tn)) dom = "SCL, SCTX, Vật tư & Thiết bị";
-  else if (/dtxd|dau tu|du an|quyet toan|don gia|du toan|dau thau/.test(tn)) dom = "ĐTXD, Đấu thầu & Quyết toán";
-  else if (/an toan|atld|pccc|gbat|hanh lang|vi pham/.test(tn)) dom = "An toàn, PCCC & Hành lang lưới điện";
-  else if (/kinh doanh|khach hang|cong to|do dem|hoa don|gia dien|dien mat troi/.test(tn)) dom = "Kinh doanh, Đo đếm & Khách hàng";
-  else if (/tai chinh|ke toan|chi phi|ngan sach|luong|thuong/.test(tn)) dom = "Tài chính, Kế toán & Chi phí";
-  else if (/nhan su|dao tao|thi dua|khen thuong|ky luat|dinh bien|bo nhiem/.test(tn)) dom = "Tổ chức, Nhân sự, Đào tạo & Thi đua";
-  else if (/cntt|phan mem|chuyen doi so|bao mat|mang|doffice/.test(tn)) dom = "CNTT, Viễn thông & Chuyển đổi số";
-  else if (/dieu xe|o to|xe chuyen dung/.test(tn)) dom = "Quản lý Phương tiện & Lệnh điều xe";
+  // Domain (10 chuyên đề riêng cho PCNB và 10 chuyên đề riêng cho ĐLBL)
+  let dom = grp === "DLBL" ? "1. Vận hành lưới điện, Kiểm tra ĐDK/TBA & TTKK" : "10. Đảng ủy, Công đoàn, Thanh tra & Hành chính (LĐX)";
+  if (grp === "DLBL") {
+    if (/dang ky xe|xe cau|xe dot xuat|lenh dieu xe|ccdc|cong cu dung cu|vat tu|vtth|vttb|nhap kho|xuat kho/.test(tn)) dom = "7. Vật tư, CCDC & Đăng ký xe phục vụ SXKD";
+    else if (/gbat|giao ban an toan|atvsld|at-vsld|atld|qtat|an toan|huan luyen|nhan dien moi nguy|hanh lang|pccc|hotline/.test(tn)) dom = "2. Giao ban An toàn (GBAT), Huấn luyện ATVSLĐ & Hành lang";
+    else if (/su co|ton that|ttdn|bao so|thien tai|pctt|tkcn|saidi|saifi|dtcccd/.test(tn)) dom = "3. Sự cố lưới điện, Tổn thất (TTĐN) & Ứng phó bão lũ";
+    else if (/sctx|sua chua lon|scl|quyet toan|pakt|du toan|dtxd|dau tu|chong qua tai|nghiem thu|dong dien|thay the su/.test(tn)) dom = "4. SCTX, Sửa chữa lớn (SCL), ĐTXD & Quyết toán";
+    else if (/cong to|do dem|kiem dinh|thi nghiem|vi pham su dung dien|xu phat|nghi dinh|ktgsmbd/.test(tn)) dom = "6. Đo đếm, Công tơ & Kiểm tra vi phạm sử dụng điện";
+    else if (/kinh doanh|khach hang|dich vu dien|cap dien|dau noi|hdmbd|tien dien|ghi chi so|tai khoan ngan hang/.test(tn)) dom = "5. Kinh doanh điện năng, Dịch vụ KH & Thu tiền điện";
+    else if (/phan mem|qlkt|cmis|pmis|shqt|doffice|tai khoan truy nhap|cntt|chuyen doi so|attt/.test(tn)) dom = "8. Phần mềm QLKT, CMIS, SHQT & Chuyển đổi số";
+    else if (/phan cong nhiem vu|chuc danh|boi huan|dao tao|khen thuong|thi dua|nhan su|hoi nghi tong ket/.test(tn)) dom = "9. Nhân sự, Phân công nhiệm vụ, Bồi huấn & Thi đua";
+    else if (/ke khai|giay uy quyen|giay moi|tai chinh|ke toan|chi phi|pho bien|tong hop/.test(tn)) dom = "10. Hành chính, Tổng hợp, Tài chính & Báo cáo chung";
+    else dom = dept === "Tổ Kinh doanh" ? "5. Kinh doanh điện năng, Dịch vụ KH & Thu tiền điện" : (dept === "Tổ Tổng hợp" ? "10. Hành chính, Tổng hợp, Tài chính & Báo cáo chung" : "1. Vận hành lưới điện, Kiểm tra ĐDK/TBA & TTKK");
+  } else {
+    if (type === "Lệnh điều xe" || /dang uy|cong doan|doan thanh nien|lenh huy dong xe|thanh tra|phap che/.test(tn + " " + norm(dept))) dom = "10. Đảng ủy, Công đoàn, Thanh tra & Hành chính (LĐX)";
+    else if (/nghiem thu|dong dien|dtxd|dau tu xay dung|dau thau|goi thau|du an|qlda|nha thau/.test(tn)) dom = "2. Nghiệm thu, Đóng điện & Đầu tư xây dựng (ĐTXD)";
+    else if (/sua chua lon|scl|sctx|pakt|cbm|vat tu|vttb|ton kho|ccdc|mua sam|kscl/.test(tn)) dom = "3. Sửa chữa lớn (SCL), SCTX & Vật tư thiết bị";
+    else if (/su co|dtcccd|saidi|saifi|ton that|ttdn|tu bu|thien tai|pctt|tkcn|mua bao/.test(tn)) dom = "4. Sự cố, ĐTCCCĐ, Tổn thất & PCTT-TKCN";
+    else if (/an toan|atvsld|atld|pccc|hanh lang|hotline|gbat/.test(tn)) dom = "5. An toàn lao động, PCCC & Hành lang lưới điện";
+    else if (/kinh doanh|khach hang|dich vu dien|cap dien|do dem|cong to|kiem dinh|thi nghiem|ktgsmbd/.test(tn)) dom = "6. Kinh doanh điện năng, Đo đếm & KTGSMBĐ";
+    else if (/quyet toan|don gia|du toan|tai chinh|ke toan|nguon von|tscd|hoa don|chi phi/.test(tn)) dom = "7. Tài chính, Quyết toán, Đơn giá & Chi phí";
+    else if (/cntt|chuyen doi so|scada|phan mem|doffice|pmis|cmis|attt|vien thong/.test(tn)) dom = "8. CNTT, Viễn thông, SCADA & Chuyển đổi số";
+    else if (/nhan su|bo nhiem|dieu dong|dao tao|thi dua|khen thuong|cham diem|htnv|phan cap|dinh bien/.test(tn)) dom = "9. Tổ chức nhân sự, Đào tạo, Thi đua & Chấm điểm";
+    else if (/qlvh|qlkt|duong day|tram bien ap|mba|dau cap|cap ngam|chong set|recloser|lbs|luoi dien|dieu do|110kv/.test(tn)) dom = "1. Quản lý Kỹ thuật, QLVH & Điều độ lưới điện";
+  }
 
   return { skh, ty, nbh: nbh || (grp === "DLBL" ? "Điện lực Bình Lục" : "Công ty Điện lực Ninh Bình"), drafter, group: grp, type, dept, depts: [dept], dom };
 }
@@ -2733,7 +2833,8 @@ function buildCleanPayloadForPublish() {
   }));
   return {
     types: LIB.types, depts: LIB.depts, depts_pcnb: LIB.depts_pcnb, depts_dlbl: LIB.depts_dlbl,
-    domains: LIB.domains, docs: cleanDocs, tasks: mergedTasks,
+    domains: LIB.domains, domains_pcnb: LIB.domains_pcnb, domains_dlbl: LIB.domains_dlbl,
+    docs: cleanDocs, tasks: mergedTasks,
     stats: { ft_docs: cleanDocs.filter(d => d.has_ft).length, qlcv_todo: mergedTasks.filter(t => String(t.state || "").startsWith("todo")).length },
   };
 }
@@ -2778,6 +2879,7 @@ function openSyncModal(paneId) {
   } catch {}
   document.getElementById("ghPushMsg").className = "lg-msg";
   updateSyncPendingBadge();
+  renderExtStatus();
   if (paneId) switchSyncPane(paneId);
   document.getElementById("syncModal").classList.add("open");
 }
@@ -2787,11 +2889,145 @@ function switchSyncPane(paneId) {
   if (paneId === "sp-pub") updateSyncPendingBadge();
 }
 
-document.getElementById("openSyncBtn").onclick = () => openSyncModal("sp-excel");
+document.getElementById("openSyncBtn").onclick = () => openSyncModal("sp-online");
 document.getElementById("syncCloseX").onclick = () => document.getElementById("syncModal").classList.remove("open");
 document.getElementById("syncCloseBtn").onclick = () => document.getElementById("syncModal").classList.remove("open");
 document.querySelectorAll(".sync-tab").forEach(b => b.onclick = () => switchSyncPane(b.dataset.sp));
 document.getElementById("syGoPub1").onclick = () => switchSyncPane("sp-pub");
+
+// ===== DIRECT ONLINE D-OFFICE EXTENSION BRIDGE =====
+let EXT_READY = false;
+window._pendingOnlinePush = null;
+
+function renderExtStatus() {
+  const box = document.getElementById("extStatusBox");
+  const help = document.getElementById("extInstallHelp");
+  if (!box) return;
+  if (EXT_READY) {
+    box.style.background = "#ecfdf5"; box.style.borderColor = "#6ee7b7"; box.style.color = "#065f46";
+    box.innerHTML = "🟢 <b>Đã kết nối Tiện ích Cầu nối D-Office!</b> Hãy mở tab <b>doffice.npc.com.vn</b> đã đăng nhập rồi bấm nút xanh bên dưới để lấy dữ liệu trực tuyến (không cần tải file).";
+    if (help) help.open = false;
+  } else {
+    box.style.background = "#fff7ed"; box.style.borderColor = "#fdba74"; box.style.color = "#9a3412";
+    box.innerHTML = "🟠 <b>Chưa phát hiện Tiện ích Cầu nối D-Office trên trình duyệt này.</b> Hãy cài 1 lần theo 4 bước bên dưới (20 giây) để bật đồng bộ trực tuyến không cần tải file, hoặc dùng tab <b>📊 Nhập Excel dự phòng</b>.";
+    if (help) help.open = true;
+  }
+}
+
+function mergeOnlineDofficePayload(res, logEl) {
+  if (!LIB) { window._pendingOnlinePush = res; return; }
+  const syncSt = getSyncStore();
+  const existingDocKeys = new Set(LIB.docs.map(d => canonSkhJs(d.skh) + "|" + String(d.year || "")));
+  let maxId = LIB.docs.reduce((m, d) => Math.max(m, d.id || 0), 0);
+  let addedPcnb = 0, addedDlbl = 0, skipped = 0;
+
+  for (const item of (res.docs || [])) {
+    const skh = String(item.skh || "").trim().replace(/Ð/g, "Đ");
+    const ty = String(item.ty || "").replace(/\s+/g, " ").trim();
+    if (!skh || !ty) continue;
+    const yr = item.year || (item.date_iso ? item.date_iso.slice(0, 4) : String(new Date().getFullYear()));
+    const dkey = canonSkhJs(skh) + "|" + yr;
+    if (existingDocKeys.has(dkey)) { skipped++; continue; }
+
+    const cls = classifyDocJs(skh, ty, item.nbh || "", item.drafter || "", item.group || "AUTO");
+    const rec = {
+      id: ++maxId, skh: cls.skh, ty: cls.ty, date: item.date || isoToVn(item.date_iso || ""), date_iso: item.date_iso || "", year: yr,
+      signer: item.signer || "", drafter: cls.drafter, nbh: cls.nbh,
+      group: cls.group, issuer: cls.group === "DLBL" ? "ĐLBL" : "PCNB", type: cls.type,
+      dept: cls.dept, depts: cls.depts, dom: cls.dom, kw: [], sum: "", status: "Còn hiệu lực",
+      note: "Đồng bộ Online D-Office (" + (res.fetchedAt || new Date().toLocaleDateString("vi-VN")) + ")",
+      is_key: false, has_ft: false, att: [],
+    };
+    indexSingleDoc(rec);
+    LIB.docs.unshift(rec);
+    syncSt.docs.unshift({ ...rec, _nNum: undefined, _nTitle: undefined, _nSum: undefined, _nKw: undefined, _nSigner: undefined, _nAtt: undefined, _nAll: undefined, _nFt: undefined, _cmFt: undefined, _cmFtN: undefined, _hasFtNow: undefined });
+    existingDocKeys.add(dkey);
+    if (cls.group === "DLBL") addedDlbl++; else addedPcnb++;
+  }
+
+  saveSyncStore(syncSt);
+  refreshScopeCounts();
+  updateTabCounts();
+  updateSyncPendingBadge();
+  updateDeadlineAlertsUI();
+  render();
+
+  const totalNew = addedPcnb + addedDlbl;
+  const summaryHtml = `✅ <b>Đồng bộ trực tuyến thành công từ D-Office!</b><br>• Đọc trực tiếp từ D-Office: <b>${(res.docs || []).length}</b> văn bản<br>• Thêm mới vào thư viện: <b style="color:#15803d;">+${totalNew} văn bản mới</b> (PCNB: +${addedPcnb} · ĐLBL: +${addedDlbl})<br>• Bỏ qua trùng lặp: ${skipped} văn bản đã có sẵn.`;
+  if (logEl) { logEl.classList.add("show"); logEl.innerHTML = summaryHtml; }
+  toast(`✅ Đồng bộ Online D-Office: +${totalNew} văn bản mới!`);
+
+  // Optional 1-click auto-push straight to Vercel if GitHub Token is saved
+  const autoPub = document.getElementById("onChkAutoPub");
+  let hasToken = false;
+  try { const cfg = JSON.parse(localStorage.getItem(LS_GH_CFG) || "{}"); hasToken = !!(cfg.token && cfg.repo); } catch {}
+  if (totalNew > 0 && autoPub && autoPub.checked && hasToken) {
+    switchSyncPane("sp-pub");
+    document.getElementById("ghPushBtn").click();
+  }
+}
+
+window.addEventListener("message", (ev) => {
+  if (ev.origin !== window.location.origin || !ev.data) return;
+  if (ev.data.type === "DLBL_EXT_READY") {
+    EXT_READY = true;
+    renderExtStatus();
+    return;
+  }
+  if (ev.data.type === "DLBL_ONLINE_SYNC_PUSH" && ev.data.res) {
+    EXT_READY = true;
+    renderExtStatus();
+    if (!LIB) {
+      window._pendingOnlinePush = ev.data.res;
+      toast("⚡ Đã nhận dữ liệu từ D-Office! Hãy đăng nhập để tự động nhập vào thư viện.");
+      return;
+    }
+    openSyncModal("sp-online");
+    mergeOnlineDofficePayload(ev.data.res, document.getElementById("onSyncLog"));
+  }
+});
+
+// Ping extension on load
+setTimeout(() => { window.postMessage({ type: "DLBL_EXT_PING" }, window.location.origin); renderExtStatus(); }, 400);
+
+document.getElementById("onSyncNowBtn").onclick = () => {
+  const logEl = document.getElementById("onSyncLog");
+  const btn = document.getElementById("onSyncNowBtn");
+  logEl.classList.add("show");
+  if (!EXT_READY) {
+    logEl.innerHTML = "⚠️ <b>Chưa cài Tiện ích Cầu nối D-Office</b> trên trình duyệt này.<br>Hãy làm theo 4 bước hướng dẫn màu vàng bên dưới (chỉ mất 20 giây, cài 1 lần dùng mãi mãi) rồi nhấn <b>F5</b> tải lại trang!";
+    const help = document.getElementById("extInstallHelp"); if (help) help.open = true;
+    return;
+  }
+  const days = parseInt(document.getElementById("onDaysSel").value, 10) || 30;
+  const includePcnb = document.getElementById("onChkPcnb").checked;
+  const includeDlbl = document.getElementById("onChkDlbl").checked;
+  btn.disabled = true;
+  btn.textContent = "⏳ Đang lấy dữ liệu trực tuyến từ tab D-Office...";
+  logEl.innerHTML = `⏳ Đang kết nối trực tiếp tới phiên D-Office đang mở (lấy văn bản ${days >= 360 ? 'cả năm nay' : days + ' ngày gần nhất'})...`;
+
+  const reqId = "on_" + Date.now();
+  const timer = setTimeout(() => {
+    window.removeEventListener("message", onRes);
+    btn.disabled = false; btn.textContent = "⚡ Đồng bộ trực tuyến từ D-Office ngay (Không cần tải file)";
+    logEl.innerHTML = "❌ Quá thời gian chờ phản hồi từ D-Office. Hãy kiểm tra tab D-Office đã đăng nhập chưa và thử bấm F5 tải lại tab D-Office.";
+  }, 40000);
+
+  function onRes(ev) {
+    if (ev.origin !== window.location.origin || !ev.data || ev.data.type !== "DLBL_ONLINE_SYNC_RESULT" || ev.data.reqId !== reqId) return;
+    clearTimeout(timer);
+    window.removeEventListener("message", onRes);
+    btn.disabled = false; btn.textContent = "⚡ Đồng bộ trực tuyến từ D-Office ngay (Không cần tải file)";
+    const res = ev.data.res;
+    if (!res || !res.ok) {
+      logEl.innerHTML = `❌ <b>Không thể đồng bộ:</b> ${esc((res && res.error) || "Lỗi không xác định.")}`;
+      return;
+    }
+    mergeOnlineDofficePayload(res, logEl);
+  }
+  window.addEventListener("message", onRes);
+  window.postMessage({ type: "DLBL_REQ_ONLINE_SYNC", reqId, opts: { days, includePcnb, includeDlbl } }, window.location.origin);
+};
 
 const syDZ = document.getElementById("syDropZone");
 const syIn = document.getElementById("syExcelInput");
@@ -2942,7 +3178,7 @@ document.querySelectorAll("#scopeBar .scope-btn").forEach(b => b.onclick = () =>
   const sc = b.dataset.scope;
   if (sc === "PCNB" && !hasPerm("scope_pcnb")) return;
   if (sc === "DLBL" && !hasPerm("scope_dlbl")) return;
-  st.scope = sc; st.dept = "ALL"; st.page = 1;
+  st.scope = sc; st.dept = "ALL"; st.dom = "ALL"; st.page = 1;
   updateTabCounts();
   // If current tab became hidden (e.g. Đảng ủy in ĐLBL mode), fall back to overview/all
   const curBtn = document.querySelector(`#tabBar [data-tab="${st.tab}"]`);
