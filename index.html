@@ -571,7 +571,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 11:56</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 12:34</strong>
     </div>
   </div>
 </div>
@@ -955,7 +955,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207115628";
+const ENC_URL = "./data.enc?v=20261207123445";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1188,7 +1188,10 @@ async function reloadFreshDataFromServer() {
     initApp(freshData);
     st.scope = prevScope; st.tab = prevTab;
     updateTabCounts(); updateDeadlineAlertsUI(); render();
-    toast("✅ Đã làm mới dữ liệu mới nhất từ máy chủ (" + (bundle.header.built || "") + ")!");
+    if (EXT_READY) {
+      await syncLiveQlcvFromDoffice({ silent: true, force: true });
+    }
+    toast("✅ Đã làm mới dữ liệu & tiến độ xử lý mới nhất (" + (bundle.header.built || "") + ")!");
   } catch (e) {
     toast("⚠️ Không thể làm mới trực tiếp: " + e.message + " — Hãy bấm Ctrl+F5 để tải lại trang.");
   } finally {
@@ -2072,6 +2075,9 @@ function initApp(data) {
   document.getElementById("lg").style.display = "none";
   document.getElementById("appScreen").style.display = "block";
   render();
+  if (EXT_READY && !window._didAutoQlcvSync) {
+    setTimeout(() => syncLiveQlcvFromDoffice({ silent: true }), 250);
+  }
   if (window._pendingOnlinePush) {
     const p = window._pendingOnlinePush;
     const srcInfo = window._pendingOnlineSrc;
@@ -2794,9 +2800,12 @@ function renderDeadlinesTab() {
   const el = document.getElementById("pageContent");
   el.innerHTML = `
     <div class="sec-panel" style="border-top-color:#dc2626;">
-      <div class="sec-head" style="color:#b91c1c;">
+      <div class="sec-head" style="color:#b91c1c;flex-wrap:wrap;gap:8px;">
         <span>⏰ CẢNH BÁO QUÁ HẠN &amp; HẠN XỬ LÝ TOÀN BỘ VĂN BẢN ĐLBL (KHÔNG PHÂN BIỆT CHỦ TRÌ)</span>
-        <span style="font-size:12px;font-weight:500;color:#475569;text-transform:none;">Hôm nay: <b>${new Date().toLocaleDateString("vi-VN")}</b> · Tổng hợp QLCV.02 toàn Điện lực Bình Lục</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:500;color:#475569;text-transform:none;">
+          <span id="dlLiveStatusBadge">${renderLiveQlcvBadge()}</span>
+          <button type="button" class="btn btn-do" id="dlSyncLiveBtn" style="padding:4px 10px;font-size:11.5px;" title="Tải trực tiếp trạng thái xử lý mới nhất từ D-Office (VB vừa xử lý xong sẽ tự biến mất)">⚡ Cập nhật tiến độ D-Office</button>
+        </span>
       </div>
       <div class="dl-kpi-grid">
         <div class="dl-kpi k-over ${kpiCls('overdue')}" data-dlf="overdue">${kpiTag('overdue')}<div class="dk-lbl">🔴 Quá hạn xử lý (${esc(scopeLbl)})</div><div class="dk-val">${overCnt}</div><div class="dk-sub">Bấm để chỉ xem ${overCnt} VB quá hạn</div></div>
@@ -2880,6 +2889,8 @@ function renderDeadlinesTab() {
     dlSt = { q: "", status: "todo", dept: "ALL", owner: "ALL", mineOnly: false };
     renderDeadlinesTab();
   };
+  const liveBtn = document.getElementById("dlSyncLiveBtn");
+  if (liveBtn) liveBtn.onclick = () => syncLiveQlcvFromDoffice({ silent: false, force: true });
   let dDeb;
   const dlQInput = document.getElementById("dlQ");
   dlQInput.oninput = e => {
@@ -4278,12 +4289,209 @@ function mergeOnlineDofficePayload(res, logEl) {
   }
 }
 
+// ===== LIVE AUTO-SYNC QLCV.02 DEADLINE STATUS FROM D-OFFICE (ON F5 & REFRESH) =====
+let LIVE_QLCV_STATE = { loading: false, ok: false, at: "", msg: "" };
+
+function renderLiveQlcvBadge() {
+  if (LIVE_QLCV_STATE.loading) {
+    return `<span style="color:#0b63b8;font-weight:700;">⏳ Đang kiểm tra tiến độ xử lý trực tiếp từ D-Office...</span>`;
+  }
+  if (LIVE_QLCV_STATE.ok) {
+    return `<span style="color:#0a8f5b;font-weight:700;">🟢 Đã đồng bộ trực tiếp D-Office lúc ${esc(LIVE_QLCV_STATE.at)} (F5 tự cập nhật)</span>`;
+  }
+  if (LIVE_QLCV_STATE.msg) {
+    return `<span style="color:#b45309;">⚠️ ${esc(LIVE_QLCV_STATE.msg)}</span>`;
+  }
+  return `Hôm nay: <b>${new Date().toLocaleDateString("vi-VN")}</b> · Tổng hợp QLCV.02 toàn Điện lực Bình Lục`;
+}
+
+function updateLiveQlcvBadgeDom() {
+  const el = document.getElementById("dlLiveStatusBadge");
+  if (el) el.innerHTML = renderLiveQlcvBadge();
+}
+
+function requestLiveQlcvFromDoffice() {
+  return new Promise((resolve) => {
+    const reqId = "qlcv_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+    const timer = setTimeout(() => {
+      window.removeEventListener("message", onMsg);
+      resolve({ ok: false, error: "Quá thời gian chờ D-Office (35 giây)." });
+    }, 35000);
+    function onMsg(ev) {
+      if (ev.source !== window || !ev.data || ev.data.type !== "DLBL_LIVE_QLCV_RESULT" || ev.data.reqId !== reqId) return;
+      clearTimeout(timer);
+      window.removeEventListener("message", onMsg);
+      resolve(ev.data.res || { ok: false, error: "Không nhận được phản hồi QLCV.02." });
+    }
+    window.addEventListener("message", onMsg);
+    window.postMessage({ type: "DLBL_REQ_LIVE_QLCV", reqId }, window.location.origin);
+  });
+}
+
+async function applyLiveQlcvRows(rows, fetchedAt) {
+  const store = getTaskStore();
+  const syncSt = getSyncStore();
+  const liveByKey = new Map();
+  const liveUnfinishedSkh = new Set();
+  const liveTodoRows = [];
+  let parsedRows = 0;
+
+  for (const r of (rows || [])) {
+    if (!r || r.length < 6 || !/^\d+$/.test(String(r[0] || "").trim())) continue;
+    parsedRows++;
+    const owner = String(r[1] || "").trim();
+    const dept = String(r[2] || "").trim();
+    const taskRaw = String(r[3] || "").replace(/\s+/g, " ").trim();
+    const dt = parseVnDateJs(r[4]);
+    if (!dt.iso && !taskRaw) continue;
+    const doneOk = String(r[5] || "").trim().toLowerCase() === "x";
+    const doneLate = String(r[6] || "").trim().toLowerCase() === "x";
+    const todoLate = String(r[8] || "").trim().toLowerCase() === "x";
+    let skh = "", title = taskRaw;
+    const m = /^\(([^)]*)\)\s*(.*)$/.exec(taskRaw);
+    if (m) { skh = m[1].trim().replace(/Ð/g, "Đ"); title = m[2].trim() || taskRaw; }
+    let reply = String(r[9] || "").trim().replace(/^[,;\s]+|[,;\s]+$/g, "");
+    if (reply === skh) reply = "";
+    const state = doneOk ? "done_ontime" : (doneLate ? "done_late" : (todoLate ? "todo_overdue" : "todo_active"));
+
+    const ck = canonSkhJs(skh);
+    const tk = ck + "|" + norm(owner) + "|" + dt.iso;
+    const item = { skh, ck, title, owner, dept, due: dt.disp, due_iso: dt.iso, state, reply, tk };
+    const prev = liveByKey.get(tk);
+    // If duplicate row exists in QLCV, prefer done over todo only if exact same row; otherwise prefer todo_overdue
+    if (!prev || (prev.state.startsWith("todo") && state.startsWith("done"))) {
+      liveByKey.set(tk, item);
+    }
+    if (state.startsWith("todo")) {
+      if (ck) liveUnfinishedSkh.add(ck);
+      liveTodoRows.push(item);
+    }
+  }
+
+  if (parsedRows < 5) return { parsedRows, autoDoneCnt: 0, addedCnt: 0 };
+
+  let autoDoneCnt = 0, autoReopenCnt = 0, addedCnt = 0;
+  const curYrPrefix = String(new Date().getFullYear()) + "-01-01";
+  const existingKeys = new Set();
+
+  for (const t of (LIB.tasks || [])) {
+    if (t.src !== "qlcv") continue;
+    const ck = canonSkhJs(t.skh);
+    const tk = ck + "|" + norm(t.owner) + "|" + (t.due_iso || "");
+    existingKeys.add(tk);
+    const sk = taskStableKey(t);
+    const curEffState = (store.overrides[sk] && store.overrides[sk].state) || t.state || "todo_active";
+    const live = liveByKey.get(tk);
+
+    if (live) {
+      if (live.state !== curEffState || (live.reply && live.reply !== (t.reply || ""))) {
+        const wasTodo = curEffState.startsWith("todo");
+        const nowDone = live.state.startsWith("done");
+        t.state = live.state;
+        if (live.reply) t.reply = live.reply;
+        store.overrides[sk] = { ...(store.overrides[sk] || {}), state: live.state, reply: t.reply || "" };
+        if (wasTodo && nowDone) autoDoneCnt++;
+        else if (!wasTodo && !nowDone) autoReopenCnt++;
+      }
+    } else if (curEffState.startsWith("todo") && parsedRows >= 100 && (t.due_iso || "") >= curYrPrefix && ck && !liveUnfinishedSkh.has(ck)) {
+      // Task is no longer unfinished anywhere in D-Office's live full-year QLCV.02 -> auto-mark completed!
+      t.state = "done_ontime";
+      store.overrides[sk] = { ...(store.overrides[sk] || {}), state: "done_ontime" };
+      autoDoneCnt++;
+    }
+  }
+
+  // Also sync doc.dl.state on matching documents in LIB.docs
+  for (const d of (LIB.docs || [])) {
+    if (!d.dl || d.dl.src !== "qlcv") continue;
+    const ck = canonSkhJs(d.skh);
+    const tk = ck + "|" + norm(d.dl.owner || "") + "|" + (d.dl.due_iso || "");
+    const live = liveByKey.get(tk);
+    if (live) {
+      d.dl.state = live.state;
+      if (live.reply) d.dl.reply = live.reply;
+    } else if (d.dl.state && d.dl.state.startsWith("todo") && parsedRows >= 100 && (d.dl.due_iso || "") >= curYrPrefix && ck && !liveUnfinishedSkh.has(ck)) {
+      d.dl.state = "done_ontime";
+    }
+  }
+
+  // Add any newly assigned unfinished tasks from live D-Office QLCV.02
+  for (const lt of liveTodoRows) {
+    if (existingKeys.has(lt.tk)) continue;
+    existingKeys.add(lt.tk);
+    const mdoc = LIB.docs.find(d => canonSkhJs(d.skh) === lt.ck);
+    const newTask = {
+      tid: "live-" + Date.now() + "-" + addedCnt,
+      skh: lt.skh, title: lt.title, owner: lt.owner, dept: lt.dept,
+      due: lt.due, due_iso: lt.due_iso, state: lt.state, reply: lt.reply,
+      src: "qlcv",
+      group: mdoc ? mdoc.group : (/(ĐLBL|DLBL|KVBL)/.test(lt.skh.toUpperCase()) ? "DLBL" : (/(EVNNPC|HĐTV)/.test(lt.skh.toUpperCase()) ? "EVNNPC" : "PCNB")),
+      doc_id: mdoc ? mdoc.id : null,
+    };
+    LIB.tasks.push(newTask);
+    syncSt.tasks.push(newTask);
+    addedCnt++;
+  }
+
+  saveTaskStore(store);
+  if (addedCnt > 0) saveSyncStore(syncSt);
+  LIVE_QLCV_STATE = { loading: false, ok: true, at: fetchedAt || new Date().toLocaleTimeString("vi-VN"), msg: "" };
+  updateSyncPendingBadge();
+  updateDeadlineAlertsUI();
+  updateTabCounts();
+  render();
+  return { parsedRows, autoDoneCnt, autoReopenCnt, addedCnt };
+}
+
+async function syncLiveQlcvFromDoffice(opts) {
+  opts = opts || {};
+  if (!LIB) return;
+  if (LIVE_QLCV_STATE.loading) return;
+  if (!EXT_READY) {
+    if (!opts.silent) toast("⚠️ Cần bật Tiện ích cầu nối D-Office (bản 1.5.0) và mở tab D-Office để tự động cập nhật tiến độ xử lý!");
+    return;
+  }
+  window._didAutoQlcvSync = true;
+  LIVE_QLCV_STATE = { loading: true, ok: false, at: "", msg: "" };
+  updateLiveQlcvBadgeDom();
+  try {
+    const res = await requestLiveQlcvFromDoffice();
+    if (!res || !res.ok || !res.xlsxBase64) {
+      LIVE_QLCV_STATE = { loading: false, ok: false, at: "", msg: (res && res.error) || "Chưa kết nối được tab D-Office" };
+      updateLiveQlcvBadgeDom();
+      if (!opts.silent) toast("⚠️ " + LIVE_QLCV_STATE.msg);
+      return;
+    }
+    const bin = atob(res.xlsxBase64);
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const rows = await parseXlsxRows(new Blob([u8]));
+    const stRes = await applyLiveQlcvRows(rows, res.fetchedAt);
+    if (stRes.autoDoneCnt > 0 || stRes.addedCnt > 0) {
+      const parts = [];
+      if (stRes.autoDoneCnt > 0) parts.push(`đã tự ẩn ${stRes.autoDoneCnt} VB vừa xử lý xong`);
+      if (stRes.addedCnt > 0) parts.push(`+${stRes.addedCnt} hạn mới`);
+      toast(`✅ Tự động đồng bộ D-Office: ${parts.join(" · ")}!`);
+      autoSyncDataEncSilently("Tu dong cap nhat tien do QLCV.02 tu D-Office");
+    } else if (!opts.silent) {
+      toast(`✅ Đã đồng bộ trực tiếp D-Office (${stRes.parsedRows} dòng QLCV.02) — tiến độ đã mới nhất!`);
+    }
+  } catch (e) {
+    LIVE_QLCV_STATE = { loading: false, ok: false, at: "", msg: e.message || String(e) };
+    updateLiveQlcvBadgeDom();
+    if (!opts.silent) toast("⚠️ Lỗi đọc tiến độ D-Office: " + LIVE_QLCV_STATE.msg);
+  }
+}
+
 window.addEventListener("message", (ev) => {
   const allowedOrigin = ev.origin === window.location.origin || ev.origin === "https://doffice.npc.com.vn";
   if (!allowedOrigin || !ev.data) return;
   if (ev.data.type === "DLBL_EXT_READY") {
     EXT_READY = true;
     renderExtStatus();
+    if (LIB && !window._didAutoQlcvSync) {
+      setTimeout(() => syncLiveQlcvFromDoffice({ silent: true }), 250);
+    }
     return;
   }
   if (ev.data.type === "DLBL_ONLINE_SYNC_PUSH" && ev.data.res) {
