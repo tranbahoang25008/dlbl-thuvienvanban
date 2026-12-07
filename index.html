@@ -605,7 +605,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 18:45</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 19:00</strong>
     </div>
   </div>
 </div>
@@ -1031,7 +1031,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207184502";
+const ENC_URL = "./data.enc?v=20261207190014";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1371,6 +1371,7 @@ async function reloadFreshDataFromServer() {
     updateTabCounts(); updateDeadlineAlertsUI(); render();
     if (EXT_READY) {
       await syncLiveQlcvFromDoffice({ silent: true, force: true });
+      await autoSyncRecentDofficeDocs({ silent: true, force: true });
     }
     toast("✅ Đã làm mới dữ liệu & tiến độ xử lý mới nhất (" + (bundle.header.built || "") + ")!");
   } catch (e) {
@@ -2297,6 +2298,9 @@ function initApp(data) {
   render();
   if (EXT_READY && !window._didAutoQlcvSync) {
     setTimeout(() => syncLiveQlcvFromDoffice({ silent: true }), 250);
+  }
+  if (EXT_READY && !window._didAutoDocSync) {
+    setTimeout(() => autoSyncRecentDofficeDocs({ silent: true }), 1800);
   }
   if (window._pendingOnlinePush) {
     const p = window._pendingOnlinePush;
@@ -4998,14 +5002,66 @@ function renderExtStatus() {
   }
 }
 
-function mergeOnlineDofficePayload(res, logEl) {
-  if (!LIB) { window._pendingOnlinePush = res; return; }
+function syncPcnbReqAndDeadline(doc, syncSt) {
+  if (!doc || doc.group !== "PCNB" || /LĐX-/i.test(doc.skh || "")) return { updated: false, hasDue: false };
+  const ex = extractPcnbReqAndDue(doc);
+  if (!ex.hasFt) return { updated: false, hasDue: false };
+  let hasDue = false;
+  if (ex.hasPdfDue && ex.primaryDue && ex.primaryDue.iso) {
+    hasDue = true;
+    // Update doc.dl if not already tracked by QLCV or manual override
+    if (!doc.dl || doc.dl.src === "auto_text") {
+      doc.dl = {
+        due: ex.primaryDue.label,
+        due_iso: ex.primaryDue.iso,
+        owner: doc.drafter || doc.dept || "",
+        dept: doc.dept || "",
+        state: (doc.dl && doc.dl.state) || "todo_active",
+        reply: (doc.dl && doc.dl.reply) || "",
+        src: "auto_text",
+      };
+    }
+    // Also add into LIB.tasks & syncSt.tasks if not already tracked for this skh
+    const ck = canonSkhJs(doc.skh);
+    const alreadyTask = (LIB.tasks || []).some(t => canonSkhJs(t.skh) === ck && (t.due_iso === ex.primaryDue.iso || t.src === "qlcv"));
+    if (!alreadyTask) {
+      const reqSummary = (ex.reqs && ex.reqs[0]) ? ex.reqs[0].slice(0, 180) : doc.ty;
+      const newTask = {
+        tid: "pdfdue-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        skh: doc.skh,
+        title: reqSummary,
+        owner: doc.drafter || doc.dept || "PCNB",
+        dept: doc.dept || "",
+        due: ex.primaryDue.label,
+        due_iso: ex.primaryDue.iso,
+        state: "todo_active",
+        reply: "Tự bóc từ ruột PDF (" + (ex.primaryDue.phrase || ex.primaryDue.label) + ")",
+        src: "auto_text",
+        group: "PCNB",
+        doc_id: doc.id,
+      };
+      LIB.tasks = LIB.tasks || [];
+      LIB.tasks.push(newTask);
+      syncSt.tasks = syncSt.tasks || [];
+      syncSt.tasks.push(newTask);
+    }
+  }
+  return { updated: true, hasDue };
+}
+
+function mergeOnlineDofficePayload(res, logEl, extraOpts) {
+  extraOpts = extraOpts || {};
+  if (!LIB) { window._pendingOnlinePush = res; return { totalNew: 0, ftUpgraded: 0, pcnbReqUpdated: 0, pcnbDueFound: 0 }; }
+  const todayIso = new Date().toISOString().slice(0, 10);
+  if (typeof reqSt !== "undefined" && (!reqSt.to || reqSt.to < todayIso)) reqSt.to = todayIso;
+
   const syncSt = getSyncStore();
   const cmap = getDocCustomMap();
   const existingMap = new Map();
   LIB.docs.forEach(d => existingMap.set(canonSkhJs(d.skh) + "|" + String(d.year || ""), d));
   let maxId = LIB.docs.reduce((m, d) => Math.max(m, d.id || 0), 0);
   let addedEvn = 0, addedPcnb = 0, addedDlbl = 0, ftUpgraded = 0, skipped = 0;
+  let pcnbReqUpdated = 0, pcnbDueFound = 0;
 
   for (const item of (res.docs || [])) {
     const skh = String(item.skh || "").trim().replace(/Ð/g, "Đ");
@@ -5030,6 +5086,9 @@ function mergeOnlineDofficePayload(res, logEl) {
           const sEx = (syncSt.docs || []).find(sd => (canonSkhJs(sd.skh) + "|" + String(sd.year || "")) === dkey);
           if (sEx) { sEx.ft = incomingFt; sEx.has_ft = true; }
           indexSingleDoc(exDoc);
+          const rq = syncPcnbReqAndDeadline(exDoc, syncSt);
+          if (rq.updated) pcnbReqUpdated++;
+          if (rq.hasDue) pcnbDueFound++;
           ftUpgraded++;
           continue;
         }
@@ -5049,17 +5108,16 @@ function mergeOnlineDofficePayload(res, logEl) {
     };
     if (incomingFt) {
       rec.ft = incomingFt;
-      // Auto-detect explicit deadline inside PDF text (e.g. "Thời hạn trước ngày 20/12/2026")
-      const ftAll = incomingFt.map(c => c.t || "").join(" ");
-      const dlM = /(?:trước\s+ngày|chậm\s+nhất\s+(?:ngày\s+)?|hạn\s+(?:cuối|xử\s+lý|báo\s+cáo|hoàn\s+thành)\s*(?:ngày\s+)?|thời\s+hạn\s+trước\s+ngày)\s*(\d{1,2}[/-]\d{1,2}[/-]202\d)/i.exec(ftAll);
-      if (dlM) {
-        const dtDl = parseVnDateJs(dlM[1]);
-        if (dtDl.iso && dtDl.iso >= "2026-11-15") {
-          rec.dl = { due: dtDl.disp, due_iso: dtDl.iso, owner: cls.drafter || cls.dept, dept: cls.dept, state: "todo_active", reply: "", src: "auto_text" };
-        }
+      const joinedFt = incomingFt.map(c => c.t || "").join("\n").trim();
+      if (joinedFt.length > 30) {
+        const ck = docCustomKey(rec);
+        cmap[ck] = { ...(cmap[ck] || {}), fulltext: joinedFt, updated: new Date().toLocaleString("vi-VN") };
       }
     }
     indexSingleDoc(rec);
+    const rqNew = syncPcnbReqAndDeadline(rec, syncSt);
+    if (rqNew.updated) pcnbReqUpdated++;
+    if (rqNew.hasDue) pcnbDueFound++;
     LIB.docs.unshift(rec);
     syncSt.docs.unshift({ ...rec, _nNum: undefined, _nTitle: undefined, _nSum: undefined, _nKw: undefined, _nSigner: undefined, _nAtt: undefined, _nAll: undefined, _nFt: undefined, _cmFt: undefined, _cmFtN: undefined, _hasFtNow: undefined });
     existingMap.set(dkey, rec);
@@ -5076,21 +5134,38 @@ function mergeOnlineDofficePayload(res, logEl) {
 
   const totalNew = addedEvn + addedPcnb + addedDlbl;
   const pdfDiag = (res.stats && res.stats.pdfDiag) ? `<br><span style="color:#b45309;">⚠️ Chi tiết đọc PDF: ${esc(res.stats.pdfDiag)}</span>` : "";
-  const summaryHtml = `✅ <b>Đồng bộ trực tuyến thành công từ D-Office!</b><br>• Đọc từ D-Office: <b>${(res.docs || []).length}</b> văn bản<br>• Thêm mới: <b style="color:#15803d;">+${totalNew} văn bản mới</b> (EVNNPC: +${addedEvn} · PCNB: +${addedPcnb} · ĐLBL: +${addedDlbl})<br>• Bổ sung toàn văn nội dung PDF: <b style="color:#0f766e;">+${ftUpgraded} VB cũ · ${(res.stats && res.stats.ftExtracted) || 0} PDF đã rút chữ</b><br>• Bỏ qua trùng lặp: ${skipped} văn bản đã có đủ.${pdfDiag}`;
-  if (logEl) { logEl.classList.add("show"); logEl.innerHTML = summaryHtml; }
-  toast(`✅ Đồng bộ Online: +${totalNew} VB mới · +${ftUpgraded} toàn văn PDF!`);
+  const reqLine = (pcnbReqUpdated > 0 || addedPcnb > 0)
+    ? `<br>• 📋 <b>Tự động cập nhật mục Yêu cầu PCNB:</b> <b style="color:#0b63b8;">+${pcnbReqUpdated || addedPcnb} VB PCNB</b>${pcnbDueFound > 0 ? ` (<b style="color:#dc2626;">${pcnbDueFound} VB có hạn nộp cụ thể trong ruột PDF</b> — đã tự đưa vào theo dõi)` : ''} <button type="button" class="btn btn-do" id="onJumpReqsBtn" style="padding:2px 8px;font-size:11.5px;margin-left:4px;">📋 Xem bảng Yêu cầu PCNB →</button>`
+    : "";
+  const summaryHtml = `✅ <b>Đồng bộ trực tuyến thành công từ D-Office!</b><br>• Đọc từ D-Office: <b>${(res.docs || []).length}</b> văn bản<br>• Thêm mới: <b style="color:#15803d;">+${totalNew} văn bản mới</b> (EVNNPC: +${addedEvn} · PCNB: +${addedPcnb} · ĐLBL: +${addedDlbl})<br>• Bổ sung toàn văn nội dung PDF: <b style="color:#0f766e;">+${ftUpgraded} VB cũ · ${(res.stats && res.stats.ftExtracted) || 0} PDF đã rút chữ</b>${reqLine}<br>• Bỏ qua trùng lặp: ${skipped} văn bản đã có đủ.${pdfDiag}`;
+  if (logEl) {
+    logEl.classList.add("show");
+    logEl.innerHTML = summaryHtml;
+    const jb = document.getElementById("onJumpReqsBtn");
+    if (jb) jb.onclick = () => {
+      document.getElementById("syncModal").classList.remove("open");
+      st.tab = "reqs";
+      render();
+    };
+  }
+  if (!extraOpts.silent) {
+    toast(`✅ Đồng bộ Online: +${totalNew} VB mới · +${ftUpgraded} toàn văn PDF${pcnbDueFound > 0 ? ` · 📌 +${pcnbDueFound} hạn nộp PCNB` : ''}!`);
+  } else if (totalNew > 0 || ftUpgraded > 0) {
+    toast(`✅ Tự động cập nhật từ D-Office: +${totalNew} VB mới · +${ftUpgraded} ruột PDF${pcnbDueFound > 0 ? ` (📌 ${pcnbDueFound} hạn nộp mới trong Yêu cầu PCNB)` : ''}!`);
+  }
 
   const autoPub = document.getElementById("onChkAutoPub");
   let hasToken = false;
   try { const cfg = JSON.parse(localStorage.getItem(LS_GH_CFG) || "{}"); hasToken = !!(cfg.token && cfg.repo); } catch {}
   if (totalNew > 0 || ftUpgraded > 0) {
     if (CLOUD_ENABLED) {
-      pushCloudSharedUpdates(`Dong bo Online D-Office +${totalNew} VB, +${ftUpgraded} FT`, `✅ Đã đồng bộ +${totalNew} VB & +${ftUpgraded} toàn văn PDF lên máy chủ!`);
+      pushCloudSharedUpdates(`Dong bo Online D-Office +${totalNew} VB, +${ftUpgraded} FT`, `✅ Đã tự động cập nhật +${totalNew} VB & +${ftUpgraded} ruột PDF (kèm mục Yêu cầu PCNB) lên đám mây!`);
     } else if (autoPub && autoPub.checked && hasToken) {
       switchSyncPane("sp-pub");
       document.getElementById("ghPushBtn").click();
     }
   }
+  return { totalNew, ftUpgraded, pcnbReqUpdated, pcnbDueFound };
 }
 
 // ===== LIVE AUTO-SYNC QLCV.02 DEADLINE STATUS FROM D-OFFICE (ON F5 & REFRESH) =====
@@ -5287,6 +5362,48 @@ async function syncLiveQlcvFromDoffice(opts) {
   }
 }
 
+// ===== AUTO-SYNC NEW D-OFFICE DOCS + PCNB REQUIREMENTS ON F5 / REFRESH =====
+let _autoDocSyncRunning = false;
+async function autoSyncRecentDofficeDocs(opts) {
+  opts = opts || {};
+  if (!LIB || !EXT_READY || !hasPerm("sync")) return;
+  if (_autoDocSyncRunning) return;
+  if (!opts.force && window._didAutoDocSync) return;
+  window._didAutoDocSync = true;
+  _autoDocSyncRunning = true;
+  try {
+    const skipSkhs = [];
+    (LIB.docs || []).forEach(d => {
+      if (d._hasFtNow) skipSkhs.push(canonSkhJs(d.skh).replace(/[ÐĐ]/g, "D") + "|" + String(d.year || ""));
+    });
+    const reqId = "autodoc_" + Date.now();
+    const res = await new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        window.removeEventListener("message", onRes);
+        resolve(null);
+      }, 45000);
+      function onRes(ev) {
+        if (ev.origin !== window.location.origin || !ev.data || ev.data.type !== "DLBL_ONLINE_SYNC_RESULT" || ev.data.reqId !== reqId) return;
+        clearTimeout(timer);
+        window.removeEventListener("message", onRes);
+        resolve(ev.data.res || null);
+      }
+      window.addEventListener("message", onRes);
+      window.postMessage({
+        type: "DLBL_REQ_ONLINE_SYNC",
+        reqId,
+        opts: { days: 14, includeEvnnpc: true, includePcnb: true, includeDlbl: true, includePdfFt: true, maxPdf: 30, skipSkhs },
+      }, window.location.origin);
+    });
+    if (res && res.ok && Array.isArray(res.docs) && res.docs.length) {
+      mergeOnlineDofficePayload(res, null, { silent: true });
+    }
+  } catch {}
+  finally {
+    _autoDocSyncRunning = false;
+  }
+}
+
 window.addEventListener("message", (ev) => {
   const allowedOrigin = ev.origin === window.location.origin || ev.origin === "https://doffice.npc.com.vn";
   if (!allowedOrigin || !ev.data) return;
@@ -5295,6 +5412,9 @@ window.addEventListener("message", (ev) => {
     renderExtStatus();
     if (LIB && !window._didAutoQlcvSync) {
       setTimeout(() => syncLiveQlcvFromDoffice({ silent: true }), 250);
+    }
+    if (LIB && !window._didAutoDocSync) {
+      setTimeout(() => autoSyncRecentDofficeDocs({ silent: true }), 1800);
     }
     return;
   }
