@@ -497,7 +497,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 08:30</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 08:43</strong>
     </div>
   </div>
 </div>
@@ -866,7 +866,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207083031";
+const ENC_URL = "./data.enc?v=20261207084352";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1351,7 +1351,44 @@ function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&
 function escRx(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 function makeRx(tk) { const e = escRx(tk); return (tk.length <= 3 && /^[a-z0-9]+$/i.test(tk)) ? new RegExp("(^|[^a-z0-9])" + e + "(?=$|[^a-z0-9])", "i") : new RegExp("(^|[^a-z0-9])" + e, "i"); }
 function testTk(hay, tk, rx) { return tk.indexOf(" ") !== -1 ? hay.indexOf(tk) !== -1 : rx.test(hay); }
-function parseQ(raw) { const out = []; const re = /"([^"]+)"|(\S+)/g; let m; while ((m = re.exec(raw.trim())) !== null) { const v = norm(m[1] || m[2] || ""); if (v) out.push(v); } return out; }
+function parseQ(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return [];
+  // Support '+' separator for multi-keyword search (ignoring spaces around '+'), e.g. "SCL + TPP +TBA"
+  if (s.indexOf("+") !== -1) {
+    return s.split("+").map(part => norm(part.replace(/"/g, ""))).filter(Boolean);
+  }
+  const out = [];
+  const re = /"([^"]+)"|(\S+)/g;
+  let m;
+  while ((m = re.exec(s)) !== null) {
+    const v = norm(m[1] || m[2] || "");
+    if (v) out.push(v);
+  }
+  return out;
+}
+function parseQGroups(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return { isPlus: false, groups: [], allTokens: [] };
+  if (s.indexOf("+") !== -1) {
+    const groups = s.split("+").map(part => {
+      const phrase = norm(part.replace(/"/g, ""));
+      const words = phrase ? phrase.split(" ").filter(Boolean) : [];
+      return { phrase, words, rxs: words.map(makeRx), exactRaw: normKeepAccent(part.replace(/"/g, "")) };
+    }).filter(g => g.words.length > 0);
+    const allTokens = [];
+    groups.forEach(g => g.words.forEach(w => { if (!allTokens.includes(w)) allTokens.push(w); }));
+    return { isPlus: true, groups, allTokens };
+  }
+  const words = parseQ(s);
+  const groups = words.map(w => ({ phrase: w, words: [w], rxs: [makeRx(w)], exactRaw: normKeepAccent(w) }));
+  return { isPlus: false, groups, allTokens: words };
+}
+function testGroup(hay, g) {
+  if (g.words.length === 1) return testTk(hay, g.words[0], g.rxs[0]);
+  if (hay.indexOf(g.phrase) !== -1) return true;
+  return g.words.every((w, i) => testTk(hay, w, g.rxs[i]));
+}
 function doUrl(skh) { return "https://doffice.npc.com.vn/search?SearchNhanh=" + encodeURIComponent(skh || ""); }
 function hl(orig, tokens) {
   if (!orig || !tokens.length) return esc(orig);
@@ -1699,7 +1736,12 @@ const VI_STOPWORDS = new Set([
 ]);
 
 function getFiltered() {
-  const tokens = parseQ(st.q), fp = norm(st.q.replace(/"/g, "")), rxs = tokens.map(makeRx);
+  const pq = parseQGroups(st.q);
+  const groups = pq.groups;
+  const tokens = pq.allTokens;
+  const isPlus = pq.isPlus;
+  const fp = norm(st.q.replace(/"/g, ""));
+  const rxs = tokens.map(makeRx);
   const pool = [];
   for (const d of LIB.docs) {
     if (!docInScope(d, st.scope)) continue;
@@ -1716,16 +1758,22 @@ function getFiltered() {
 
   let out = [];
   window._lastSearchRelaxed = false;
-  const rawExactTks = st.exactAccent ? st.q.trim().split(/\s+/).map(normKeepAccent).filter(Boolean) : [];
+  window._lastSearchPlus = isPlus;
+  window._lastSearchGroups = groups.map(g => g.phrase);
+  const rawExactTks = st.exactAccent
+    ? (isPlus ? st.q.split("+").map(p => normKeepAccent(p.replace(/"/g, ""))).filter(Boolean) : st.q.trim().split(/\s+/).map(normKeepAccent).filter(Boolean))
+    : [];
+
   for (const { d, effDl } of pool) {
     let sc = 0, snippet = null, hitFtOnly = false;
-    if (tokens.length > 0) {
+    if (groups.length > 0) {
       if (st.exactAccent && rawExactTks.length) {
         const hayAcc = normKeepAccent([d.skh, d.ty, d.sum, (d.kw || []).join(" "), d.signer, d.drafter, d._cmFt || "", (d.ft || []).map(c => c.t).join(" ")].join(" "));
         if (!rawExactTks.every(tk => hayAcc.includes(tk))) continue;
       }
-      const matchMeta = tokens.every((tk, i) => testTk(d._nAll, tk, rxs[i]));
-      const matchCombined = matchMeta || (d._hasFtNow && tokens.every((tk, i) => testTk(d._nAll, tk, rxs[i]) || testTk(d._nFt, tk, rxs[i])));
+      const hayComb = d._hasFtNow ? (d._nAll + " " + d._nFt) : d._nAll;
+      const matchMeta = groups.every(g => testGroup(d._nAll, g));
+      const matchCombined = matchMeta || (d._hasFtNow && groups.every(g => testGroup(hayComb, g)));
       if (!matchCombined) continue;
 
       if (fp.length >= 2) {
@@ -1737,59 +1785,88 @@ function getFiltered() {
         if (d._nAtt.indexOf(fp) !== -1) sc += 120;
       }
       let ftTokenHits = 0;
-      for (let i = 0; i < tokens.length; i++) {
-        const tk = tokens[i], rx = rxs[i];
-        if (testTk(d._nNum, tk, rx)) sc += 50;
-        if (testTk(d._nTitle, tk, rx)) sc += 30;
-        if (testTk(d._nKw, tk, rx)) sc += 22;
-        if (testTk(d._nSum, tk, rx)) sc += 14;
-        if (d._hasFtNow && testTk(d._nFt, tk, rx)) { sc += 18; ftTokenHits++; }
+      for (const g of groups) {
+        if (g.phrase.length >= 2) {
+          if (d._nNum.indexOf(g.phrase) !== -1) sc += 120;
+          if (d._nTitle.indexOf(g.phrase) !== -1) sc += 95;
+          if (d._nKw.indexOf(g.phrase) !== -1) sc += 75;
+          if (d._hasFtNow && d._nFt.indexOf(g.phrase) !== -1) { sc += 80; ftTokenHits++; }
+        }
+        for (let i = 0; i < g.words.length; i++) {
+          const tk = g.words[i], rx = g.rxs[i];
+          if (testTk(d._nNum, tk, rx)) sc += 50;
+          if (testTk(d._nTitle, tk, rx)) sc += 30;
+          if (testTk(d._nKw, tk, rx)) sc += 22;
+          if (testTk(d._nSum, tk, rx)) sc += 14;
+          if (d._hasFtNow && testTk(d._nFt, tk, rx)) { sc += 18; ftTokenHits++; }
+        }
       }
       if (ftTokenHits > 0) {
-        snippet = buildFtSnippet(d, tokens, rxs, fp);
+        snippet = buildFtSnippet(d, tokens, rxs, isPlus ? (groups[0] ? groups[0].phrase : "") : fp);
         hitFtOnly = !matchMeta;
       }
       if (d.is_key) sc += 18;
-      if (d.status === "Còn hiệu lực") sc += 10;
+      if (d.status === "Còn hiệu lực") sc += 30;
     } else sc = d.is_key ? 15 : 5;
     out.push({ d, sc, snippet, hitFtOnly, effDl });
   }
 
-  // Smart Relaxed Fallback when user enters a long phrase (> 3 words) and strict 100% AND returns 0 results
-  if (out.length === 0 && tokens.length >= 4) {
-    const core = Array.from(new Set(tokens.filter(t => t.length >= 2 && !VI_STOPWORDS.has(t))));
-    const useTks = core.length >= 2 ? core : Array.from(new Set(tokens));
-    const useRxs = useTks.map(makeRx);
-    const minHits = Math.max(2, Math.ceil(useTks.length * 0.45));
-    // Also build 2-word consecutive bigrams from core tokens for phrase proximity boost
-    const bigrams = [];
-    for (let i = 0; i < tokens.length - 1; i++) {
-      if (!VI_STOPWORDS.has(tokens[i]) || !VI_STOPWORDS.has(tokens[i + 1])) bigrams.push(tokens[i] + " " + tokens[i + 1]);
-    }
-
-    for (const { d, effDl } of pool) {
-      let hits = 0, ftHits = 0, sc = 0;
-      const hayAll = d._nAll + (d._hasFtNow ? " " + d._nFt : "");
-      for (let i = 0; i < useTks.length; i++) {
-        const inMeta = testTk(d._nAll, useTks[i], useRxs[i]);
-        const inFt = d._hasFtNow && testTk(d._nFt, useTks[i], useRxs[i]);
-        if (inMeta || inFt) {
-          hits++;
-          sc += inMeta ? 28 : 20;
-          if (inFt) ftHits++;
+  // Smart Relaxed Fallback when user enters multi-keyword '+' (>=2 groups) OR long phrase (>=4 words) and exact AND returns 0
+  if (out.length === 0 && ((isPlus && groups.length >= 2) || tokens.length >= 4)) {
+    if (isPlus && groups.length >= 2) {
+      const minG = Math.max(1, groups.length - 1);
+      for (const { d, effDl } of pool) {
+        let gHits = 0, ftHits = 0, sc = 0;
+        const hayComb = d._hasFtNow ? (d._nAll + " " + d._nFt) : d._nAll;
+        for (const g of groups) {
+          const inMeta = testGroup(d._nAll, g);
+          const inComb = inMeta || (d._hasFtNow && testGroup(hayComb, g));
+          if (inComb) {
+            gHits++;
+            sc += inMeta ? 60 : 45;
+            if (!inMeta) ftHits++;
+            else if (d._hasFtNow && testGroup(d._nFt, g)) ftHits++;
+          }
         }
+        if (gHits < minG) continue;
+        const snippet = ftHits > 0 ? buildFtSnippet(d, tokens, rxs, "") : null;
+        out.push({ d, sc: sc + gHits * 40, snippet, hitFtOnly: ftHits > 0, effDl });
       }
-      if (hits < minHits) continue;
-      for (const bg of bigrams) {
-        if (hayAll.indexOf(bg) !== -1) sc += 35;
+      if (out.length > 0) {
+        window._lastSearchRelaxed = true;
+        window._lastSearchCoreTks = tokens;
       }
-      if (d._hasFtNow) sc += 12;
-      const snippet = ftHits > 0 ? buildFtSnippet(d, useTks, useRxs, "") : null;
-      out.push({ d, sc: sc + hits * 15, snippet, hitFtOnly: ftHits > 0, effDl });
-    }
-    if (out.length > 0) {
-      window._lastSearchRelaxed = true;
-      window._lastSearchCoreTks = useTks;
+    } else {
+      const core = Array.from(new Set(tokens.filter(t => t.length >= 2 && !VI_STOPWORDS.has(t))));
+      const useTks = core.length >= 2 ? core : Array.from(new Set(tokens));
+      const useRxs = useTks.map(makeRx);
+      const minHits = Math.max(2, Math.ceil(useTks.length * 0.45));
+      const bigrams = [];
+      for (let i = 0; i < tokens.length - 1; i++) {
+        if (!VI_STOPWORDS.has(tokens[i]) || !VI_STOPWORDS.has(tokens[i + 1])) bigrams.push(tokens[i] + " " + tokens[i + 1]);
+      }
+      for (const { d, effDl } of pool) {
+        let hits = 0, ftHits = 0, sc = 0;
+        const hayAll = d._nAll + (d._hasFtNow ? " " + d._nFt : "");
+        for (let i = 0; i < useTks.length; i++) {
+          const inMeta = testTk(d._nAll, useTks[i], useRxs[i]);
+          const inFt = d._hasFtNow && testTk(d._nFt, useTks[i], useRxs[i]);
+          if (inMeta || inFt) {
+            hits++;
+            sc += inMeta ? 28 : 20;
+            if (inFt) ftHits++;
+          }
+        }
+        if (hits < minHits) continue;
+        for (const bg of bigrams) { if (hayAll.indexOf(bg) !== -1) sc += 35; }
+        if (d._hasFtNow) sc += 12;
+        const snippet = ftHits > 0 ? buildFtSnippet(d, useTks, useRxs, "") : null;
+        out.push({ d, sc: sc + hits * 15, snippet, hitFtOnly: ftHits > 0, effDl });
+      }
+      if (out.length > 0) {
+        window._lastSearchRelaxed = true;
+        window._lastSearchCoreTks = useTks;
+      }
     }
   }
 
@@ -1960,7 +2037,7 @@ function renderOverview() {
     <div class="sec-panel">
       <div class="sec-head"><span>🎯 TRA CỨU NHANH TOÀN VĂN &amp; TRÍCH YẾU (${st.scope === "ALL" ? "CẢ PCNB & ĐLBL" : st.scope})</span><span style="font-size:12px;font-weight:500;color:#475569;text-transform:none;">Tìm xuyên suốt cả tiêu đề lẫn <strong>nội dung bên trong văn bản</strong> (VD: Noja, 300mm2, 80 trieu, Pinpost...)</span></div>
       <form class="big-search" id="ovSearchForm">
-        <input id="ovQInput" type="text" placeholder="Nhập từ khóa cần tìm (kể cả nội dung bên trong VB: Noja, 300mm2, 80 trieu, Pinpost, nghiem thu, chong set van, 5028...)">
+        <input id="ovQInput" type="text" placeholder="Nhập 1 hoặc nhiều từ khóa cách nhau dấu + (có dấu hoặc không dấu), VD: SCL + TBA, nghiem thu + dong dien, man hinh + dell...">
         <button type="submit">🔍 Tìm kiếm ngay</button>
       </form>
       <div class="quick-chips">
@@ -1986,7 +2063,8 @@ function renderOverview() {
 function renderListResults() {
   const matched = getFiltered();
   window._lastExport = matched;
-  const tokens = window._lastSearchRelaxed ? (window._lastSearchCoreTks || parseQ(st.q)) : parseQ(st.q), total = matched.length;
+  const pqHl = parseQGroups(st.q);
+  const tokens = window._lastSearchRelaxed ? (window._lastSearchCoreTks || pqHl.allTokens) : pqHl.allTokens, total = matched.length;
   const totalPages = Math.max(1, Math.ceil(total / st.pageSize));
   if (st.page > totalPages) st.page = totalPages;
   const start = (st.page - 1) * st.pageSize, slice = matched.slice(start, start + st.pageSize);
@@ -2059,12 +2137,15 @@ function renderListResults() {
   const scopedAll = getScopedDocs();
   const ftScopeCnt = scopedAll.filter(d => d._hasFtNow).length;
   const ftTotalCnt = LIB.docs.filter(d => d._hasFtNow).length;
+  const plusBadges = (window._lastSearchPlus && window._lastSearchGroups && window._lastSearchGroups.length > 1)
+    ? ` (${window._lastSearchGroups.map(g => `<span class="b b-cv" style="margin:0 2px;">${esc(g)}</span>`).join(" + ")})`
+    : "";
   const relaxedNote = window._lastSearchRelaxed
-    ? `<div style="background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#1e3a8a;">💡 <b>Gợi ý tìm kiếm thông minh theo từ khóa chính:</b> Không có văn bản nào khớp đủ 100% cả câu dài bạn vừa nhập — hệ thống đang xếp hạng các văn bản liên quan gần nhất. <i>(Lưu ý: kho hiện tại có <b>${ftScopeCnt}/${scopedAll.length.toLocaleString("vi-VN")}</b> VB đã nạp toàn văn PDF; để đọc thêm toàn văn PDF từ D-Office hãy bấm <b>⚡ Đồng bộ D-Office → ĐLBL</b> trên Thanh dấu trang Chrome.)</i></div>`
+    ? `<div style="background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#1e3a8a;">💡 <b>Gợi ý gần nhất:</b> Không có văn bản nào khớp đủ 100% tất cả các cụm từ khóa${plusBadges} — hệ thống đang xếp hạng các văn bản khớp nhiều từ khóa nhất. <i>(Kho hiện tại có <b>${ftScopeCnt}/${scopedAll.length.toLocaleString("vi-VN")}</b> VB đã có toàn văn PDF.)</i></div>`
     : "";
   const resEl = document.getElementById("listResultsArea");
   if (!resEl) return;
-  resEl.innerHTML = `${relaxedNote}<div class="result-bar"><span>Tìm thấy <strong>${total.toLocaleString("vi-VN")}</strong> văn bản${st.q ? ` khớp từ khóa <strong>"${esc(st.q)}"</strong>` : ''}${ftHitsCnt ? ` (trong đó <strong>${ftHitsCnt}</strong> VB khớp nội dung bên trong)` : ''}${total ? ` — hiển thị ${start+1}–${Math.min(start+st.pageSize, total)}` : ''}</span><span style="font-size:11.5px;color:#0f766e;">🔤 ${st.exactAccent ? 'Khớp chính xác dấu' : 'Tìm cả có dấu & không dấu'} · 📄 Toàn văn: <b>${ftScopeCnt}</b> / ${scopedAll.length.toLocaleString("vi-VN")} VB (tổng ${ftTotalCnt})</span></div>${bodyHtml}${pagerHtml}`;
+  resEl.innerHTML = `${relaxedNote}<div class="result-bar"><span>Tìm thấy <strong>${total.toLocaleString("vi-VN")}</strong> văn bản${st.q ? ` khớp <strong>"${esc(st.q)}"</strong>${plusBadges}` : ''}${ftHitsCnt ? ` (trong đó <strong>${ftHitsCnt}</strong> VB khớp nội dung bên trong)` : ''}${total ? ` — hiển thị ${start+1}–${Math.min(start+st.pageSize, total)}` : ''}</span><span style="font-size:11.5px;color:#0f766e;">🔤 ${st.exactAccent ? 'Khớp chính xác dấu' : 'Tìm cả có dấu & không dấu'} · 📄 Toàn văn: <b>${ftScopeCnt}</b> / ${scopedAll.length.toLocaleString("vi-VN")} VB (tổng ${ftTotalCnt})</span></div>${bodyHtml}${pagerHtml}`;
   resEl.querySelectorAll(".kw").forEach(k => k.onclick = () => { st.q = k.dataset.kw; document.getElementById("qInput").value = st.q; st.page = 1; renderListResults(); });
   resEl.querySelectorAll(".cp-b").forEach(b => b.onclick = () => copyStr(b.dataset.cp));
   resEl.querySelectorAll(".at-b").forEach(b => b.onclick = () => { const box = document.getElementById(b.dataset.id); if (box) box.classList.toggle("open"); });
@@ -2119,7 +2200,7 @@ function renderListTab() {
       <div class="s-row">
         <div class="s-box">
           <span class="s-ico">🔍</span>
-          <input id="qInput" type="text" value="${esc(st.q)}" placeholder="Gõ có dấu hoặc không dấu (VD: Màn hình vi tính DELL, man hinh vi tinh dell, can cu hop dong, Noja, 5147, 738...)">
+          <input id="qInput" type="text" value="${esc(st.q)}" placeholder="Nhiều từ khóa cách nhau dấu + (có dấu / không dấu), VD: SCL + TPP +TBA · nghiem thu + dong dien · man hinh + dell">
           <button id="qClr" class="s-clr ${st.q?'show':''}">✕</button>
         </div>
         <select id="deptSel"><option value="ALL">${deptAllLbl}</option>${deptOptsHtml}</select>
@@ -2163,7 +2244,7 @@ function renderListTab() {
 function openFtReader(docId) {
   const d = LIB.docs.find(x => x.id === docId);
   if (!d) return;
-  const tokens = parseQ(st.q);
+  const tokens = parseQGroups(st.q).allTokens;
   document.getElementById("ftReadTitle").textContent = `📖 Toàn văn: ${d.skh}`;
   document.getElementById("ftReadSub").textContent = d.ty;
   const parts = [];
@@ -2271,7 +2352,8 @@ function renderDeadlinesTab() {
     if (!dlSt.mineOnly && dlSt.owner !== "ALL" && t.owner !== dlSt.owner) return false;
     if (qNorm) {
       const hay = norm([t.skh, t.title, t.owner, t.dept, t.due, t.reply].join(" "));
-      if (!hay.includes(qNorm)) return false;
+      const dq = parseQGroups(dlSt.q);
+      if (dq.groups.length && !dq.groups.every(g => testGroup(hay, g))) return false;
     }
     return true;
   });
