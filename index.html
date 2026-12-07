@@ -514,7 +514,7 @@
 
     <!-- Form đăng nhập -->
     <form id="lf">
-      <input id="lu" class="lg-in" type="text" placeholder="Tài khoản (VD: npc\HoangTB)" autocomplete="username" required autofocus>
+      <input id="lu" class="lg-in" type="text" placeholder="Tài khoản (VD: dlbl, namnv hoặc npc\HoangTB)" autocomplete="username" required autofocus>
       <div class="pw-w">
         <input id="lp" class="lg-in" type="password" placeholder="Mật khẩu" autocomplete="current-password" required>
         <button type="button" class="pw-e" data-target="lp" title="Hiện mật khẩu">👁️</button>
@@ -536,7 +536,7 @@
     <div id="rg" class="lg-sec">
       <h3>Đăng ký tài khoản mới</h3>
       <div class="lg-hint">Điền thông tin để tạo yêu cầu đăng ký và gửi mã cho Quản trị viên duyệt phân quyền.</div>
-      <input id="ru" class="lg-in" type="text" placeholder="Tên tài khoản đề nghị (không khoảng trắng, VD: npc\TenNV)">
+      <input id="ru" class="lg-in" type="text" placeholder="Tên tài khoản đề nghị (viết liền, VD: dlbl, namnv)">
       <input id="rn" class="lg-in" type="text" placeholder="Họ tên / Tổ công tác">
       <div class="pw-w">
         <input id="rp" class="lg-in" type="password" placeholder="Mật khẩu (tối thiểu 6 ký tự)">
@@ -571,7 +571,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 12:34</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 13:17</strong>
     </div>
   </div>
 </div>
@@ -955,7 +955,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207123445";
+const ENC_URL = "./data.enc?v=20261207131734";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1292,7 +1292,7 @@ async function registerAccount() {
   const p1 = document.getElementById("rp").value;
   const p2 = document.getElementById("rq").value;
 
-  if (!u || /\s/.test(u)) { msg.textContent = "❌ Tên tài khoản không được bỏ trống hoặc chứa khoảng trắng (VD: npc\\NamNV)."; msg.className = "lg-msg err"; return; }
+  if (!u || /\s/.test(u)) { msg.textContent = "❌ Tên tài khoản không được bỏ trống hoặc chứa khoảng trắng (VD: dlbl, namnv)."; msg.className = "lg-msg err"; return; }
   if (!name) { msg.textContent = "❌ Vui lòng nhập Họ tên / Tổ công tác."; msg.className = "lg-msg err"; return; }
   if (p1.length < 6) { msg.textContent = "❌ Mật khẩu phải có ít nhất 6 ký tự."; msg.className = "lg-msg err"; return; }
   if (p1 !== p2) { msg.textContent = "❌ Mật khẩu nhập lại không khớp."; msg.className = "lg-msg err"; return; }
@@ -3138,7 +3138,7 @@ function renderAdminTab() {
       <div class="adm-box">
         <h3>➕ Tạo tài khoản mới ${CLOUD_ENABLED ? '(Dùng được ngay trên mọi máy tính)' : '& Cấp mã kích hoạt nhanh'}</h3>
         <div class="f-row">
-          <div><label class="f-lbl">Tài khoản (VD: npc\\NamNV)</label><input id="cu_u" class="f-in" placeholder="npc\\TenNV"></div>
+          <div><label class="f-lbl">Tài khoản (VD: dlbl, namnv)</label><input id="cu_u" class="f-in" placeholder="VD: dlbl"></div>
           <div><label class="f-lbl">Họ tên / Tổ công tác</label><input id="cu_n" class="f-in" placeholder="Nguyễn Văn Nam - Tổ QLVH"></div>
         </div>
         <div class="f-row">
