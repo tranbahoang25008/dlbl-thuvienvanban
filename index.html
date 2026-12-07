@@ -571,7 +571,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 15:13</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 15:34</strong>
     </div>
   </div>
 </div>
@@ -955,7 +955,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207151343";
+const ENC_URL = "./data.enc?v=20261207153448";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1006,7 +1006,9 @@ let CLOUD_LAST_OK = "";
 let CLOUD_LAST_ERR = "";
 
 function getGasUrl() {
-  return String(localStorage.getItem(LS_GAS_URL) || CLOUD_SYNC_URL_DEFAULT || "").trim();
+  const saved = String(localStorage.getItem(LS_GAS_URL) || "").trim();
+  if (saved && /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/i.test(saved)) return saved;
+  return String(CLOUD_SYNC_URL_DEFAULT || "").trim();
 }
 function setGasUrl(u) {
   const clean = String(u || "").trim();
@@ -1111,15 +1113,26 @@ async function cloudPost(action, payload) {
       body.authProof = ACTIVE_PROOF;
       body.authUser = CURRENT_USER.u_norm;
     }
-    const r = await fetch(gasUrl, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(body),
-    });
-    const j = await r.json().catch(() => ({ ok: false, error: "HTTP " + r.status }));
-    if (!r.ok || !j.ok) { CLOUD_LAST_ERR = j.error || ("HTTP " + r.status); throw new Error(CLOUD_LAST_ERR); }
-    CLOUD_LAST_OK = new Date().toLocaleTimeString("vi-VN"); CLOUD_LAST_ERR = "";
-    return j;
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const tm = ctrl ? setTimeout(() => ctrl.abort(), 18000) : null;
+    try {
+      const r = await fetch(gasUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(body),
+        signal: ctrl ? ctrl.signal : undefined,
+      });
+      if (tm) clearTimeout(tm);
+      const j = await r.json().catch(() => ({ ok: false, error: "HTTP " + r.status }));
+      if (!r.ok || !j.ok) { CLOUD_LAST_ERR = j.error || ("HTTP " + r.status); throw new Error(CLOUD_LAST_ERR); }
+      CLOUD_LAST_OK = new Date().toLocaleTimeString("vi-VN"); CLOUD_LAST_ERR = "";
+      return j;
+    } catch (e) {
+      if (tm) clearTimeout(tm);
+      const em = (e && e.name === "AbortError") ? "Google Sheets phản hồi quá 18 giây — hãy bấm thử lại!" : String((e && e.message) || e);
+      CLOUD_LAST_ERR = em;
+      throw new Error(em);
+    }
   }
   const hdrs = { "Content-Type": "application/json" };
   if (ACTIVE_PROOF && CURRENT_USER) {
@@ -1575,7 +1588,12 @@ function testGroup(hay, g) {
   if (hay.indexOf(g.phrase) !== -1) return true;
   return g.words.every((w, i) => testTk(hay, w, g.rxs[i]));
 }
-function doUrl(skh) { return "https://doffice.npc.com.vn/search?SearchNhanh=" + encodeURIComponent(skh || ""); }
+function doUrl(skh) {
+  let q = String(skh || "").trim();
+  // D-Office stores 100% of ĐLBL/KVBL Decisions using Eth U+00D0 (QÐ-ĐLBL / QÐ-KVBL)
+  if (/\/QĐ-(ĐLBL|KVBL)\b/i.test(q)) q = q.replace(/\/QĐ-/gi, "/Q\u00D0-");
+  return "https://doffice.npc.com.vn/search?SearchNhanh=" + encodeURIComponent(q);
+}
 function hl(orig, tokens) {
   if (!orig || !tokens.length) return esc(orig);
   const chars = Array.from(orig); let ns = ""; const map = [];
@@ -2673,6 +2691,8 @@ async function loadDocPdfIntoViewer(d, opts) {
     body.innerHTML = `<div class="pdf-loading-box"><div style="font-size:32px;">📄</div><div><b>Đang tải file PDF gốc của ${esc(d.skh)} từ D-Office...</b></div><div style="font-size:12px;color:#cbd5e1;">Đang kết nối phiên D-Office đang mở (mất khoảng 1–2 giây, sau đó sẽ lưu đệm sẵn trên trình duyệt)</div></div>`;
     const res = await requestDocPdfFromDoffice({
       skh: d.skh,
+      ty: d.ty || "",
+      group: d.group || "",
       year: d.year,
       id_vb: d.id_vb || null,
       duong_dan: fileObj ? fileObj.dd : null,
@@ -2702,7 +2722,7 @@ async function loadDocPdfIntoViewer(d, opts) {
     }
     _curPdfState.lastErr = (res && res.error) || "Không tải được file PDF từ D-Office.";
   } else {
-    _curPdfState.lastErr = "Trình duyệt này chưa bật Tiện ích cầu nối D-Office (bản 1.3.0) để tải trực tiếp PDF gốc — đang hiển thị bản trình bày trang giấy A4.";
+    _curPdfState.lastErr = "Trình duyệt này chưa bật Tiện ích cầu nối D-Office (bản 1.5.1) để tải trực tiếp PDF gốc — đang hiển thị bản trình bày trang giấy A4.";
   }
 
   renderPdfModalView();
@@ -3414,6 +3434,8 @@ function renderAdminTab() {
         document.getElementById("ar_res").classList.add("show");
         toast(`✅ Đã duyệt cục bộ ${p.u}! Copy mã PCNB-ACT1 bên dưới.`);
         updatePendingBadge();
+        b.disabled = false; b.textContent = "✅ Đã duyệt";
+        renderAdminTab();
       }
     } catch (e) {
       toast("❌ Lỗi phê duyệt: " + e.message);
@@ -4291,7 +4313,7 @@ try{
       var isP=function(x){return x.ext==="pdf"||/\\.pdf$/i.test(x.dd)||/\\.pdf$/i.test(x.name);};
       var pdfItem=foundFiles.find(function(x){return x.chinh===1&&isP(x);})||foundFiles.find(isP)||foundFiles[0];
       if(pdfItem&&pdfItem.dd){
-       var lTry=[pdfItem.loai||d.id_loai||451061];if(lTry.indexOf(451061)<0)lTry.push(451061);
+       var lTry=[pdfItem.loai||d.id_loai||451061];if(lTry.indexOf(451061)<0)lTry.push(451061);if(lTry.indexOf(451062)<0)lTry.push(451062);
        for(var li=0;li<lTry.length;li++){
         var pu=ctx.api+"/v1/files/FileVb/GetPreviewFileVBByDuongDan?ID_DV="+ctx.madv+"&ID_NV="+ctx.nvid+"&ID_LOAI_VB="+lTry[li]+"&DUONG_DAN="+encodeURIComponent(pdfItem.dd);
         var pr=await fetch(pu,{headers:hdr,credentials:"include"});
@@ -4616,7 +4638,7 @@ async function syncLiveQlcvFromDoffice(opts) {
   if (!LIB) return;
   if (LIVE_QLCV_STATE.loading) return;
   if (!EXT_READY) {
-    if (!opts.silent) toast("⚠️ Cần bật Tiện ích cầu nối D-Office (bản 1.5.0) và mở tab D-Office để tự động cập nhật tiến độ xử lý!");
+    if (!opts.silent) toast("⚠️ Cần bật Tiện ích cầu nối D-Office (bản 1.5.1) và mở tab D-Office để tự động cập nhật tiến độ xử lý!");
     return;
   }
   window._didAutoQlcvSync = true;
