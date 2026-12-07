@@ -605,7 +605,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 19:00</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 19:10</strong>
     </div>
   </div>
 </div>
@@ -1031,7 +1031,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207190014";
+const ENC_URL = "./data.enc?v=20261207191050";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1236,7 +1236,10 @@ async function pullCloudSharedUpdates() {
     if (res.empty || !res.enc || !res.enc.iv || !res.enc.ct) return;
     const dekKey = await crypto.subtle.importKey("raw", ACTIVE_DEK, { name: "AES-GCM" }, false, ["decrypt"]);
     const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(res.enc.iv) }, dekKey, b64ToBytes(res.enc.ct));
-    const shared = JSON.parse(new TextDecoder().decode(pt));
+    const jsonTxt = res.enc.gz
+      ? await new Response(new Response(pt).body.pipeThrough(new DecompressionStream("gzip"))).text()
+      : new TextDecoder().decode(pt);
+    const shared = JSON.parse(jsonTxt);
     if (shared.taskStore) {
       const loc = getTaskStore();
       const mergedOvs = { ...(loc.overrides || {}), ...(shared.taskStore.overrides || {}) };
@@ -1268,10 +1271,18 @@ async function pushCloudSharedUpdates(note, okToastMsg) {
       docCustom: getDocCustomMap(),
       syncStore: getSyncStore(),
     };
+    const rawBytes = new TextEncoder().encode(JSON.stringify(payload));
+    let plainBytes = rawBytes, isGz = 0;
+    if (typeof CompressionStream !== "undefined") {
+      try {
+        plainBytes = new Uint8Array(await new Response(new Response(rawBytes).body.pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+        isGz = 1;
+      } catch {}
+    }
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const dekKey = await crypto.subtle.importKey("raw", ACTIVE_DEK, { name: "AES-GCM" }, false, ["encrypt"]);
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, dekKey, new TextEncoder().encode(JSON.stringify(payload))));
-    await cloudPost("save_shared", { enc: { iv: bytesToB64(iv), ct: bytesToB64Fast(ct) }, note: note || "Cap nhat" });
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, dekKey, plainBytes));
+    await cloudPost("save_shared", { enc: { iv: bytesToB64(iv), ct: bytesToB64Fast(ct), gz: isGz }, note: note || "Cap nhat" });
     if (okToastMsg) toast(okToastMsg);
     return true;
   } catch (e) {
@@ -1737,7 +1748,21 @@ function getDocCustomMap() {
 }
 function saveDocCustomMap(m) {
   _docCustomCache = null; _docCustomBySkh = null;
-  try { localStorage.setItem(LS_DOC_CUSTOM, JSON.stringify(m)); } catch (e) { console.warn("LS_DOC_CUSTOM quota:", e); }
+  try {
+    localStorage.setItem(LS_DOC_CUSTOM, JSON.stringify(m));
+  } catch (e) {
+    // Auto-compact older fulltext entries if approaching browser 5MB quota
+    try {
+      const compact = {};
+      Object.entries(m || {}).forEach(([k, v]) => {
+        if (!v) return;
+        compact[k] = v.fulltext && v.fulltext.length > 3000
+          ? { ...v, fulltext: v.fulltext.slice(0, 3000) }
+          : v;
+      });
+      localStorage.setItem(LS_DOC_CUSTOM, JSON.stringify(compact));
+    } catch (e2) { console.warn("LS_DOC_CUSTOM quota:", e2); }
+  }
 }
 function findDocCustom(d) {
   const m = getDocCustomMap();
@@ -3378,13 +3403,16 @@ function extractPcnbReqAndDue(d) {
   const raw = getDocFullTextRaw(d);
   const cm = findDocCustom(d);
   const effDl = getEffectiveDocDl(d);
-  const hasFt = raw.length > 40;
-  if (!hasFt) {
+  const isScanPdf = raw.startsWith("[PDF_SCAN_IMAGE]") || raw.startsWith("[NO_PDF_FILE]");
+  const hasFt = raw.length > 40 || isScanPdf;
+  if (!hasFt || isScanPdf) {
     const fallbackDue = (cm && cm.due_iso)
       ? { label: isoToVn(cm.due_iso), iso: cm.due_iso, phrase: "Hạn tùy chỉnh: " + isoToVn(cm.due_iso), src: "custom" }
       : (effDl && effDl.due_iso ? { label: effDl.due || isoToVn(effDl.due_iso), iso: effDl.due_iso, phrase: "Hạn QLCV: " + (effDl.due || isoToVn(effDl.due_iso)), src: "qlcv", state: effDl.state } : null);
     return {
-      hasFt: false,
+      hasFt: isScanPdf,
+      isScanPdf,
+      scanNote: isScanPdf ? raw.replace(/^\[(PDF_SCAN_IMAGE|NO_PDF_FILE)\]\s*/, "") : "",
       reqs: cm && cm.note ? [cm.note] : [],
       dues: fallbackDue ? [fallbackDue] : [],
       primaryDue: fallbackDue,
@@ -3395,11 +3423,12 @@ function extractPcnbReqAndDue(d) {
 
   const t = cleanPdfSpacingForReq(raw);
   let body = t;
-  const mKg = /Kính gửi\s*:[^.]{0,180}(?:\.|\s{2,}|Căn cứ|Thực hiện|Hiện nay|Trong quá trình|Để\s|Công ty|Nhằm\s)/i.exec(t);
+  const mKg = /Kính gửi\s*:[^.]{0,180}\./i.exec(t);
   if (mKg) {
-    body = t.slice(Math.max(0, mKg.index + mKg[0].length - 12));
-    const mSt = /(?:Căn cứ|Thực hiện|Hiện nay|Trong quá trình|Để\s|Công ty|Nhằm\s|1\.\s)/.exec(body);
-    if (mSt && mSt.index < 120) body = body.slice(mSt.index);
+    body = t.slice(mKg.index + mKg[0].length).trim();
+  } else {
+    const mKg2 = /Kính gửi\s*:[^.;]{0,160}(?=\s+(?:Căn cứ|Thực hiện|Hiện nay|Trong quá trình|Để\s|Nhằm\s|1\.\s))/i.exec(t);
+    if (mKg2) body = t.slice(mKg2.index + mKg2[0].length).trim();
   }
   const mNn = /\bNơi nhận\s*:/i.exec(body);
   if (mNn && mNn.index > 100) body = body.slice(0, mNn.index);
@@ -3500,59 +3529,112 @@ function extractPcnbReqAndDue(d) {
 }
 
 let _reqScanRunning = false;
-function scanPcnbReqsFromDoffice() {
+let _reqScanStop = false;
+let _reqScanBanner = "";
+
+function requestSinglePcnbBatch(opts) {
+  return new Promise((resolve) => {
+    const reqId = "reqbatch_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+    const timer = setTimeout(() => {
+      window.removeEventListener("message", onRes);
+      resolve({ ok: false, error: "Hết thời gian chờ đợt quét (28 giây)." });
+    }, 28000);
+    function onRes(ev) {
+      if (ev.origin !== window.location.origin || !ev.data || ev.data.type !== "DLBL_ONLINE_SYNC_RESULT" || ev.data.reqId !== reqId) return;
+      clearTimeout(timer);
+      window.removeEventListener("message", onRes);
+      resolve(ev.data.res || { ok: false, error: "Không nhận được phản hồi." });
+    }
+    window.addEventListener("message", onRes);
+    window.postMessage({ type: "DLBL_REQ_ONLINE_SYNC", reqId, opts }, window.location.origin);
+  });
+}
+
+async function scanPcnbReqsFromDoffice() {
   if (_reqScanRunning) return;
   if (!EXT_READY) {
-    toast("⚠️ Cần bật Tiện ích cầu nối D-Office (bản 1.5.2) và mở tab D-Office để quét tự động ruột PDF PCNB!");
+    toast("⚠️ Cần bật Tiện ích cầu nối D-Office (bản 1.5.3) và mở tab D-Office để quét tự động ruột PDF PCNB!");
     openSyncModal("sp-online");
     return;
   }
   const fromIso = reqSt.from || "2026-11-01";
+  const toIso = reqSt.to || new Date().toISOString().slice(0, 10);
   const fromMs = new Date(fromIso + "T00:00:00").getTime();
-  const diffDays = Math.min(365, Math.max(35, Math.ceil((Date.now() - fromMs) / 86400000) + 5));
-  const skipSkhs = [];
-  if (LIB && LIB.docs) {
-    LIB.docs.forEach(d => {
-      if (d.group === "PCNB" && d._hasFtNow) {
-        skipSkhs.push(canonSkhJs(d.skh).replace(/[ÐĐ]/g, "D") + "|" + String(d.year || ""));
-      }
-    });
-  }
-  const btn = document.getElementById("reqScanDofficeBtn");
-  const stEl = document.getElementById("reqScanStatus");
+  const diffDays = Math.min(365, Math.max(45, Math.ceil((Date.now() - fromMs) / 86400000) + 10));
+
+  const missingQueue = (LIB.docs || [])
+    .filter(d => d.group === "PCNB" && !/LĐX-/i.test(d.skh || ""))
+    .filter(d => (!fromIso || (d.date_iso || "") >= fromIso) && (!toIso || (d.date_iso || "") <= toIso))
+    .filter(d => !extractPcnbReqAndDue(d).hasFt)
+    .sort((a, b) => (b.date_iso || "").localeCompare(a.date_iso || "") || (b.id || 0) - (a.id || 0));
+
   _reqScanRunning = true;
-  if (btn) { btn.disabled = true; btn.textContent = "⏳ Đang quét toàn bộ PDF PCNB từ D-Office..."; }
-  if (stEl) stEl.innerHTML = `<span style="color:#0b63b8;font-weight:700;">⏳ Đang đọc luồng PDF PCNB từ ${isoToVn(fromIso)} đến nay (tự bỏ qua ${skipSkhs.length} VB đã đọc, mất khoảng 25–45 giây)...</span>`;
+  _reqScanStop = false;
+  const BATCH_SIZE = 15;
+  const totalBatches = Math.max(1, Math.ceil(missingQueue.length / BATCH_SIZE));
+  let totalFtOk = 0, totalNewDocs = 0, totalDues = 0, failStreak = 0;
 
-  const reqId = "reqscan_" + Date.now();
-  const timer = setTimeout(() => {
-    window.removeEventListener("message", onRes);
-    _reqScanRunning = false;
-    if (btn) { btn.disabled = false; btn.textContent = "🔍 Quét toàn bộ ruột PDF PCNB từ D-Office"; }
-    if (stEl) stEl.innerHTML = `<span style="color:#dc2626;">❌ Quá thời gian chờ D-Office — hãy nhấn F5 lại tab D-Office rồi thử lại!</span>`;
-  }, 240000);
+  try {
+    if (!missingQueue.length) {
+      // Just check for brand-new PCNB docs in the last 14 days
+      _reqScanBanner = "⏳ Đang kiểm tra văn bản PCNB mới phát sinh từ D-Office...";
+      renderReqsTab();
+      const skipSkhs = (LIB.docs || []).filter(d => d.group === "PCNB" && d._hasFtNow).map(d => canonSkhJs(d.skh).replace(/[ÐĐ]/g, "D") + "|" + String(d.year || ""));
+      const res = await requestSinglePcnbBatch({ days: 14, includeEvnnpc: false, includePcnb: true, includeDlbl: false, includePdfFt: true, maxPdf: 15, skipSkhs });
+      if (res && res.ok) {
+        const m = mergeOnlineDofficePayload(res, null, { silent: true, skipCloudPush: true });
+        totalFtOk += m.ftUpgraded; totalNewDocs += m.totalNew; totalDues += m.pcnbDueFound;
+      }
+    } else {
+      for (let b = 0; b < totalBatches; b++) {
+        if (_reqScanStop) break;
+        const slice = missingQueue.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
+        const targetSkhs = slice.map(d => d.skh);
+        const skipSkhs = (LIB.docs || []).filter(d => d.group === "PCNB" && d._hasFtNow).map(d => canonSkhJs(d.skh).replace(/[ÐĐ]/g, "D") + "|" + String(d.year || ""));
+        _reqScanBanner = `⏳ Đang quét đợt ${b + 1}/${totalBatches} (${Math.min((b + 1) * BATCH_SIZE, missingQueue.length)}/${missingQueue.length} VB: ${esc(slice[0].skh)} → ${esc(slice[slice.length - 1].skh)}) · Đã đọc: +${totalFtOk} PDF...`;
+        renderReqsTab();
 
-  function onRes(ev) {
-    if (ev.origin !== window.location.origin || !ev.data || ev.data.type !== "DLBL_ONLINE_SYNC_RESULT" || ev.data.reqId !== reqId) return;
-    clearTimeout(timer);
-    window.removeEventListener("message", onRes);
-    _reqScanRunning = false;
-    const res = ev.data.res;
-    if (!res || !res.ok) {
-      if (btn) { btn.disabled = false; btn.textContent = "🔍 Quét toàn bộ ruột PDF PCNB từ D-Office"; }
-      if (stEl) stEl.innerHTML = `<span style="color:#dc2626;">❌ ${esc((res && res.error) || "Lỗi kết nối D-Office")}</span>`;
-      return;
+        const res = await requestSinglePcnbBatch({
+          days: diffDays,
+          includeEvnnpc: false,
+          includePcnb: true,
+          includeDlbl: false,
+          includePdfFt: true,
+          maxPdf: BATCH_SIZE,
+          skipSkhs,
+          targetSkhs,
+        });
+        if (!res || !res.ok) {
+          failStreak++;
+          _reqScanBanner = `⚠️ Đợt ${b + 1}/${totalBatches} lỗi: ${esc((res && res.error) || "mất kết nối D-Office")}.`;
+          if (failStreak >= 2) break;
+          continue;
+        }
+        failStreak = 0;
+        const m = mergeOnlineDofficePayload(res, null, { silent: true, skipCloudPush: true });
+        totalFtOk += m.ftUpgraded;
+        totalNewDocs += m.totalNew;
+        totalDues += m.pcnbDueFound;
+      }
     }
-    mergeOnlineDofficePayload(res, null);
+
+    if (totalFtOk > 0 || totalNewDocs > 0) {
+      _reqScanBanner = `☁️ Đang lưu kết quả (+${totalFtOk} ruột PDF, +${totalNewDocs} VB mới) lên Google Sheets cho toàn đơn vị...`;
+      renderReqsTab();
+      if (CLOUD_ENABLED) {
+        await pushCloudSharedUpdates(`Quet ruot PDF PCNB +${totalFtOk} FT`, `✅ Đã quét xong +${totalFtOk} ruột PDF PCNB (📌 ${totalDues} hạn nộp mới) & đồng bộ lên đám mây!`);
+      }
+      _reqScanBanner = `✅ ${_reqScanStop ? "Đã dừng" : "Hoàn tất"}: Đã đọc thành công <b>+${totalFtOk} ruột PDF PCNB</b>${totalNewDocs ? ` · +${totalNewDocs} VB mới` : ""}${totalDues ? ` · 📌 phát hiện ${totalDues} hạn nộp` : ""}!`;
+    } else {
+      _reqScanBanner = _reqScanStop
+        ? "⏹️ Đã dừng quét."
+        : "ℹ️ Không có thêm PDF chữ mới (nếu bản tiện ích chưa lên 1.5.3, hãy vào chrome://extensions bấm ↻ rồi F5 lại cả 2 tab).";
+    }
+  } finally {
+    _reqScanRunning = false;
+    _reqScanStop = false;
     renderReqsTab();
-    toast(`✅ Đã quét xong ${(res.stats && res.stats.ftExtracted) || 0} PDF PCNB — bảng yêu cầu & hạn nộp đã cập nhật!`);
   }
-  window.addEventListener("message", onRes);
-  window.postMessage({
-    type: "DLBL_REQ_ONLINE_SYNC",
-    reqId,
-    opts: { days: diffDays, includeEvnnpc: false, includePcnb: true, includeDlbl: false, includePdfFt: true, maxPdf: 300, skipSkhs },
-  }, window.location.origin);
 }
 
 function renderReqsTab() {
@@ -3632,23 +3714,31 @@ function renderReqsTab() {
 
   const tbodyHtml = rows.length ? rows.map((x, i) => {
     const d = x.d;
-    const reqHtml = x.ex.hasFt
-      ? (x.ex.reqs.length
-          ? `<div class="req-ty-box"><span style="color:#64748b;font-weight:700;">Trích yếu:</span> ${esc(d.ty)}</div>` +
-            x.ex.reqs.map(r => `<div class="req-bullet ${x.ex.hasPdfDue ? 'has-due' : ''}">${hlDueInline(r)}</div>`).join("")
-          : `<div class="req-ty-box">${esc(d.ty)}</div><div style="font-size:11.5px;color:#0f766e;">✅ Đã đọc ruột PDF — văn bản thông báo/chỉ đạo chung</div>`)
-      : `<div class="req-ty-box">${esc(d.ty)}</div><div style="font-size:11.5px;color:#b45309;">⏳ Chưa quét ruột PDF — bấm <b>🔍 Quét toàn bộ ruột PDF PCNB</b> ở trên để rút nội dung yêu cầu &amp; hạn nộp</div>`;
+    const reqHtml = x.ex.isScanPdf
+      ? `<div class="req-ty-box">${esc(d.ty)}</div><div style="font-size:11.5px;color:#6366f1;">🖼️ ${esc(x.ex.scanNote || "PDF dạng ảnh scan — bấm Xem PDF để đọc trực tiếp bản gốc")}</div>`
+      : (x.ex.hasFt
+          ? (x.ex.reqs.length
+              ? `<div class="req-ty-box"><span style="color:#64748b;font-weight:700;">Trích yếu:</span> ${esc(d.ty)}</div>` +
+                x.ex.reqs.map(r => `<div class="req-bullet ${x.ex.hasPdfDue ? 'has-due' : ''}">${hlDueInline(r)}</div>`).join("")
+              : `<div class="req-ty-box">${esc(d.ty)}</div><div style="font-size:11.5px;color:#0f766e;">✅ Đã đọc ruột PDF — văn bản thông báo/chỉ đạo chung</div>`)
+          : `<div class="req-ty-box">${esc(d.ty)}</div><div style="font-size:11.5px;color:#b45309;">⏳ Chưa quét ruột PDF — bấm <b>🔍 Quét toàn bộ ruột PDF PCNB</b> ở trên để rút nội dung yêu cầu &amp; hạn nộp</div>`);
 
     const rowCls = (x.ex.hasPdfDue && (x.sev === "overdue" || x.sev === "urgent"))
       ? "req-row-urg"
       : ((x.ex.hasPdfDue && x.sev === "soon") ? "req-row-soon" : "");
+
+    const scanBadge = x.ex.isScanPdf
+      ? '<span class="b" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;font-size:10.5px;">🖼️ PDF bản scan</span>'
+      : (x.ex.hasFt
+          ? '<span class="b" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:10.5px;">📄 Đã đọc PDF</span>'
+          : '<span class="b" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;font-size:10.5px;">⏳ Chưa quét</span>');
 
     return `<tr class="${rowCls}">
       <td style="text-align:center;color:#475569;font-weight:800;width:48px;">${i + 1}</td>
       <td style="width:175px;">
         <a href="#" class="req-open-pdf" data-id="${d.id}" style="font-weight:800;color:#0b63b8;text-decoration:none;font-size:13.5px;display:inline-block;">${esc(d.skh)}</a>
         <div style="font-size:11.5px;color:#475569;margin-top:4px;line-height:1.35;">${esc(d.dept || "")}</div>
-        <div style="margin-top:5px;">${x.ex.hasFt ? '<span class="b" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:10.5px;">📄 Đã đọc PDF</span>' : '<span class="b" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;font-size:10.5px;">⏳ Chưa quét</span>'}</div>
+        <div style="margin-top:5px;">${scanBadge}</div>
       </td>
       <td style="text-align:center;white-space:nowrap;width:100px;font-weight:700;color:#1e293b;">${esc(d.date || "")}</td>
       <td style="min-width:360px;">${reqHtml}</td>
@@ -3667,11 +3757,13 @@ function renderReqsTab() {
       <div>
         <h2 style="margin:0;font-size:18px;color:#0b63b8;">📋 Tổng hợp Yêu cầu &amp; Hạn nộp Văn bản PCNB</h2>
         <div id="reqScanStatus" style="font-size:12.5px;color:#475569;margin-top:3px;">
+          ${_reqScanBanner ? `<div style="color:#0b63b8;font-weight:700;margin-bottom:2px;">${_reqScanBanner}</div>` : ''}
           Rà soát văn bản PCNB từ <b>${isoToVn(reqSt.from)}</b> đến <b>${isoToVn(reqSt.to)}</b> (bỏ LĐX) · Đã đọc ruột PDF: <b style="color:#0a8f5b;">${cntScanned}/${cntTotal}</b>${cntMissing > 0 ? ` · Còn <b style="color:#b45309;">${cntMissing}</b> VB chưa đọc ruột PDF` : ' · ✅ Đã đọc đủ 100%'}
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-do" id="reqScanDofficeBtn" ${cntMissing === 0 ? 'title="Tất cả VB trong kỳ đã đọc ruột PDF; bấm để kiểm tra VB mới phát sinh"' : ''}>🔍 Quét toàn bộ ruột PDF PCNB (${cntMissing > 0 ? cntMissing + ' VB còn thiếu' : 'Cập nhật mới'})</button>
+        <button type="button" class="btn btn-do" id="reqScanDofficeBtn" ${_reqScanRunning ? 'disabled' : ''} ${cntMissing === 0 ? 'title="Tất cả VB trong kỳ đã đọc ruột PDF; bấm để kiểm tra VB mới phát sinh"' : ''}>${_reqScanRunning ? '⏳ Đang quét theo đợt 15 VB...' : `🔍 Quét toàn bộ ruột PDF PCNB (${cntMissing > 0 ? cntMissing + ' VB còn thiếu' : 'Cập nhật mới'})`}</button>
+        ${_reqScanRunning ? '<button type="button" class="btn btn-red" id="reqStopScanBtn">⏹️ Dừng quét</button>' : ''}
         <button type="button" class="btn btn-green" id="reqExportBtn">📥 Xuất Excel (.csv)</button>
       </div>
     </div>
@@ -3732,6 +3824,8 @@ function renderReqsTab() {
     </div>`;
 
   document.getElementById("reqScanDofficeBtn").onclick = scanPcnbReqsFromDoffice;
+  const stopBtn = document.getElementById("reqStopScanBtn");
+  if (stopBtn) stopBtn.onclick = () => { _reqScanStop = true; stopBtn.disabled = true; stopBtn.textContent = "⏹️ Đang dừng..."; };
   document.getElementById("reqExportBtn").onclick = () => {
     const list = window._lastReqExport || [];
     if (!list.length) { toast("Không có dữ liệu để xuất!"); return; }
@@ -5058,7 +5152,16 @@ function mergeOnlineDofficePayload(res, logEl, extraOpts) {
   const syncSt = getSyncStore();
   const cmap = getDocCustomMap();
   const existingMap = new Map();
-  LIB.docs.forEach(d => existingMap.set(canonSkhJs(d.skh) + "|" + String(d.year || ""), d));
+  const existingByDate = new Map();
+  LIB.docs.forEach(d => {
+    const ck = canonSkhJs(d.skh);
+    const dk = ck + "|" + String(d.year || "");
+    // Keep newest doc if two docs in the same year share identical canonical SKH (e.g. 2819/TB- PCNB vs 2819/TB-PCNB)
+    if (!existingMap.has(dk) || (d.date_iso || "") > (existingMap.get(dk).date_iso || "")) {
+      existingMap.set(dk, d);
+    }
+    if (d.date_iso) existingByDate.set(ck + "|" + d.date_iso, d);
+  });
   let maxId = LIB.docs.reduce((m, d) => Math.max(m, d.id || 0), 0);
   let addedEvn = 0, addedPcnb = 0, addedDlbl = 0, ftUpgraded = 0, skipped = 0;
   let pcnbReqUpdated = 0, pcnbDueFound = 0;
@@ -5069,22 +5172,22 @@ function mergeOnlineDofficePayload(res, logEl, extraOpts) {
     if (!skh || !ty) continue;
     const yr = item.year || (item.date_iso ? item.date_iso.slice(0, 4) : String(new Date().getFullYear()));
     const dkey = canonSkhJs(skh) + "|" + yr;
+    const dkeyExact = item.date_iso ? (canonSkhJs(skh) + "|" + item.date_iso) : "";
     const incomingFt = Array.isArray(item.ft) && item.ft.length ? item.ft : null;
 
-    if (existingMap.has(dkey)) {
-      const exDoc = existingMap.get(dkey);
+    const exMatch = (dkeyExact && existingByDate.get(dkeyExact)) || existingMap.get(dkey);
+    if (exMatch) {
+      const exDoc = exMatch;
       if (item.id_vb && !exDoc.id_vb) exDoc.id_vb = item.id_vb;
       // Even if doc already exists from Excel metadata, UPGRADE it with newly extracted PDF full-text!
       if (incomingFt) {
-        const joinedFt = incomingFt.map(c => c.t || "").join("\n").trim();
+        const joinedFt = incomingFt.map(c => c.t || "").join("\n").trim().slice(0, 4800);
         const curLen = (exDoc._cmFt || "").length + (exDoc.ft || []).reduce((s, c) => s + (c.t || "").length, 0);
-        if (joinedFt.length > 30 && (!exDoc._hasFtNow || joinedFt.length > curLen + 50)) {
+        if (joinedFt.length > 20 && (!exDoc._hasFtNow || joinedFt.length > curLen + 50)) {
           exDoc.ft = incomingFt;
           exDoc.has_ft = true;
           const ck = docCustomKey(exDoc);
           cmap[ck] = { ...(cmap[ck] || {}), fulltext: joinedFt, updated: new Date().toLocaleString("vi-VN") };
-          const sEx = (syncSt.docs || []).find(sd => (canonSkhJs(sd.skh) + "|" + String(sd.year || "")) === dkey);
-          if (sEx) { sEx.ft = incomingFt; sEx.has_ft = true; }
           indexSingleDoc(exDoc);
           const rq = syncPcnbReqAndDeadline(exDoc, syncSt);
           if (rq.updated) pcnbReqUpdated++;
@@ -5108,8 +5211,8 @@ function mergeOnlineDofficePayload(res, logEl, extraOpts) {
     };
     if (incomingFt) {
       rec.ft = incomingFt;
-      const joinedFt = incomingFt.map(c => c.t || "").join("\n").trim();
-      if (joinedFt.length > 30) {
+      const joinedFt = incomingFt.map(c => c.t || "").join("\n").trim().slice(0, 4800);
+      if (joinedFt.length > 20) {
         const ck = docCustomKey(rec);
         cmap[ck] = { ...(cmap[ck] || {}), fulltext: joinedFt, updated: new Date().toLocaleString("vi-VN") };
       }
@@ -5119,7 +5222,7 @@ function mergeOnlineDofficePayload(res, logEl, extraOpts) {
     if (rqNew.updated) pcnbReqUpdated++;
     if (rqNew.hasDue) pcnbDueFound++;
     LIB.docs.unshift(rec);
-    syncSt.docs.unshift({ ...rec, _nNum: undefined, _nTitle: undefined, _nSum: undefined, _nKw: undefined, _nSigner: undefined, _nAtt: undefined, _nAll: undefined, _nFt: undefined, _cmFt: undefined, _cmFtN: undefined, _hasFtNow: undefined });
+    syncSt.docs.unshift({ ...rec, ft: undefined, _nNum: undefined, _nTitle: undefined, _nSum: undefined, _nKw: undefined, _nSigner: undefined, _nAtt: undefined, _nAll: undefined, _nFt: undefined, _cmFt: undefined, _cmFtN: undefined, _hasFtNow: undefined });
     existingMap.set(dkey, rec);
     if (cls.group === "EVNNPC") addedEvn++; else if (cls.group === "DLBL") addedDlbl++; else addedPcnb++;
   }
@@ -5157,7 +5260,7 @@ function mergeOnlineDofficePayload(res, logEl, extraOpts) {
   const autoPub = document.getElementById("onChkAutoPub");
   let hasToken = false;
   try { const cfg = JSON.parse(localStorage.getItem(LS_GH_CFG) || "{}"); hasToken = !!(cfg.token && cfg.repo); } catch {}
-  if (totalNew > 0 || ftUpgraded > 0) {
+  if (!extraOpts.skipCloudPush && (totalNew > 0 || ftUpgraded > 0)) {
     if (CLOUD_ENABLED) {
       pushCloudSharedUpdates(`Dong bo Online D-Office +${totalNew} VB, +${ftUpgraded} FT`, `✅ Đã tự động cập nhật +${totalNew} VB & +${ftUpgraded} ruột PDF (kèm mục Yêu cầu PCNB) lên đám mây!`);
     } else if (autoPub && autoPub.checked && hasToken) {
