@@ -497,7 +497,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 07:41</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 07:54</strong>
     </div>
   </div>
 </div>
@@ -685,7 +685,8 @@
       <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;margin-bottom:10px;align-items:center;">
         <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="onChkPcnb" checked> <span>🏛️ Lấy văn bản PCNB</span></label>
         <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="onChkDlbl" checked> <span>⚡ Lấy văn bản ĐLBL (Đi &amp; Nội bộ)</span></label>
-        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="onChkAutoPub" checked> <span>🚀 Tự đẩy thẳng lên Vercel (nếu đã lưu GitHub Token)</span></label>
+        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;" title="Tự động mở luồng PDF trên D-Office trong bộ nhớ để trích xuất toàn bộ chữ bên trong văn bản (tìm được mọi câu chữ bên trong VB như 5147/PCNB-KT)"><input type="checkbox" id="onChkPdfFt" checked> <span>📄 <b>Trích xuất luôn toàn văn nội dung PDF</b></span></label>
+        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="onChkAutoPub" checked> <span>🚀 Tự đồng bộ lên Web cho toàn đơn vị</span></label>
       </div>
 
       <div id="onSyncLog" class="sync-log"></div>
@@ -865,7 +866,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207074138";
+const ENC_URL = "./data.enc?v=20261207075451";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -3343,18 +3344,19 @@ document.getElementById("syGoPub1").onclick = () => switchSyncPane("sp-pub");
 let EXT_READY = false;
 window._pendingOnlinePush = null;
 
-function buildBookmarkletCode(days, wantPcnb, wantDlbl) {
+function buildBookmarkletCode(days, wantPcnb, wantDlbl, wantPdfFt) {
   const targetOrigin = window.location.origin;
   const targetUrl = window.location.origin + window.location.pathname;
-  // Compact, self-contained Bookmarklet script running on https://doffice.npc.com.vn
+  // Compact, self-contained Bookmarklet running on https://doffice.npc.com.vn
+  // Fetches PCNB & ĐLBL documents AND automatically extracts full Vietnamese text from attached PDFs in memory!
   const fnBody = `(async function(){
 if(!location.hostname.includes("doffice.npc.com.vn")){alert("Hãy mở trang D-Office (doffice.npc.com.vn) rồi bấm nút này trên Thanh dấu trang!");return;}
-var T_ORI=${JSON.stringify(targetOrigin)},T_URL=${JSON.stringify(targetUrl)},DAYS=${Number(days)||30},WP=${!!wantPcnb},WD=${!!wantDlbl};
+var T_ORI=${JSON.stringify(targetOrigin)},T_URL=${JSON.stringify(targetUrl)},DAYS=${Number(days)||30},WP=${!!wantPcnb},WD=${!!wantDlbl},WFT=${!!wantPdfFt};
 var win=window.open(T_URL,"dlbl_thuvien_sync");
 var old=document.getElementById("dlbl_bm_bar");if(old)old.remove();
 var bar=document.createElement("div");bar.id="dlbl_bm_bar";
-bar.style.cssText="position:fixed;right:16px;bottom:16px;z-index:999999;background:#0b63b8;color:#fff;padding:12px 16px;border-radius:12px;font:700 13px Arial,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,0.35);max-width:380px;line-height:1.45;";
-bar.textContent="⏳ Đang kết nối phiên D-Office để lấy văn bản mới...";
+bar.style.cssText="position:fixed;right:16px;bottom:16px;z-index:999999;background:#0b63b8;color:#fff;padding:12px 16px;border-radius:12px;font:700 13px Arial,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,0.35);max-width:420px;line-height:1.45;";
+bar.textContent="⏳ Đang kết nối phiên D-Office để lấy văn bản & toàn văn PDF...";
 document.body.appendChild(bar);
 function findCtx(){
  var c={auth:null,nvid:null,madv:null,api:"https://gwdoffice.npc.com.vn"};
@@ -3404,6 +3406,28 @@ function fmtD(r){
  var dt=new Date(s);if(!isNaN(dt)){var dd=String(dt.getDate()).padStart(2,"0"),mm=String(dt.getMonth()+1).padStart(2,"0"),yy=String(dt.getFullYear());return{d:dd+"/"+mm+"/"+yy,i:yy+"-"+mm+"-"+dd,y:yy};}
  return{d:s,i:"",y:""};
 }
+async function ensurePdfJs(){
+ if(window.pdfjsLib)return window.pdfjsLib;
+ var entries=(performance.getEntriesByType?performance.getEntriesByType("resource"):[]).map(function(e){return e.name||"";});
+ var pdfUrl=entries.find(function(u){return /pdf-[0-9].*\\.min\\.js|pdf\\.min\\.js/i.test(u)&&!/worker/i.test(u);});
+ if(!pdfUrl)return null;
+ await new Promise(function(res){var sc=document.createElement("script");sc.src=pdfUrl;sc.onload=res;sc.onerror=res;document.head.appendChild(sc);});
+ return window.pdfjsLib||null;
+}
+async function extractPdfTextFromAb(lib,ab){
+ if(!lib||!ab||ab.byteLength<200)return"";
+ try{
+  var doc=await lib.getDocument({data:new Uint8Array(ab),disableWorker:true}).promise;
+  var out=[],maxP=Math.min(doc.numPages||1,15);
+  for(var p=1;p<=maxP;p++){
+   var pg=await doc.getPage(p);
+   var tc=await pg.getTextContent();
+   var s=(tc.items||[]).map(function(x){return x.str||"";}).join(" ").replace(/\\s+/g," ").trim();
+   if(s)out.push(s);
+  }
+  return out.join(" ").trim().slice(0,18000);
+ }catch(e){return"";}
+}
 var now=new Date(),from=DAYS>=360?new Date(now.getFullYear(),0,1):new Date(now.getTime()-DAYS*86400000);
 var cut=from.getFullYear()+"-"+String(from.getMonth()+1).padStart(2,"0")+"-"+String(from.getDate()).padStart(2,"0");
 var hdr={"Content-Type":"application/json","Accept":"application/json, text/plain, */*"};
@@ -3415,9 +3439,9 @@ async function qApi(ext){
  if(!r.ok)throw new Error("HTTP "+r.status);
  var j=await r.json();return Array.isArray(j)?j:(j.Data||j.data||[]);
 }
-var docs=[],seen={},pc=0,dl=0;
+var docs=[],seen={},pc=0,dl=0,ftOk=0;
 async function grab(ext,grp){
- bar.textContent="⏳ Đang lấy văn bản "+grp+" trực tuyến từ D-Office...";
+ bar.textContent="⏳ Đang lấy danh sách văn bản "+grp+" trực tuyến từ D-Office...";
  var arr=[];try{arr=await qApi(ext);}catch(e){arr=await qApi(Object.assign({},ext,{DateFrom:null,DateTo:null}));}
  if(!arr.length&&DAYS<360){try{arr=await qApi(Object.assign({},ext,{DateFrom:null,DateTo:null}));}catch(e){}}
  arr.forEach(function(it){
@@ -3425,22 +3449,66 @@ async function grab(ext,grp){
   if(!skh||!ty)return;
   var dt=fmtD(it.NGAY_VB||"");if(dt.i&&dt.i<cut)return;
   var k=skh.toUpperCase()+"|"+(dt.y||now.getFullYear());if(seen[k])return;seen[k]=1;
-  docs.push({skh:skh,ty:ty,date:dt.d,date_iso:dt.i,year:dt.y||String(now.getFullYear()),nbh:String(it.NOI_BAN_HANH||"").trim(),signer:String(it.NGUOI_KY||"").trim(),drafter:String(it.NGUOI_SOAN||"").trim(),group:grp});
+  docs.push({skh:skh,ty:ty,date:dt.d,date_iso:dt.i,year:dt.y||String(now.getFullYear()),nbh:String(it.NOI_BAN_HANH||"").trim(),signer:String(it.NGUOI_KY||"").trim(),drafter:String(it.NGUOI_SOAN||"").trim(),group:grp,id_vb:it.ID_VB||null,id_loai:it.ID_LOAI_VB||0});
   if(grp==="PCNB")pc++;else dl++;
  });
 }
 try{
+ // Also grab currently opened PDF preview textLayer right from screen if any modal is open!
+ var openLayers=Array.from(document.querySelectorAll(".textLayer"));
+ var openText=openLayers.map(function(el){return(el.innerText||"").replace(/\\s+/g," ").trim();}).filter(Boolean).join(" ").trim();
  if(WP)await grab({LoaiVB:"all",NoiGui:"Công ty Điện lực Ninh Bình"},"PCNB");
  if(WD){await grab({LoaiVB:"vbdi",NoiGui:null},"DLBL");await grab({LoaiVB:"vbnb",NoiGui:null},"DLBL");}
+ if(openText.length>80){
+  var mSkh=/Số\\s*:\\s*0*(\\d+\\s*\\/\\s*[A-Za-zĐđÂâĂăÊêÔôƠơƯư0-9+\\-]+)/.exec(openText.slice(0,800));
+  if(mSkh){
+   var oSkh=mSkh[1].replace(/\\s+/g,"").replace(/Ð/g,"Đ");
+   var ex=docs.find(function(x){return x.skh.toUpperCase()===oSkh.toUpperCase();});
+   if(ex){ex.ft=[{f:oSkh+".pdf",t:openText.slice(0,18000)}];ftOk++;}
+   else{docs.unshift({skh:oSkh,ty:openText.slice(0,140),date:"",date_iso:"",year:String(now.getFullYear()),nbh:"",signer:"",drafter:"",group:/(ĐLBL|DLBL|KVBL)/i.test(oSkh)?"DLBL":"PCNB",ft:[{f:oSkh+".pdf",t:openText.slice(0,18000)}]});ftOk++;}
+  }
+ }
+ if(WFT&&docs.length){
+  var pdfLib=await ensurePdfJs();
+  if(pdfLib&&ctx.nvid&&ctx.madv){
+   var targets=docs.filter(function(d){return d.id_vb&&!d.ft&&!/LĐX-/i.test(d.skh);}).slice(0,60);
+   var doneN=0,idx=0;
+   async function worker(){
+    while(idx<targets.length){
+     var d=targets[idx++];
+     try{
+      var fr=await fetch(ctx.api+"/v1/congviec/CongViec/FILE_CongViec?id_vanban="+d.id_vb+"&hstl=false",{headers:hdr,credentials:"include"});
+      if(fr.ok){
+       var fj=await fr.json(),flist=Array.isArray(fj)?fj:(fj.Data||fj.data||[]);
+       var pdfItem=flist.find(function(x){return/\\.pdf$/i.test(String(x.DUONG_DAN||x.TEN_FILE||x.TEN_FILE_GOC||""));})||flist[0];
+       var dd=pdfItem&&(pdfItem.DUONG_DAN||pdfItem.DuongDan||pdfItem.duongDan||pdfItem.FILE_PATH);
+       if(dd){
+        var pu=ctx.api+"/v1/files/FileVb/GetPreviewFileVBByDuongDan?ID_DV="+ctx.madv+"&ID_NV="+ctx.nvid+"&ID_LOAI_VB="+(d.id_loai||0)+"&DUONG_DAN="+encodeURIComponent(dd);
+        var pr=await fetch(pu,{headers:hdr,credentials:"include"});
+        if(pr.ok){
+         var ab=await pr.arrayBuffer();
+         var txt=await extractPdfTextFromAb(pdfLib,ab);
+         if(txt.length>40){d.ft=[{f:String(pdfItem.TEN_FILE_GOC||pdfItem.TEN_FILE||d.skh+".pdf"),t:txt}];ftOk++;}
+        }
+       }
+      }
+     }catch(e){}
+     doneN++;
+     bar.textContent="📄 Đang trích xuất toàn văn PDF từ D-Office: "+doneN+"/"+targets.length+" (đã đọc "+ftOk+" VB)...";
+    }
+   }
+   await Promise.all([worker(),worker(),worker(),worker()]);
+  }
+ }
  if(!win||win.closed)win=window.open(T_URL,"dlbl_thuvien_sync");
- var payload={type:"DLBL_ONLINE_SYNC_PUSH",res:{ok:true,docs:docs,tasks:[],stats:{pcnbFetched:pc,dlblFetched:dl},fetchedAt:new Date().toLocaleString("vi-VN")}};
+ var payload={type:"DLBL_ONLINE_SYNC_PUSH",res:{ok:true,docs:docs,tasks:[],stats:{pcnbFetched:pc,dlblFetched:dl,ftExtracted:ftOk},fetchedAt:new Date().toLocaleString("vi-VN")}};
  var acked=false;
- function onAck(e){if(e.origin===T_ORI&&e.data&&e.data.type==="DLBL_ONLINE_SYNC_ACK"){acked=true;window.removeEventListener("message",onAck);bar.style.background="#0a8f5b";bar.textContent="✅ Đã đồng bộ trực tuyến "+docs.length+" VB (PCNB: "+pc+", ĐLBL: "+dl+") sang Thư viện ĐLBL!";setTimeout(function(){bar.remove();},5000);}}
+ function onAck(e){if(e.origin===T_ORI&&e.data&&e.data.type==="DLBL_ONLINE_SYNC_ACK"){acked=true;window.removeEventListener("message",onAck);bar.style.background="#0a8f5b";bar.textContent="✅ Đã đồng bộ "+docs.length+" VB (PCNB: "+pc+", ĐLBL: "+dl+" · Toàn văn PDF: "+ftOk+" VB) sang Thư viện ĐLBL!";setTimeout(function(){bar.remove();},6000);}}
  window.addEventListener("message",onAck);
- bar.textContent="📤 Đang truyền "+docs.length+" văn bản sang tab Thư viện ĐLBL (hãy đảm bảo bạn đã đăng nhập Thư viện)...";
+ bar.textContent="📤 Đang truyền "+docs.length+" văn bản (có "+ftOk+" toàn văn PDF) sang tab Thư viện ĐLBL...";
  var tries=0,iv=setInterval(function(){tries++;if(acked||tries>45||!win||win.closed){clearInterval(iv);if(!acked)bar.textContent="⚠️ Hãy mở tab Thư viện ĐLBL và đăng nhập để nhận "+docs.length+" VB!";return;}try{win.postMessage(payload,T_ORI);}catch(e){}},650);
 }catch(err){
- bar.style.background="#dc2626";bar.textContent="❌ Lỗi lấy dữ liệu D-Office: "+(err.message||err)+" — Hãy bấm vào mục Tìm kiếm trên D-Office rồi bấm lại nút Đồng bộ!";setTimeout(function(){bar.remove();},7000);
+ bar.style.background="#dc2626";bar.textContent="❌ Lỗi lấy dữ liệu D-Office: "+(err.message||err)+" — Hãy mở mục Tìm kiếm hoặc xem trước 1 VB trên D-Office rồi bấm lại nút Đồng bộ!";setTimeout(function(){bar.remove();},7000);
 }
 })();`;
   return "javascript:" + encodeURIComponent(fnBody.replace(/\n+/g, ""));
@@ -3452,9 +3520,10 @@ function updateBookmarkletHref() {
   const days = document.getElementById("onDaysSel") ? document.getElementById("onDaysSel").value : "30";
   const wp = document.getElementById("onChkPcnb") ? document.getElementById("onChkPcnb").checked : true;
   const wd = document.getElementById("onChkDlbl") ? document.getElementById("onChkDlbl").checked : true;
-  link.href = buildBookmarkletCode(days, wp, wd);
+  const wft = document.getElementById("onChkPdfFt") ? document.getElementById("onChkPdfFt").checked : true;
+  link.href = buildBookmarkletCode(days, wp, wd, wft);
 }
-["onDaysSel","onChkPcnb","onChkDlbl"].forEach(id => {
+["onDaysSel","onChkPcnb","onChkDlbl","onChkPdfFt"].forEach(id => {
   const el = document.getElementById(id);
   if (el) el.addEventListener("change", updateBookmarkletHref);
 });
@@ -3484,9 +3553,11 @@ function renderExtStatus() {
 function mergeOnlineDofficePayload(res, logEl) {
   if (!LIB) { window._pendingOnlinePush = res; return; }
   const syncSt = getSyncStore();
-  const existingDocKeys = new Set(LIB.docs.map(d => canonSkhJs(d.skh) + "|" + String(d.year || "")));
+  const cmap = getDocCustomMap();
+  const existingMap = new Map();
+  LIB.docs.forEach(d => existingMap.set(canonSkhJs(d.skh) + "|" + String(d.year || ""), d));
   let maxId = LIB.docs.reduce((m, d) => Math.max(m, d.id || 0), 0);
-  let addedPcnb = 0, addedDlbl = 0, skipped = 0;
+  let addedPcnb = 0, addedDlbl = 0, ftUpgraded = 0, skipped = 0;
 
   for (const item of (res.docs || [])) {
     const skh = String(item.skh || "").trim().replace(/Ð/g, "Đ");
@@ -3494,7 +3565,26 @@ function mergeOnlineDofficePayload(res, logEl) {
     if (!skh || !ty) continue;
     const yr = item.year || (item.date_iso ? item.date_iso.slice(0, 4) : String(new Date().getFullYear()));
     const dkey = canonSkhJs(skh) + "|" + yr;
-    if (existingDocKeys.has(dkey)) { skipped++; continue; }
+    const incomingFt = Array.isArray(item.ft) && item.ft.length ? item.ft : null;
+
+    if (existingMap.has(dkey)) {
+      const exDoc = existingMap.get(dkey);
+      // Even if doc already exists from Excel metadata, UPGRADE it with newly extracted PDF full-text!
+      if (incomingFt && !exDoc._hasFtNow) {
+        const joinedFt = incomingFt.map(c => c.t || "").join("\n").trim();
+        if (joinedFt.length > 30) {
+          exDoc.ft = incomingFt;
+          exDoc.has_ft = true;
+          const ck = docCustomKey(exDoc);
+          cmap[ck] = { ...(cmap[ck] || {}), fulltext: joinedFt, updated: new Date().toLocaleString("vi-VN") };
+          indexSingleDoc(exDoc);
+          ftUpgraded++;
+          continue;
+        }
+      }
+      skipped++;
+      continue;
+    }
 
     const cls = classifyDocJs(skh, ty, item.nbh || "", item.drafter || "", item.group || "AUTO");
     const rec = {
@@ -3503,15 +3593,17 @@ function mergeOnlineDofficePayload(res, logEl) {
       group: cls.group, issuer: cls.group === "DLBL" ? "ĐLBL" : "PCNB", type: cls.type,
       dept: cls.dept, depts: cls.depts, dom: cls.dom, kw: [], sum: "", status: "Còn hiệu lực",
       note: "Đồng bộ Online D-Office (" + (res.fetchedAt || new Date().toLocaleDateString("vi-VN")) + ")",
-      is_key: false, has_ft: false, att: [],
+      is_key: false, has_ft: !!incomingFt, att: [],
     };
+    if (incomingFt) rec.ft = incomingFt;
     indexSingleDoc(rec);
     LIB.docs.unshift(rec);
     syncSt.docs.unshift({ ...rec, _nNum: undefined, _nTitle: undefined, _nSum: undefined, _nKw: undefined, _nSigner: undefined, _nAtt: undefined, _nAll: undefined, _nFt: undefined, _cmFt: undefined, _cmFtN: undefined, _hasFtNow: undefined });
-    existingDocKeys.add(dkey);
+    existingMap.set(dkey, rec);
     if (cls.group === "DLBL") addedDlbl++; else addedPcnb++;
   }
 
+  saveDocCustomMap(cmap);
   saveSyncStore(syncSt);
   refreshScopeCounts();
   updateTabCounts();
@@ -3520,17 +3612,16 @@ function mergeOnlineDofficePayload(res, logEl) {
   render();
 
   const totalNew = addedPcnb + addedDlbl;
-  const summaryHtml = `✅ <b>Đồng bộ trực tuyến thành công từ D-Office!</b><br>• Đọc trực tiếp từ D-Office: <b>${(res.docs || []).length}</b> văn bản<br>• Thêm mới vào thư viện: <b style="color:#15803d;">+${totalNew} văn bản mới</b> (PCNB: +${addedPcnb} · ĐLBL: +${addedDlbl})<br>• Bỏ qua trùng lặp: ${skipped} văn bản đã có sẵn.`;
+  const summaryHtml = `✅ <b>Đồng bộ trực tuyến thành công từ D-Office!</b><br>• Đọc từ D-Office: <b>${(res.docs || []).length}</b> văn bản<br>• Thêm mới: <b style="color:#15803d;">+${totalNew} văn bản mới</b> (PCNB: +${addedPcnb} · ĐLBL: +${addedDlbl})<br>• Bổ sung toàn văn nội dung PDF: <b style="color:#0f766e;">+${ftUpgraded} văn bản</b><br>• Bỏ qua trùng lặp: ${skipped} văn bản đã có đủ.`;
   if (logEl) { logEl.classList.add("show"); logEl.innerHTML = summaryHtml; }
-  toast(`✅ Đồng bộ Online D-Office: +${totalNew} văn bản mới!`);
+  toast(`✅ Đồng bộ Online: +${totalNew} VB mới · +${ftUpgraded} toàn văn PDF!`);
 
-  // Optional 1-click auto-push straight to Vercel if GitHub Token is saved
   const autoPub = document.getElementById("onChkAutoPub");
   let hasToken = false;
   try { const cfg = JSON.parse(localStorage.getItem(LS_GH_CFG) || "{}"); hasToken = !!(cfg.token && cfg.repo); } catch {}
-  if (totalNew > 0) {
+  if (totalNew > 0 || ftUpgraded > 0) {
     if (CLOUD_ENABLED) {
-      pushCloudSharedUpdates(`Dong bo Online D-Office +${totalNew} VB`, `✅ Đã đồng bộ Online +${totalNew} VB lên máy chủ cho toàn đơn vị!`);
+      pushCloudSharedUpdates(`Dong bo Online D-Office +${totalNew} VB, +${ftUpgraded} FT`, `✅ Đã đồng bộ +${totalNew} VB & +${ftUpgraded} toàn văn PDF lên máy chủ!`);
     } else if (autoPub && autoPub.checked && hasToken) {
       switchSyncPane("sp-pub");
       document.getElementById("ghPushBtn").click();
