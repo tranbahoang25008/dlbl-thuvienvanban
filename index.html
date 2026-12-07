@@ -502,6 +502,40 @@
     .pdf-modal-card { width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; padding: 10px; }
     .pdf-a4-sheet { padding: 22px 18px; font-size: 14.5px; }
   }
+  /* Crisp bordered spreadsheet-style table for Yêu cầu PCNB */
+  .req-tbl-wrap {
+    background: #fff; border-radius: 10px; border: 1.5px solid #94a3b8;
+    overflow-x: auto; box-shadow: 0 4px 14px rgba(15,23,42,0.06);
+  }
+  .req-tbl {
+    width: 100%; border-collapse: collapse; font-size: 13px; color: #0f172a;
+  }
+  .req-tbl thead th {
+    background: linear-gradient(135deg, #0b4f9c, #0b63b8);
+    color: #fff; font-weight: 700; font-size: 12.5px; letter-spacing: 0.2px;
+    padding: 12px 11px; text-align: center;
+    border: 1px solid rgba(255,255,255,0.22); border-bottom: 2px solid #073b78;
+    position: sticky; top: 0; z-index: 2; white-space: nowrap;
+  }
+  .req-tbl thead th.th-left { text-align: left; }
+  .req-tbl tbody td {
+    padding: 12px 12px; border: 1px solid #cbd5e1; vertical-align: top; line-height: 1.5;
+  }
+  .req-tbl tbody tr:nth-child(odd) { background: #ffffff; }
+  .req-tbl tbody tr:nth-child(even) { background: #f8fafc; }
+  .req-tbl tbody tr:hover { background: #eff6ff; }
+  .req-tbl tbody tr.req-row-urg td.req-due-td { background: #fef2f2; }
+  .req-tbl tbody tr.req-row-soon td.req-due-td { background: #fffbeb; }
+  .req-ty-box {
+    font-size: 12px; font-weight: 600; color: #334155;
+    background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px;
+    padding: 5px 9px; margin-bottom: 7px; line-height: 1.45;
+  }
+  .req-bullet {
+    font-size: 12.8px; color: #0f172a; line-height: 1.55;
+    margin-top: 5px; padding: 3px 0 3px 9px; border-left: 3px solid #0b63b8;
+  }
+  .req-bullet.has-due { border-left-color: #dc2626; }
 </style>
 </head>
 <body>
@@ -571,7 +605,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 18:40</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 18:45</strong>
     </div>
   </div>
 </div>
@@ -997,7 +1031,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207184049";
+const ENC_URL = "./data.enc?v=20261207184502";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -3596,29 +3630,33 @@ function renderReqsTab() {
     const d = x.d;
     const reqHtml = x.ex.hasFt
       ? (x.ex.reqs.length
-          ? `<div style="font-size:12px;color:#64748b;margin-bottom:4px;"><b>Trích yếu:</b> ${esc(d.ty)}</div>` +
-            x.ex.reqs.map(r => `<div style="font-size:12.5px;color:#0f172a;line-height:1.45;margin-top:3px;padding-left:8px;border-left:2.5px solid ${x.ex.hasPdfDue ? '#dc2626' : '#0b63b8'};">• ${hlDueInline(r)}</div>`).join("")
-          : `<div style="font-size:12.5px;color:#334155;">${esc(d.ty)}</div><div style="font-size:11px;color:#0f766e;margin-top:3px;">✅ Đã đọc ruột PDF — văn bản thông báo/chỉ đạo chung</div>`)
-      : `<div style="font-size:12.5px;color:#334155;">${esc(d.ty)}</div><div style="font-size:11px;color:#b45309;margin-top:3px;">⏳ Chưa quét ruột PDF — bấm <b>🔍 Quét toàn bộ ruột PDF PCNB</b> ở trên để rút nội dung yêu cầu &amp; hạn nộp</div>`;
+          ? `<div class="req-ty-box"><span style="color:#64748b;font-weight:700;">Trích yếu:</span> ${esc(d.ty)}</div>` +
+            x.ex.reqs.map(r => `<div class="req-bullet ${x.ex.hasPdfDue ? 'has-due' : ''}">${hlDueInline(r)}</div>`).join("")
+          : `<div class="req-ty-box">${esc(d.ty)}</div><div style="font-size:11.5px;color:#0f766e;">✅ Đã đọc ruột PDF — văn bản thông báo/chỉ đạo chung</div>`)
+      : `<div class="req-ty-box">${esc(d.ty)}</div><div style="font-size:11.5px;color:#b45309;">⏳ Chưa quét ruột PDF — bấm <b>🔍 Quét toàn bộ ruột PDF PCNB</b> ở trên để rút nội dung yêu cầu &amp; hạn nộp</div>`;
 
-    return `<tr>
-      <td style="text-align:center;color:#64748b;font-weight:700;width:42px;">${i + 1}</td>
-      <td style="white-space:nowrap;width:165px;">
-        <a href="#" class="req-open-pdf" data-id="${d.id}" style="font-weight:800;color:#0b63b8;text-decoration:none;font-size:13px;">${esc(d.skh)}</a>
-        <div style="font-size:11px;color:#475569;margin-top:3px;white-space:normal;">${esc(d.dept || "")}</div>
-        <div style="margin-top:3px;">${x.ex.hasFt ? '<span class="b" style="background:#ecfdf5;color:#047857;font-size:10.5px;">📄 Đã đọc PDF</span>' : '<span class="b" style="background:#fffbeb;color:#b45309;font-size:10.5px;">Chưa quét</span>'}</div>
+    const rowCls = (x.ex.hasPdfDue && (x.sev === "overdue" || x.sev === "urgent"))
+      ? "req-row-urg"
+      : ((x.ex.hasPdfDue && x.sev === "soon") ? "req-row-soon" : "");
+
+    return `<tr class="${rowCls}">
+      <td style="text-align:center;color:#475569;font-weight:800;width:48px;">${i + 1}</td>
+      <td style="width:175px;">
+        <a href="#" class="req-open-pdf" data-id="${d.id}" style="font-weight:800;color:#0b63b8;text-decoration:none;font-size:13.5px;display:inline-block;">${esc(d.skh)}</a>
+        <div style="font-size:11.5px;color:#475569;margin-top:4px;line-height:1.35;">${esc(d.dept || "")}</div>
+        <div style="margin-top:5px;">${x.ex.hasFt ? '<span class="b" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:10.5px;">📄 Đã đọc PDF</span>' : '<span class="b" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;font-size:10.5px;">⏳ Chưa quét</span>'}</div>
       </td>
-      <td style="white-space:nowrap;width:96px;font-weight:600;color:#334155;">${esc(d.date || "")}</td>
-      <td style="min-width:340px;">${reqHtml}</td>
-      <td style="width:160px;vertical-align:top;">${renderDueCell(x)}</td>
-      <td style="white-space:nowrap;width:115px;vertical-align:top;">
-        <div style="display:flex;flex-direction:column;gap:4px;">
-          <button type="button" class="btn btn-green req-open-pdf" data-id="${d.id}" style="padding:4px 8px;font-size:11.5px;justify-content:center;">📄 Xem PDF</button>
-          <button type="button" class="btn btn-g req-edit-doc" data-id="${d.id}" style="padding:4px 8px;font-size:11.5px;justify-content:center;">✏️ Sửa</button>
+      <td style="text-align:center;white-space:nowrap;width:100px;font-weight:700;color:#1e293b;">${esc(d.date || "")}</td>
+      <td style="min-width:360px;">${reqHtml}</td>
+      <td class="req-due-td" style="width:165px;text-align:center;">${renderDueCell(x)}</td>
+      <td style="white-space:nowrap;width:112px;text-align:center;">
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <button type="button" class="btn btn-green req-open-pdf" data-id="${d.id}" style="padding:5px 9px;font-size:11.5px;justify-content:center;">📄 Xem PDF</button>
+          <button type="button" class="btn btn-g req-edit-doc" data-id="${d.id}" style="padding:5px 9px;font-size:11.5px;justify-content:center;">✏️ Sửa</button>
         </div>
       </td>
     </tr>`;
-  }).join("") : `<tr><td colspan="6" style="text-align:center;padding:30px;color:#64748b;">Không có văn bản PCNB nào khớp bộ lọc hiện tại.</td></tr>`;
+  }).join("") : `<tr><td colspan="6" style="text-align:center;padding:32px;color:#64748b;">Không có văn bản PCNB nào khớp bộ lọc hiện tại.</td></tr>`;
 
   el.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
@@ -3673,16 +3711,16 @@ function renderReqsTab() {
       <input id="reqQIn" class="f-in" value="${esc(reqSt.q)}" placeholder="🔍 Lọc nhanh số VB (VD: 5147), nội dung yêu cầu, hạn nộp..." style="flex:1;min-width:200px;padding:6px 10px;font-size:12.5px;">
     </div>
 
-    <div class="tbl-wrap" style="background:#fff;border-radius:10px;border:1px solid #e2e8f0;overflow-x:auto;">
-      <table class="doc-tbl" style="width:100%;border-collapse:collapse;">
+    <div class="req-tbl-wrap">
+      <table class="req-tbl">
         <thead>
           <tr>
-            <th style="width:42px;text-align:center;">STT</th>
-            <th style="width:165px;">Số VB</th>
-            <th style="width:96px;">Ngày VB</th>
-            <th>Nội dung yêu cầu (rút từ ruột văn bản)</th>
-            <th style="width:160px;">Hạn nộp</th>
-            <th style="width:115px;">Thao tác</th>
+            <th style="width:48px;">STT</th>
+            <th class="th-left" style="width:175px;">Số VB</th>
+            <th style="width:100px;">Ngày VB</th>
+            <th class="th-left">Nội dung yêu cầu (rút từ ruột văn bản)</th>
+            <th style="width:165px;">Hạn nộp</th>
+            <th style="width:112px;">Thao tác</th>
           </tr>
         </thead>
         <tbody>${tbodyHtml}</tbody>
