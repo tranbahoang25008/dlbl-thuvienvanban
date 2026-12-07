@@ -428,6 +428,70 @@
     transition: opacity 0.2s; z-index: 999; box-shadow: 0 6px 20px rgba(0,0,0,0.25);
   }
   .toast.show { opacity: 1; }
+
+  /* ===== PDF VIEWER MODAL ===== */
+  .pdf-modal-card {
+    width: 96vw; max-width: 1140px; height: 92vh; max-height: 92vh;
+    background: #fff; border-radius: 14px; padding: 14px 16px;
+    box-shadow: 0 20px 55px rgba(0,0,0,0.42);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .pdf-top-bar {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; flex-wrap: wrap;
+  }
+  .pdf-top-title { min-width: 0; flex: 1; }
+  .pdf-top-title h3 { margin: 0 0 3px; font-size: 15px; color: var(--evn); }
+  .pdf-top-sub { font-size: 12px; color: #475569; line-height: 1.35; }
+  .pdf-top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pdf-mode-pill {
+    padding: 5px 11px; border-radius: 8px; border: 1px solid #cbd5e1;
+    background: #f8fafc; color: #334155; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .pdf-mode-pill.active { background: #0b63b8; color: #fff; border-color: #0b63b8; }
+  .pdf-att-bar {
+    display: none; gap: 6px; flex-wrap: wrap; align-items: center;
+    background: #f1f5f9; border-radius: 8px; padding: 6px 10px; font-size: 12px;
+  }
+  .pdf-att-bar.show { display: flex; }
+  .pdf-att-btn {
+    padding: 4px 10px; border-radius: 999px; border: 1px solid #cbd5e1;
+    background: #fff; color: #1e293b; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .pdf-att-btn.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+  .pdf-stage {
+    flex: 1; min-height: 0; background: #525659; border-radius: 10px;
+    overflow: hidden; position: relative; display: flex; flex-direction: column;
+  }
+  .pdf-iframe { width: 100%; height: 100%; border: 0; background: #525659; }
+  .pdf-status-strip {
+    background: #1e293b; color: #e2e8f0; padding: 8px 14px; font-size: 12.5px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .pdf-loading-box {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; color: #f8fafc; font-size: 14px; text-align: center; padding: 24px;
+  }
+  .pdf-a4-scroll {
+    flex: 1; overflow-y: auto; padding: 20px 16px 32px; background: #525659;
+  }
+  .pdf-a4-sheet {
+    max-width: 820px; margin: 0 auto; background: #fff; color: #111827;
+    padding: 42px 54px; border-radius: 4px; box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+    font-family: "Times New Roman", Georgia, serif; font-size: 15.5px; line-height: 1.65;
+  }
+  .pdf-a4-sheet p { margin: 0 0 10px; text-align: justify; text-indent: 24px; }
+  .pdf-a4-hdr {
+    display: flex; justify-content: space-between; gap: 16px; margin-bottom: 18px;
+    padding-bottom: 12px; border-bottom: 1px solid #e2e8f0; text-align: center; font-size: 13.5px;
+  }
+  .pdf-a4-title {
+    text-align: center; font-weight: 700; font-size: 16px; margin: 10px 0 16px; color: #0f172a;
+  }
+  @media (max-width: 720px) {
+    .pdf-modal-card { width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; padding: 10px; }
+    .pdf-a4-sheet { padding: 22px 18px; font-size: 14.5px; }
+  }
 </style>
 </head>
 <body>
@@ -497,7 +561,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 09:19</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 11:26</strong>
     </div>
   </div>
 </div>
@@ -550,15 +614,26 @@
   <div class="page-wrap" id="pageContent"></div>
 </section>
 
-<!-- Modal đọc toàn văn nội dung văn bản -->
+<!-- Modal xem toàn văn văn bản dạng PDF -->
 <div class="modal-bg" id="ftReadModal">
-  <div class="modal-card" style="max-width:760px;">
-    <h3 id="ftReadTitle">📖 Toàn văn nội dung văn bản</h3>
-    <div id="ftReadSub" style="font-size:12px;color:#475569;margin:-6px 0 10px;"></div>
-    <div id="ftReadBody" class="ft-reader-body"></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
-      <button type="button" class="btn btn-g" id="ftReadClose">Đóng</button>
+  <div class="pdf-modal-card">
+    <div class="pdf-top-bar">
+      <div class="pdf-top-title">
+        <h3 id="ftReadTitle">📄 Xem văn bản PDF</h3>
+        <div id="ftReadSub" class="pdf-top-sub"></div>
+      </div>
+      <div class="pdf-top-actions">
+        <button type="button" class="pdf-mode-pill active" id="ftModePdfBtn">📄 Xem file PDF</button>
+        <button type="button" class="pdf-mode-pill" id="ftModeTxtBtn">📝 Chữ &amp; Từ khóa</button>
+        <button type="button" class="btn btn-g" id="ftReloadPdfBtn" title="Tải lại file PDF gốc từ D-Office">🔄 Tải từ D-Office</button>
+        <button type="button" class="btn btn-g" id="ftDownloadPdfBtn" style="display:none;">⬇️ Tải PDF</button>
+        <button type="button" class="btn btn-g" id="ftUploadLocalPdfBtn" title="Chọn file PDF từ máy tính để xem & lưu sẵn">📂 Mở PDF trên máy</button>
+        <input type="file" id="ftLocalPdfInput" accept="application/pdf,.pdf" style="display:none;">
+        <button type="button" class="btn btn-g" id="ftReadClose">✕ Đóng</button>
+      </div>
     </div>
+    <div id="ftPdfAttBar" class="pdf-att-bar"></div>
+    <div id="ftReadBody" class="pdf-stage"></div>
   </div>
 </div>
 
@@ -866,7 +941,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207091922";
+const ENC_URL = "./data.enc?v=20261207112604";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1398,7 +1473,19 @@ function hl(orig, tokens) {
     for (let k = 0; k < ch.length; k++) { ns += ch[k]; map.push(i); }
   }
   const ranges = [];
-  for (const tk of tokens) { if (!tk) continue; let pos = 0; while ((pos = ns.indexOf(tk, pos)) !== -1) { ranges.push([map[pos], map[Math.min(pos + tk.length - 1, map.length - 1)] + 1]); pos += tk.length; } }
+  for (const tk of tokens) {
+    if (!tk) continue;
+    const isWord = /^[a-z0-9]+$/i.test(tk);
+    let pos = 0;
+    while ((pos = ns.indexOf(tk, pos)) !== -1) {
+      const prevCh = pos > 0 ? ns[pos - 1] : " ";
+      const nextCh = (pos + tk.length < ns.length) ? ns[pos + tk.length] : " ";
+      if (!isWord || (!/[a-z0-9]/.test(prevCh) && !/[a-z0-9]/.test(nextCh))) {
+        ranges.push([map[pos], map[Math.min(pos + tk.length - 1, map.length - 1)] + 1]);
+      }
+      pos += tk.length;
+    }
+  }
   if (!ranges.length) return esc(orig);
   ranges.sort((a, b) => a[0] - b[0]);
   const merged = [ranges[0]];
@@ -1424,7 +1511,7 @@ let bannerDismissed = false;
 function getDocCustomMap() {
   try { return JSON.parse(localStorage.getItem(LS_DOC_CUSTOM) || "{}"); } catch { return {}; }
 }
-function saveDocCustomMap(m) { localStorage.setItem(LS_DOC_CUSTOM, JSON.stringify(m)); }
+function saveDocCustomMap(m) { try { localStorage.setItem(LS_DOC_CUSTOM, JSON.stringify(m)); } catch (e) { console.warn("LS_DOC_CUSTOM quota:", e); } }
 function getTaskStore() {
   try { return JSON.parse(localStorage.getItem(LS_TASK_STORE) || '{"overrides":{},"custom":[]}'); }
   catch { return { overrides: {}, custom: [] }; }
@@ -2117,7 +2204,7 @@ function renderListResults() {
         <div class="d-act">
           <a class="btn btn-do" href="${doUrl(d.skh)}" target="_blank" rel="noopener">🌐 Mở trên D-Office</a>
           <button class="btn btn-g cp-b" data-cp="${esc(d.skh + ' - ' + d.ty)}">📋 Copy trích yếu</button>
-          ${d._hasFtNow ? `<button class="btn btn-green ft-b" data-id="${d.id}">📖 Xem toàn văn</button>` : ''}
+          <button class="btn ${d._hasFtNow ? 'btn-green' : 'btn-g'} ft-b" data-id="${d.id}">${d._hasFtNow ? '📄 Xem toàn văn (PDF)' : '📄 Xem file PDF'}</button>
           ${canEditDoc ? `<button class="btn btn-g de-b" data-id="${d.id}">📝 Nội dung &amp; Hạn xử lý</button>` : ''}
           ${(d.att && d.att.length) ? `<button class="btn btn-g at-b" data-id="at-${d.id}">📎 Danh mục phụ lục (${d.att.length})</button>` : ''}
         </div>
@@ -2241,22 +2328,304 @@ function renderListTab() {
   renderListResults();
 }
 
-// ===== FULL-TEXT READER & PER-DOCUMENT CONTENT/DEADLINE EDITOR MODALS =====
+// ===== EMBEDDED NATIVE PDF VIEWER (D-OFFICE LIVE + INDEXEDDB CACHE + A4 FALLBACK) =====
+const PDF_IDB_NAME = "dlbl_pdf_cache_v1";
+const PDF_IDB_STORE = "pdfs";
+
+function openPdfIdb() {
+  return new Promise((resolve, reject) => {
+    try {
+      const req = indexedDB.open(PDF_IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(PDF_IDB_STORE)) db.createObjectStore(PDF_IDB_STORE, { keyPath: "key" });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    } catch (e) { reject(e); }
+  });
+}
+async function pdfCacheGet(key) {
+  try {
+    const db = await openPdfIdb();
+    return await new Promise((res) => {
+      const tx = db.transaction(PDF_IDB_STORE, "readonly");
+      const r = tx.objectStore(PDF_IDB_STORE).get(key);
+      r.onsuccess = () => res(r.result || null);
+      r.onerror = () => res(null);
+    });
+  } catch { return null; }
+}
+async function pdfCachePut(entry) {
+  try {
+    const db = await openPdfIdb();
+    await new Promise((res) => {
+      const tx = db.transaction(PDF_IDB_STORE, "readwrite");
+      tx.objectStore(PDF_IDB_STORE).put(entry);
+      tx.oncomplete = res; tx.onerror = res;
+    });
+  } catch {}
+}
+
+function base64ToPdfBlob(b64) {
+  const bin = atob(b64);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Blob([u8], { type: "application/pdf" });
+}
+
+function requestDocPdfFromDoffice(opts) {
+  return new Promise((resolve) => {
+    const reqId = "pdf_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+    const timer = setTimeout(() => {
+      window.removeEventListener("message", onMsg);
+      resolve({ ok: false, error: "Hết thời gian chờ phản hồi từ Tiện ích D-Office (45 giây). Hãy kiểm tra tab D-Office đang mở hoặc bấm F5 tải lại cả 2 tab!" });
+    }, 45000);
+    function onMsg(ev) {
+      if (ev.source !== window || !ev.data || ev.data.type !== "DLBL_DOC_PDF_RESULT" || ev.data.reqId !== reqId) return;
+      clearTimeout(timer);
+      window.removeEventListener("message", onMsg);
+      resolve(ev.data.res || { ok: false, error: "Không nhận được phản hồi PDF." });
+    }
+    window.addEventListener("message", onMsg);
+    window.postMessage({ type: "DLBL_REQ_DOC_PDF", reqId, opts: opts || {} }, window.location.origin);
+  });
+}
+
+let _curPdfState = { doc: null, mode: "pdf", blobUrl: null, fileName: "", files: [], activeDd: "", lastErr: "" };
+
+function revokeCurPdfBlob() {
+  if (_curPdfState.blobUrl) {
+    try { URL.revokeObjectURL(_curPdfState.blobUrl); } catch {}
+    _curPdfState.blobUrl = null;
+  }
+}
+
+function formatTextAsA4Html(d, tokens) {
+  const rawList = [];
+  if (d._cmFt) rawList.push({ f: "Nội dung văn bản", t: d._cmFt });
+  (d.ft || []).forEach(c => {
+    if (!d._cmFt || (c.t && !d._cmFt.includes(c.t.slice(0, 80)))) rawList.push(c);
+  });
+  if (!rawList.length) {
+    return `<div style="text-align:center;color:#64748b;padding:30px 10px;"><em>Văn bản này chưa có nội dung chữ trích xuất. Hãy mở tab D-Office rồi bấm <b>🔄 Tải từ D-Office</b> để xem trực tiếp file PDF gốc!</em></div>`;
+  }
+  const blocks = rawList.map(item => {
+    const txt = String(item.t || "").trim();
+    // Split into clean paragraphs on numbered sections, bullet dashes, and sentence breaks
+    const pretty = txt
+      .replace(/\s+(Kính gửi\s*:)/gi, "\n$1")
+      .replace(/\s+(Thực hiện\s|Căn cứ\s|Xét đề nghị\s|Nơi nhận\s*:|TM\.\s|KT\.\s|GIÁM ĐỐC|PHÓ GIÁM ĐỐC)/g, "\n$1")
+      .replace(/\s+(\d{1,2}\.\s+[A-ZĐÂĂÊÔƠƯ])/g, "\n$1")
+      .replace(/\s+([IVX]+\.\s+[A-ZĐÂĂÊÔƠƯ])/g, "\n$1")
+      .replace(/\s+(-\s+[A-ZĐÂĂÊÔƠƯ])/g, "\n$1");
+    const paras = pretty.split(/\n+/).map(p => p.trim()).filter(Boolean)
+      .map(p => `<p>${hl(p, tokens)}</p>`).join("");
+    return (rawList.length > 1 ? `<div style="font-family:Arial,sans-serif;font-size:12px;font-weight:700;color:#0f766e;background:#f0fdfa;padding:5px 10px;border-radius:6px;margin:12px 0 8px;">📄 ${esc(item.f)}</div>` : "") + paras;
+  }).join("");
+
+  const orgName = d.group === "DLBL" ? "ĐIỆN LỰC BÌNH LỤC" : "CÔNG TY ĐIỆN LỰC NINH BÌNH";
+  return `
+    <div class="pdf-a4-sheet">
+      <div class="pdf-a4-hdr">
+        <div>
+          <div style="font-weight:700;text-transform:uppercase;">${esc(orgName)}</div>
+          <div style="margin-top:4px;">Số: <b>${esc(d.skh)}</b></div>
+        </div>
+        <div>
+          <div style="font-weight:700;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+          <div style="font-weight:700;text-decoration:underline;">Độc lập - Tự do - Hạnh phúc</div>
+          ${d.date ? `<div style="font-style:italic;margin-top:4px;">Ngày ${esc(d.date)}</div>` : ""}
+        </div>
+      </div>
+      <div class="pdf-a4-title">${hl(d.ty, tokens)}</div>
+      ${blocks}
+    </div>`;
+}
+
+function renderPdfAttBar() {
+  const bar = document.getElementById("ftPdfAttBar");
+  const files = _curPdfState.files || [];
+  if (files.length <= 1) {
+    bar.classList.remove("show");
+    bar.innerHTML = "";
+    return;
+  }
+  bar.classList.add("show");
+  bar.innerHTML = `<span style="font-weight:700;color:#334155;">📎 Tệp PDF của văn bản (${files.length}):</span>` +
+    files.map((f, idx) => `<button type="button" class="pdf-att-btn ${f.dd === _curPdfState.activeDd ? 'active' : ''}" data-idx="${idx}">${f.chinh ? '⭐ ' : '📄 '}${esc(f.name)}</button>`).join("");
+  bar.querySelectorAll(".pdf-att-btn").forEach(btn => {
+    btn.onclick = () => {
+      const f = files[parseInt(btn.dataset.idx, 10)];
+      if (f && _curPdfState.doc) loadDocPdfIntoViewer(_curPdfState.doc, { forceDoffice: false, fileObj: f });
+    };
+  });
+}
+
+function renderPdfModalView() {
+  const d = _curPdfState.doc;
+  if (!d) return;
+  const body = document.getElementById("ftReadBody");
+  const dlBtn = document.getElementById("ftDownloadPdfBtn");
+  document.getElementById("ftModePdfBtn").classList.toggle("active", _curPdfState.mode === "pdf");
+  document.getElementById("ftModeTxtBtn").classList.toggle("active", _curPdfState.mode === "txt");
+  renderPdfAttBar();
+
+  if (_curPdfState.mode === "pdf" && _curPdfState.blobUrl) {
+    dlBtn.style.display = "inline-flex";
+    body.innerHTML = `<iframe class="pdf-iframe" src="${_curPdfState.blobUrl}#view=FitH" title="${esc(_curPdfState.fileName || d.skh)}"></iframe>`;
+    return;
+  }
+  dlBtn.style.display = _curPdfState.blobUrl ? "inline-flex" : "none";
+
+  const tokens = parseQGroups(st.q).allTokens;
+  const statusBanner = _curPdfState.mode === "pdf"
+    ? `<div class="pdf-status-strip">
+        <span>⚠️ ${_curPdfState.lastErr ? esc(_curPdfState.lastErr) : 'Chưa tải được file PDF gốc từ D-Office — đang hiển thị bản trình bày trang giấy A4.'}</span>
+        <span style="display:flex;gap:6px;flex-wrap:wrap;">
+          <a class="btn btn-do" href="${doUrl(d.skh)}" target="_blank" rel="noopener" style="padding:4px 10px;font-size:11.5px;">🌐 Mở D-Office</a>
+          <button type="button" class="btn btn-green" id="ftBannerRetryBtn" style="padding:4px 10px;font-size:11.5px;">🔄 Tải PDF gốc</button>
+          <button type="button" class="btn btn-g" id="ftBannerLocalBtn" style="padding:4px 10px;font-size:11.5px;">📂 Chọn PDF trên máy</button>
+        </span>
+      </div>`
+    : `<div class="pdf-status-strip" style="background:#0f766e;">
+        <span>📝 Đang xem bản chữ trích xuất (bôi vàng từ khóa tìm kiếm${st.q ? ': "' + esc(st.q) + '"' : ''})</span>
+        ${_curPdfState.blobUrl ? `<button type="button" class="btn btn-g" id="ftBackPdfBtn" style="padding:4px 10px;font-size:11.5px;">📄 Quay lại xem file PDF gốc</button>` : ''}
+      </div>`;
+
+  body.innerHTML = `${statusBanner}<div class="pdf-a4-scroll">${formatTextAsA4Html(d, tokens)}</div>`;
+  const rb = document.getElementById("ftBannerRetryBtn");
+  if (rb) rb.onclick = () => loadDocPdfIntoViewer(d, { forceDoffice: true });
+  const lb = document.getElementById("ftBannerLocalBtn");
+  if (lb) lb.onclick = () => document.getElementById("ftLocalPdfInput").click();
+  const bp = document.getElementById("ftBackPdfBtn");
+  if (bp) bp.onclick = () => { _curPdfState.mode = "pdf"; renderPdfModalView(); };
+}
+
+async function loadDocPdfIntoViewer(d, opts) {
+  opts = opts || {};
+  const body = document.getElementById("ftReadBody");
+  const baseKey = canonSkhJs(d.skh) + "|" + String(d.year || "");
+  const fileObj = opts.fileObj || null;
+  const cacheKey = fileObj ? (baseKey + "|" + fileObj.dd) : (baseKey + "|MAIN");
+
+  _curPdfState.mode = "pdf";
+  _curPdfState.lastErr = "";
+
+  // 1. Check browser IndexedDB cache first (instant open!)
+  if (!opts.forceDoffice) {
+    const cached = await pdfCacheGet(cacheKey);
+    if (cached && cached.blob) {
+      revokeCurPdfBlob();
+      _curPdfState.blobUrl = URL.createObjectURL(cached.blob);
+      _curPdfState.fileName = cached.fileName || (d.skh + ".pdf");
+      if (Array.isArray(cached.files) && cached.files.length) _curPdfState.files = cached.files;
+      _curPdfState.activeDd = (fileObj && fileObj.dd) || cached.duong_dan || (_curPdfState.files[0] ? _curPdfState.files[0].dd : "");
+      renderPdfModalView();
+      return;
+    }
+  }
+
+  // 2. If Chrome Extension bridge is ready, fetch the real signed PDF live from D-Office!
+  if (EXT_READY) {
+    body.innerHTML = `<div class="pdf-loading-box"><div style="font-size:32px;">📄</div><div><b>Đang tải file PDF gốc của ${esc(d.skh)} từ D-Office...</b></div><div style="font-size:12px;color:#cbd5e1;">Đang kết nối phiên D-Office đang mở (mất khoảng 1–2 giây, sau đó sẽ lưu đệm sẵn trên trình duyệt)</div></div>`;
+    const res = await requestDocPdfFromDoffice({
+      skh: d.skh,
+      year: d.year,
+      id_vb: d.id_vb || null,
+      duong_dan: fileObj ? fileObj.dd : null,
+      loai_vb: fileObj ? fileObj.loai : 0,
+      fileName: fileObj ? fileObj.name : null,
+    });
+    if (_curPdfState.doc !== d) return; // user closed or switched doc while loading
+    if (res && res.ok && res.pdfBase64) {
+      const blob = base64ToPdfBlob(res.pdfBase64);
+      revokeCurPdfBlob();
+      _curPdfState.blobUrl = URL.createObjectURL(blob);
+      _curPdfState.fileName = res.fileName || (d.skh + ".pdf");
+      if (res.id_vb && !d.id_vb) d.id_vb = res.id_vb;
+      if (Array.isArray(res.files) && res.files.length) _curPdfState.files = res.files;
+      _curPdfState.activeDd = res.duong_dan || (fileObj && fileObj.dd) || (_curPdfState.files[0] ? _curPdfState.files[0].dd : "");
+      await pdfCachePut({
+        key: cacheKey,
+        blob,
+        fileName: _curPdfState.fileName,
+        duong_dan: _curPdfState.activeDd,
+        files: _curPdfState.files,
+        id_vb: d.id_vb || null,
+        savedAt: Date.now(),
+      });
+      renderPdfModalView();
+      return;
+    }
+    _curPdfState.lastErr = (res && res.error) || "Không tải được file PDF từ D-Office.";
+  } else {
+    _curPdfState.lastErr = "Trình duyệt này chưa bật Tiện ích cầu nối D-Office (bản 1.3.0) để tải trực tiếp PDF gốc — đang hiển thị bản trình bày trang giấy A4.";
+  }
+
+  renderPdfModalView();
+}
+
 function openFtReader(docId) {
   const d = LIB.docs.find(x => x.id === docId);
   if (!d) return;
-  const tokens = parseQGroups(st.q).allTokens;
-  document.getElementById("ftReadTitle").textContent = `📖 Toàn văn: ${d.skh}`;
+  revokeCurPdfBlob();
+  _curPdfState = { doc: d, mode: "pdf", blobUrl: null, fileName: d.skh + ".pdf", files: [], activeDd: "", lastErr: "" };
+  document.getElementById("ftReadTitle").textContent = `📄 ${d.skh}`;
   document.getElementById("ftReadSub").textContent = d.ty;
-  const parts = [];
-  if (d._cmFt) parts.push(`<div class="ft-file-hdr">📝 Nội dung bổ sung trên trình duyệt</div><div>${hl(d._cmFt, tokens)}</div>`);
-  (d.ft || []).forEach(c => {
-    parts.push(`<div class="ft-file-hdr">📄 ${esc(c.f)}</div><div>${hl(c.t, tokens)}</div>`);
-  });
-  document.getElementById("ftReadBody").innerHTML = parts.join("") || "<em>Chưa có nội dung toàn văn.</em>";
+  document.getElementById("ftPdfAttBar").classList.remove("show");
+  document.getElementById("ftPdfAttBar").innerHTML = "";
+  document.getElementById("ftDownloadPdfBtn").style.display = "none";
   document.getElementById("ftReadModal").classList.add("open");
+  loadDocPdfIntoViewer(d, { forceDoffice: false });
 }
-document.getElementById("ftReadClose").onclick = () => document.getElementById("ftReadModal").classList.remove("open");
+
+document.getElementById("ftModePdfBtn").onclick = () => {
+  _curPdfState.mode = "pdf";
+  if (!_curPdfState.blobUrl && _curPdfState.doc && EXT_READY && !_curPdfState.lastErr) {
+    loadDocPdfIntoViewer(_curPdfState.doc, { forceDoffice: false });
+  } else {
+    renderPdfModalView();
+  }
+};
+document.getElementById("ftModeTxtBtn").onclick = () => {
+  _curPdfState.mode = "txt";
+  renderPdfModalView();
+};
+document.getElementById("ftReloadPdfBtn").onclick = () => {
+  if (_curPdfState.doc) loadDocPdfIntoViewer(_curPdfState.doc, { forceDoffice: true });
+};
+document.getElementById("ftDownloadPdfBtn").onclick = () => {
+  if (!_curPdfState.blobUrl) return;
+  const a = document.createElement("a");
+  a.href = _curPdfState.blobUrl;
+  a.download = (_curPdfState.fileName || "vanban.pdf").replace(/[\\/:*?"<>|]+/g, "_");
+  document.body.appendChild(a); a.click(); a.remove();
+};
+document.getElementById("ftUploadLocalPdfBtn").onclick = () => {
+  document.getElementById("ftLocalPdfInput").value = "";
+  document.getElementById("ftLocalPdfInput").click();
+};
+document.getElementById("ftLocalPdfInput").onchange = async (e) => {
+  const f = e.target.files && e.target.files[0];
+  const d = _curPdfState.doc;
+  if (!f || !d) return;
+  const blob = new Blob([await f.arrayBuffer()], { type: "application/pdf" });
+  revokeCurPdfBlob();
+  _curPdfState.blobUrl = URL.createObjectURL(blob);
+  _curPdfState.fileName = f.name;
+  _curPdfState.mode = "pdf";
+  _curPdfState.lastErr = "";
+  const baseKey = canonSkhJs(d.skh) + "|" + String(d.year || "") + "|MAIN";
+  await pdfCachePut({ key: baseKey, blob, fileName: f.name, files: _curPdfState.files, id_vb: d.id_vb || null, savedAt: Date.now() });
+  renderPdfModalView();
+  toast(`✅ Đã nạp và lưu sẵn file PDF "${f.name}" cho ${d.skh}!`);
+};
+document.getElementById("ftReadClose").onclick = () => {
+  document.getElementById("ftReadModal").classList.remove("open");
+  revokeCurPdfBlob();
+  _curPdfState.doc = null;
+};
 
 let editingDocId = null;
 function openDocEditModal(docId) {
@@ -2984,7 +3353,7 @@ function getSyncStore() {
   try { return JSON.parse(localStorage.getItem(LS_SYNC_STORE) || '{"docs":[],"tasks":[]}'); }
   catch { return { docs: [], tasks: [] }; }
 }
-function saveSyncStore(s) { localStorage.setItem(LS_SYNC_STORE, JSON.stringify(s)); }
+function saveSyncStore(s) { try { localStorage.setItem(LS_SYNC_STORE, JSON.stringify(s)); } catch (e) { console.warn("LS_SYNC_STORE quota:", e); } }
 function canonSkhJs(skh) {
   let s = String(skh || "").trim().toUpperCase().replace(/Ð/g, "Đ").replace(/\s+/g, "").replace(/^0+(\d)/, "$1");
   if (s.includes("-") && s.includes("+")) {
@@ -3447,21 +3816,33 @@ window._pendingOnlinePush = null;
 function buildBookmarkletCode(days, wantPcnb, wantDlbl, wantPdfFt) {
   const targetOrigin = window.location.origin;
   const targetUrl = window.location.origin + window.location.pathname;
-  // Compact, self-contained Bookmarklet running on https://doffice.npc.com.vn
-  // Fetches PCNB & ĐLBL documents AND automatically extracts full Vietnamese text from attached PDFs in memory!
+  // Compact, self-contained Bookmarklet running on https://doffice.npc.com.vn (NO // comments inside fnBody!)
   const fnBody = `(async function(){
 if(!location.hostname.includes("doffice.npc.com.vn")){alert("Hãy mở trang D-Office (doffice.npc.com.vn) rồi bấm nút này trên Thanh dấu trang!");return;}
 var T_ORI=${JSON.stringify(targetOrigin)},T_URL=${JSON.stringify(targetUrl)},DAYS=${Number(days)||30},WP=${!!wantPcnb},WD=${!!wantDlbl},WFT=${!!wantPdfFt};
 var win=window.open(T_URL,"dlbl_thuvien_sync");
 var old=document.getElementById("dlbl_bm_bar");if(old)old.remove();
 var bar=document.createElement("div");bar.id="dlbl_bm_bar";
-bar.style.cssText="position:fixed;right:16px;bottom:16px;z-index:999999;background:#0b63b8;color:#fff;padding:12px 16px;border-radius:12px;font:700 13px Arial,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,0.35);max-width:420px;line-height:1.45;";
+bar.style.cssText="position:fixed;right:16px;bottom:16px;z-index:999999;background:#0b63b8;color:#fff;padding:12px 16px;border-radius:12px;font:700 13px Arial,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,0.35);max-width:440px;line-height:1.45;";
 bar.textContent="⏳ Đang kết nối phiên D-Office để lấy văn bản & toàn văn PDF...";
 document.body.appendChild(bar);
 function findCtx(){
  var c={auth:null,nvid:null,madv:null,api:"https://gwdoffice.npc.com.vn"};
+ try{
+  var rs=(performance.getEntriesByType?performance.getEntriesByType("resource"):[]);
+  for(var ri=rs.length-1;ri>=0;ri--){
+   var rn=rs[ri]&&rs[ri].name||"";
+   if(rn.includes("gwdoffice")){
+    var qu=new URL(rn,location.origin);c.api=qu.origin;
+    var qn=qu.searchParams.get("nvid")||qu.searchParams.get("ID_NV")||qu.searchParams.get("idnv");
+    var qd=qu.searchParams.get("madv")||qu.searchParams.get("ID_DV")||qu.searchParams.get("id_DV");
+    if(!c.nvid&&qn&&/^\\d+$/.test(qn))c.nvid=qn;
+    if(!c.madv&&qd&&/^\\d+$/.test(qd))c.madv=qd;
+   }
+  }
+ }catch(e){}
  function walk(o,dep){
-  if(!o||dep>4)return;
+  if(!o||dep>5)return;
   if(typeof o==="string"){if(!c.auth&&/^eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\./.test(o.trim()))c.auth="Bearer "+o.trim();return;}
   if(typeof o!=="object")return;
   if(!c.auth){var t=o.accessToken||o.access_token||o.token||o.Token||o.jwt;if(typeof t==="string"&&t.length>20)c.auth=t.startsWith("Bearer ")?t:"Bearer "+t;}
@@ -3510,9 +3891,7 @@ async function ensurePdfJs(){
  var wk="https://doffice.npc.com.vn/assets/pdf.worker-2.10.562.min.js";
  var lib=window.pdfjsLib||window["pdfjs-dist/build/pdf"];
  if(lib){try{if(lib.GlobalWorkerOptions)lib.GlobalWorkerOptions.workerSrc=wk;}catch(e){}return lib;}
- var entries=(performance.getEntriesByType?performance.getEntriesByType("resource"):[]).map(function(e){return e.name||"";});
- var pdfUrl=entries.find(function(u){return /pdf-[0-9].*\\.min\\.js|pdf\\.min\\.js/i.test(u)&&!/worker/i.test(u);})||"https://doffice.npc.com.vn/assets/pdf-2.10.562.min.js";
- await new Promise(function(res){var sc=document.createElement("script");sc.src=pdfUrl;sc.onload=res;sc.onerror=res;document.head.appendChild(sc);});
+ await new Promise(function(res){var sc=document.createElement("script");sc.src="https://doffice.npc.com.vn/assets/pdf-2.10.562.min.js";sc.onload=res;sc.onerror=res;document.head.appendChild(sc);});
  lib=window.pdfjsLib||window["pdfjs-dist/build/pdf"];
  if(lib){try{if(lib.GlobalWorkerOptions)lib.GlobalWorkerOptions.workerSrc=wk;}catch(e){}}
  return lib||null;
@@ -3522,25 +3901,35 @@ function findDuongDanItems(obj,out,dep){
  if(Array.isArray(obj)){obj.forEach(function(x){findDuongDanItems(x,out,dep+1);});return;}
  if(typeof obj==="object"){
   var dd=obj.DUONG_DAN||obj.DuongDan||obj.duongDan||obj.FILE_PATH;
-  if(typeof dd==="string"&&dd.length>3)out.push({dd:dd,name:String(obj.TEN_FILE_GOC||obj.TEN_FILE||obj.TenFile||"file.pdf"),loai:obj.ID_LOAI_VB||obj.IdLoaiVb||0});
+  if(typeof dd==="string"&&dd.length>3)out.push({dd:dd,name:String(obj.TEN_FILE_GOC||obj.TEN_FILE||obj.TenFile||"file.pdf"),loai:obj.ID_LOAI_VB||obj.IdLoaiVb||0,chinh:obj.FILE_CHINH?1:0,ext:String(obj.LOAI_FILE||"").toLowerCase()});
   for(var k in obj){try{findDuongDanItems(obj[k],out,dep+1);}catch(e){}}
  }
 }
+function hasPdfMagic(arr){
+ var lim=Math.min(arr.length-4,64);
+ for(var i=0;i<=lim;i++){if(arr[i]===0x25&&arr[i+1]===0x50&&arr[i+2]===0x44&&arr[i+3]===0x46)return i;}
+ return -1;
+}
 async function extractPdfTextFromAb(lib,ab){
- if(!lib||!ab||ab.byteLength<100)return"";
- var u8=new Uint8Array(ab);
- if(u8[0]===0x7b||u8[0]===0x22){
-  try{
-   var jObj=JSON.parse(new TextDecoder().decode(u8));
-   var b64=typeof jObj==="string"?jObj:(jObj.Data||jObj.data||jObj.file||jObj.base64||"");
-   if(typeof b64==="string"&&b64.length>100){
-    var bin=atob(b64.replace(/^data:[^,]+,/,""));
-    u8=new Uint8Array(bin.length);for(var bi=0;bi<bin.length;bi++)u8[bi]=bin.charCodeAt(bi);
+ if(!lib||!ab||ab.byteLength<64)return"";
+ var u8=new Uint8Array(ab),mIdx=hasPdfMagic(u8);
+ if(mIdx>0)u8=u8.slice(mIdx);
+ if(mIdx<0){
+  var raw=new TextDecoder("utf-8").decode(u8).replace(/^\\uFEFF/,"").trim();
+  if(raw[0]==="{"||raw[0]==="["||raw[0]==="\\""){
+   try{var jo=JSON.parse(raw);raw=typeof jo==="string"?jo:(jo.Data||jo.data||jo.file||jo.base64||jo.FileContent||"");}catch(e){}
+  }
+  if(typeof raw==="string"){
+   raw=raw.replace(/^data:[^,]+,/,"").replace(/\\s+/g,"");
+   if(raw.length>80){
+    try{var bin=atob(raw),dec=new Uint8Array(bin.length);for(var bi=0;bi<bin.length;bi++)dec[bi]=bin.charCodeAt(bi);u8=dec;mIdx=hasPdfMagic(u8);if(mIdx>0)u8=u8.slice(mIdx);}
+    catch(e){if(!window.__dlblPdfErr)window.__dlblPdfErr="Base64 loi: "+String(e&&e.message||e);return"";}
    }
-  }catch(e){}
+  }
  }
+ if(hasPdfMagic(u8)<0){if(!window.__dlblPdfErr)window.__dlblPdfErr="Khong phai PDF (head="+new TextDecoder("utf-8").decode(u8.slice(0,36)).replace(/[^\\x20-\\x7E]/g,"?")+")";return"";}
  try{
-  var doc=await lib.getDocument({data:u8}).promise;
+  var doc=await lib.getDocument({data:u8,cMapUrl:"https://doffice.npc.com.vn/assets/cmaps/",cMapPacked:true,standardFontDataUrl:"https://doffice.npc.com.vn/assets/standard_fonts/"}).promise;
   var out=[],maxP=Math.min(doc.numPages||1,15);
   for(var p=1;p<=maxP;p++){
    var pg=await doc.getPage(p);
@@ -3548,8 +3937,9 @@ async function extractPdfTextFromAb(lib,ab){
    var s=(tc.items||[]).map(function(x){return x.str||"";}).join(" ").replace(/\\s+/g," ").trim();
    if(s)out.push(s);
   }
-  return out.join(" ").trim().slice(0,22000);
- }catch(e){window.__dlblPdfErr=String(e&&e.message||e);return"";}
+  try{await doc.destroy();}catch(e){}
+  return out.join(" ").trim().slice(0,12000);
+ }catch(e){if(!window.__dlblPdfErr)window.__dlblPdfErr="PDFjs: "+String(e&&e.message||e);return"";}
 }
 var now=new Date(),from=DAYS>=360?new Date(now.getFullYear(),0,1):new Date(now.getTime()-DAYS*86400000);
 var cut=from.getFullYear()+"-"+String(from.getMonth()+1).padStart(2,"0")+"-"+String(from.getDate()).padStart(2,"0");
@@ -3562,7 +3952,7 @@ async function qApi(ext){
  if(!r.ok)throw new Error("HTTP "+r.status);
  var j=await r.json();return Array.isArray(j)?j:(j.Data||j.data||[]);
 }
-var docs=[],seen={},pc=0,dl=0,ftOk=0;
+var docs=[],seen={},pc=0,dl=0,ftOk=0;window.__dlblPdfErr="";
 async function grab(ext,grp){
  bar.textContent="⏳ Đang lấy danh sách văn bản "+grp+" trực tuyến từ D-Office...";
  var arr=[];try{arr=await qApi(ext);}catch(e){arr=await qApi(Object.assign({},ext,{DateFrom:null,DateTo:null}));}
@@ -3572,57 +3962,57 @@ async function grab(ext,grp){
   if(!skh||!ty)return;
   var dt=fmtD(it.NGAY_VB||"");if(dt.i&&dt.i<cut)return;
   var k=skh.toUpperCase()+"|"+(dt.y||now.getFullYear());if(seen[k])return;seen[k]=1;
-  docs.push({skh:skh,ty:ty,date:dt.d,date_iso:dt.i,year:dt.y||String(now.getFullYear()),nbh:String(it.NOI_BAN_HANH||"").trim(),signer:String(it.NGUOI_KY||"").trim(),drafter:String(it.NGUOI_SOAN||"").trim(),group:grp,id_vb:it.ID_VB||null,id_loai:it.ID_LOAI_VB||0});
+  docs.push({skh:skh,ty:ty,date:dt.d,date_iso:dt.i,year:dt.y||String(now.getFullYear()),nbh:String(it.NOI_BAN_HANH||"").trim(),signer:String(it.NGUOI_KY||"").trim(),drafter:String(it.NGUOI_SOAN||"").trim(),group:grp,id_vb:it.ID_VB||it.ID_VANBAN||null,id_loai:it.ID_LOAI_VB||0});
   if(grp==="PCNB")pc++;else dl++;
  });
 }
 try{
- // Also grab currently opened PDF preview textLayer right from screen if any modal is open!
  var openLayers=Array.from(document.querySelectorAll(".textLayer"));
  var openText=openLayers.map(function(el){return(el.innerText||"").replace(/\\s+/g," ").trim();}).filter(Boolean).join(" ").trim();
  if(WP)await grab({LoaiVB:"all",NoiGui:"Công ty Điện lực Ninh Bình"},"PCNB");
  if(WD){await grab({LoaiVB:"vbdi",NoiGui:null},"DLBL");await grab({LoaiVB:"vbnb",NoiGui:null},"DLBL");}
  if(openText.length>80){
-  var mSkh=/Số\\s*:\\s*0*(\\d+\\s*\\/\\s*[A-Za-zĐđÂâĂăÊêÔôƠơƯư0-9+\\-]+)/.exec(openText.slice(0,800));
-  if(mSkh){
-   var oSkh=mSkh[1].replace(/\\s+/g,"").replace(/Ð/g,"Đ");
-   var ex=docs.find(function(x){return x.skh.toUpperCase()===oSkh.toUpperCase();});
-   if(ex){ex.ft=[{f:oSkh+".pdf",t:openText.slice(0,18000)}];ftOk++;}
-   else{docs.unshift({skh:oSkh,ty:openText.slice(0,140),date:"",date_iso:"",year:String(now.getFullYear()),nbh:"",signer:"",drafter:"",group:/(ĐLBL|DLBL|KVBL)/i.test(oSkh)?"DLBL":"PCNB",ft:[{f:oSkh+".pdf",t:openText.slice(0,18000)}]});ftOk++;}
-  }
+  var cHead=openText.slice(0,1200).replace(/\\s+/g,"").toUpperCase();
+  var ex=docs.find(function(x){return cHead.includes(x.skh.replace(/\\s+/g,"").toUpperCase());});
+  if(ex){ex.ft=[{f:ex.skh+".pdf",t:openText.slice(0,22000)}];ftOk++;}
  }
+ var pdfDiag="";
  if(WFT&&docs.length){
   var pdfLib=await ensurePdfJs();
-  var pdfDiag="";
   if(!pdfLib)pdfDiag="Khong nap duoc pdfjsLib";
-  else if(!ctx.nvid||!ctx.madv)pdfDiag="Chua bat duoc nvid/madv (hay bam nut Tim kiem tren D-Office 1 lan)";
+  else if(!ctx.nvid||!ctx.madv)pdfDiag="Chua bat duoc nvid/madv";
   if(pdfLib&&ctx.nvid&&ctx.madv){
-   var targets=docs.filter(function(d){return d.id_vb&&!d.ft&&!/LĐX-/i.test(d.skh);}).slice(0,150);
+   var targets=docs.filter(function(d){return d.id_vb&&!d.ft&&!/LĐX-/i.test(d.skh);}).sort(function(a,b){return(b.date_iso||"").localeCompare(a.date_iso||"")||((Number(b.id_vb)||0)-(Number(a.id_vb)||0));}).slice(0,100);
    var doneN=0,idx=0;
+   async function getFiles(idVb){
+    var ff=[];
+    try{var fr=await fetch(ctx.api+"/v1/congviec/CongViec/FILE_CongViec?id_vanban="+idVb+"&hstl=false",{headers:hdr,credentials:"include"});if(fr.ok)findDuongDanItems(await fr.json(),ff,0);else if(!pdfDiag)pdfDiag="FILE_CongViec HTTP "+fr.status;}catch(e){}
+    if(!ff.length){try{var fr2=await fetch(ctx.api+"/v1/vanban/VBDE/ListFileVB?id_VB="+idVb,{headers:hdr,credentials:"include"});if(fr2.ok)findDuongDanItems(await fr2.json(),ff,0);}catch(e){}}
+    return ff;
+   }
    async function worker(){
     while(idx<targets.length){
      var d=targets[idx++];
      try{
-      var fr=await fetch(ctx.api+"/v1/congviec/CongViec/FILE_CongViec?id_vanban="+d.id_vb+"&hstl=false",{headers:hdr,credentials:"include"});
-      if(fr.ok){
-       var fj=await fr.json(),foundFiles=[];
-       findDuongDanItems(fj,foundFiles,0);
-       var pdfItem=foundFiles.find(function(x){return/\\.pdf$/i.test(x.dd)||/\\.pdf$/i.test(x.name);})||foundFiles[0];
-       if(pdfItem&&pdfItem.dd){
-        var loaiId=pdfItem.loai||d.id_loai||451061;
-        var pu=ctx.api+"/v1/files/FileVb/GetPreviewFileVBByDuongDan?ID_DV="+ctx.madv+"&ID_NV="+ctx.nvid+"&ID_LOAI_VB="+loaiId+"&DUONG_DAN="+encodeURIComponent(pdfItem.dd);
+      var foundFiles=await getFiles(d.id_vb);
+      var isP=function(x){return x.ext==="pdf"||/\\.pdf$/i.test(x.dd)||/\\.pdf$/i.test(x.name);};
+      var pdfItem=foundFiles.find(function(x){return x.chinh===1&&isP(x);})||foundFiles.find(isP)||foundFiles[0];
+      if(pdfItem&&pdfItem.dd){
+       var lTry=[pdfItem.loai||d.id_loai||451061];if(lTry.indexOf(451061)<0)lTry.push(451061);
+       for(var li=0;li<lTry.length;li++){
+        var pu=ctx.api+"/v1/files/FileVb/GetPreviewFileVBByDuongDan?ID_DV="+ctx.madv+"&ID_NV="+ctx.nvid+"&ID_LOAI_VB="+lTry[li]+"&DUONG_DAN="+encodeURIComponent(pdfItem.dd);
         var pr=await fetch(pu,{headers:hdr,credentials:"include"});
         if(pr.ok){
          var ab=await pr.arrayBuffer();
          var txt=await extractPdfTextFromAb(pdfLib,ab);
-         if(txt.length>30){d.ft=[{f:pdfItem.name||d.skh+".pdf",t:txt}];ftOk++;}
-         else if(!pdfDiag&&window.__dlblPdfErr)pdfDiag="PDFjs: "+window.__dlblPdfErr;
+         if(txt.length>30){d.ft=[{f:pdfItem.name||d.skh+".pdf",t:txt}];ftOk++;break;}
+         else if(!pdfDiag&&window.__dlblPdfErr)pdfDiag=window.__dlblPdfErr;
         }else if(!pdfDiag)pdfDiag="Preview HTTP "+pr.status;
        }
-      }else if(!pdfDiag)pdfDiag="FILE_CongViec HTTP "+fr.status;
+      }
      }catch(e){if(!pdfDiag)pdfDiag=String(e&&e.message||e);}
      doneN++;
-     bar.textContent="📄 Đang trích xuất toàn văn PDF từ D-Office: "+doneN+"/"+targets.length+" (đã đọc "+ftOk+" VB)...";
+     bar.textContent="📄 Đang đọc toàn văn PDF từ D-Office: "+doneN+"/"+targets.length+" (đã đọc "+ftOk+" VB)...";
     }
    }
    await Promise.all([worker(),worker(),worker(),worker()]);
@@ -3636,7 +4026,7 @@ try{
  bar.textContent="📤 Đang truyền "+docs.length+" văn bản (có "+ftOk+" toàn văn PDF) sang tab Thư viện ĐLBL...";
  var tries=0,iv=setInterval(function(){tries++;if(acked||tries>45||!win||win.closed){clearInterval(iv);if(!acked)bar.textContent="⚠️ Hãy mở tab Thư viện ĐLBL và đăng nhập để nhận "+docs.length+" VB!";return;}try{win.postMessage(payload,T_ORI);}catch(e){}},650);
 }catch(err){
- bar.style.background="#dc2626";bar.textContent="❌ Lỗi lấy dữ liệu D-Office: "+(err.message||err)+" — Hãy mở mục Tìm kiếm hoặc xem trước 1 VB trên D-Office rồi bấm lại nút Đồng bộ!";setTimeout(function(){bar.remove();},7000);
+ bar.style.background="#dc2626";bar.textContent="❌ Lỗi lấy dữ liệu D-Office: "+(err.message||err)+" — Hãy bấm Tìm kiếm hoặc xem trước 1 VB trên D-Office rồi bấm lại nút Đồng bộ!";setTimeout(function(){bar.remove();},7000);
 }
 })();`;
   return "javascript:" + encodeURIComponent(fnBody.replace(/\n+/g, ""));
@@ -3697,10 +4087,12 @@ function mergeOnlineDofficePayload(res, logEl) {
 
     if (existingMap.has(dkey)) {
       const exDoc = existingMap.get(dkey);
+      if (item.id_vb && !exDoc.id_vb) exDoc.id_vb = item.id_vb;
       // Even if doc already exists from Excel metadata, UPGRADE it with newly extracted PDF full-text!
-      if (incomingFt && !exDoc._hasFtNow) {
+      if (incomingFt) {
         const joinedFt = incomingFt.map(c => c.t || "").join("\n").trim();
-        if (joinedFt.length > 30) {
+        const curLen = (exDoc._cmFt || "").length + (exDoc.ft || []).reduce((s, c) => s + (c.t || "").length, 0);
+        if (joinedFt.length > 30 && (!exDoc._hasFtNow || joinedFt.length > curLen + 50)) {
           exDoc.ft = incomingFt;
           exDoc.has_ft = true;
           const ck = docCustomKey(exDoc);
@@ -3723,7 +4115,7 @@ function mergeOnlineDofficePayload(res, logEl) {
       group: cls.group, issuer: cls.group === "DLBL" ? "ĐLBL" : "PCNB", type: cls.type,
       dept: cls.dept, depts: cls.depts, dom: cls.dom, kw: [], sum: "", status: "Còn hiệu lực",
       note: "Đồng bộ Online D-Office (" + (res.fetchedAt || new Date().toLocaleDateString("vi-VN")) + ")",
-      is_key: false, has_ft: !!incomingFt, att: [],
+      is_key: false, has_ft: !!incomingFt, att: [], id_vb: item.id_vb || null,
     };
     if (incomingFt) {
       rec.ft = incomingFt;
