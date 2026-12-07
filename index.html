@@ -497,7 +497,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 07:54</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 08:30</strong>
     </div>
   </div>
 </div>
@@ -866,7 +866,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207075451";
+const ENC_URL = "./data.enc?v=20261207083031";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1340,8 +1340,13 @@ async function activateCode() {
   }
 }
 
-// ===== UTILITIES =====
-function norm(s) { return s ? String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/\s+/g, " ").trim() : ""; }
+// ===== UTILITIES (HỖ TRỢ TÌM KIẾM CÓ DẤU & KHÔNG DẤU — KỂ CẢ Đ/Ð) =====
+function norm(s) {
+  return s ? String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đð]/g, "d").replace(/\s+/g, " ").trim() : "";
+}
+function normKeepAccent(s) {
+  return s ? String(s).toLowerCase().replace(/ð/g, "đ").replace(/\s+/g, " ").trim() : "";
+}
 function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function escRx(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 function makeRx(tk) { const e = escRx(tk); return (tk.length <= 3 && /^[a-z0-9]+$/i.test(tk)) ? new RegExp("(^|[^a-z0-9])" + e + "(?=$|[^a-z0-9])", "i") : new RegExp("(^|[^a-z0-9])" + e, "i"); }
@@ -1352,7 +1357,7 @@ function hl(orig, tokens) {
   if (!orig || !tokens.length) return esc(orig);
   const chars = Array.from(orig); let ns = ""; const map = [];
   for (let i = 0; i < chars.length; i++) {
-    const ch = chars[i].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+    const ch = chars[i].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đð]/g, "d");
     for (let k = 0; k < ch.length; k++) { ns += ch[k]; map.push(i); }
   }
   const ranges = [];
@@ -1374,7 +1379,7 @@ function fbCopy(s) { const ta = document.createElement("textarea"); ta.value = s
 
 const OTHER_PLAN_TYPES = new Set(["Kế hoạch","Phương án","Lệnh sản xuất","Công điện","Chỉ thị","Chương trình","Báo cáo","Tờ trình","Nghị quyết","Giấy ủy quyền & Giấy mời","Phiếu đăng ký / Khác","Tờ trình / Quy định / Khác"]);
 const ORG_DEPTS = new Set(["Đảng ủy PCNB (ĐU)","Công đoàn PCNB (CĐ)","Đoàn Thanh niên PCNB (ĐTN)"]);
-let st = { scope: "PCNB", tab: "overview", q: "", dept: "ALL", dom: "ALL", year: "ALL", sort: "rel", hideLdx: false, onlyFt: false, onlyTodoDl: false, view: "card", page: 1, pageSize: 50 };
+let st = { scope: "PCNB", tab: "overview", q: "", dept: "ALL", dom: "ALL", year: "ALL", sort: "rel", hideLdx: false, onlyFt: false, onlyTodoDl: false, exactAccent: false, view: "card", page: 1, pageSize: 50 };
 let dlSt = { q: "", status: "todo", dept: "ALL", owner: "ALL", mineOnly: false };
 let bannerDismissed = false;
 
@@ -1711,9 +1716,14 @@ function getFiltered() {
 
   let out = [];
   window._lastSearchRelaxed = false;
+  const rawExactTks = st.exactAccent ? st.q.trim().split(/\s+/).map(normKeepAccent).filter(Boolean) : [];
   for (const { d, effDl } of pool) {
     let sc = 0, snippet = null, hitFtOnly = false;
     if (tokens.length > 0) {
+      if (st.exactAccent && rawExactTks.length) {
+        const hayAcc = normKeepAccent([d.skh, d.ty, d.sum, (d.kw || []).join(" "), d.signer, d.drafter, d._cmFt || "", (d.ft || []).map(c => c.t).join(" ")].join(" "));
+        if (!rawExactTks.every(tk => hayAcc.includes(tk))) continue;
+      }
       const matchMeta = tokens.every((tk, i) => testTk(d._nAll, tk, rxs[i]));
       const matchCombined = matchMeta || (d._hasFtNow && tokens.every((tk, i) => testTk(d._nAll, tk, rxs[i]) || testTk(d._nFt, tk, rxs[i])));
       if (!matchCombined) continue;
@@ -2046,13 +2056,15 @@ function renderListResults() {
   }
 
   const ftHitsCnt = matched.filter(m => m.snippet).length;
+  const scopedAll = getScopedDocs();
+  const ftScopeCnt = scopedAll.filter(d => d._hasFtNow).length;
   const ftTotalCnt = LIB.docs.filter(d => d._hasFtNow).length;
   const relaxedNote = window._lastSearchRelaxed
-    ? `<div style="background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#1e3a8a;">💡 <b>Gợi ý tìm kiếm thông minh theo từ khóa chính:</b> Không có văn bản nào khớp đủ 100% cả câu dài bạn vừa nhập — hệ thống đang xếp hạng các văn bản liên quan gần nhất. <i>(Lưu ý: hiện có <b>${ftTotalCnt}/${LIB.docs.length.toLocaleString("vi-VN")}</b> VB đã nạp file toàn văn; các VB còn lại mới chỉ có tiêu đề từ Excel D-Office — có thể nạp thêm PDF/Word vào thư mục <code>kho_file_toan_van</code> hoặc bấm <b>📝 Nội dung &amp; Hạn xử lý</b>.)</i></div>`
+    ? `<div style="background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#1e3a8a;">💡 <b>Gợi ý tìm kiếm thông minh theo từ khóa chính:</b> Không có văn bản nào khớp đủ 100% cả câu dài bạn vừa nhập — hệ thống đang xếp hạng các văn bản liên quan gần nhất. <i>(Lưu ý: kho hiện tại có <b>${ftScopeCnt}/${scopedAll.length.toLocaleString("vi-VN")}</b> VB đã nạp toàn văn PDF; để đọc thêm toàn văn PDF từ D-Office hãy bấm <b>⚡ Đồng bộ D-Office → ĐLBL</b> trên Thanh dấu trang Chrome.)</i></div>`
     : "";
   const resEl = document.getElementById("listResultsArea");
   if (!resEl) return;
-  resEl.innerHTML = `${relaxedNote}<div class="result-bar"><span>Tìm thấy <strong>${total.toLocaleString("vi-VN")}</strong> văn bản${st.q ? ` khớp từ khóa <strong>"${esc(st.q)}"</strong>` : ''}${ftHitsCnt ? ` (trong đó <strong>${ftHitsCnt}</strong> VB khớp nội dung bên trong)` : ''}${total ? ` — hiển thị ${start+1}–${Math.min(start+st.pageSize, total)}` : ''}</span><span style="font-size:11.5px;color:#0f766e;">📄 Đã có toàn văn: <b>${ftTotalCnt}</b> / ${LIB.docs.length.toLocaleString("vi-VN")} VB</span></div>${bodyHtml}${pagerHtml}`;
+  resEl.innerHTML = `${relaxedNote}<div class="result-bar"><span>Tìm thấy <strong>${total.toLocaleString("vi-VN")}</strong> văn bản${st.q ? ` khớp từ khóa <strong>"${esc(st.q)}"</strong>` : ''}${ftHitsCnt ? ` (trong đó <strong>${ftHitsCnt}</strong> VB khớp nội dung bên trong)` : ''}${total ? ` — hiển thị ${start+1}–${Math.min(start+st.pageSize, total)}` : ''}</span><span style="font-size:11.5px;color:#0f766e;">🔤 ${st.exactAccent ? 'Khớp chính xác dấu' : 'Tìm cả có dấu & không dấu'} · 📄 Toàn văn: <b>${ftScopeCnt}</b> / ${scopedAll.length.toLocaleString("vi-VN")} VB (tổng ${ftTotalCnt})</span></div>${bodyHtml}${pagerHtml}`;
   resEl.querySelectorAll(".kw").forEach(k => k.onclick = () => { st.q = k.dataset.kw; document.getElementById("qInput").value = st.q; st.page = 1; renderListResults(); });
   resEl.querySelectorAll(".cp-b").forEach(b => b.onclick = () => copyStr(b.dataset.cp));
   resEl.querySelectorAll(".at-b").forEach(b => b.onclick = () => { const box = document.getElementById(b.dataset.id); if (box) box.classList.toggle("open"); });
@@ -2107,13 +2119,17 @@ function renderListTab() {
       <div class="s-row">
         <div class="s-box">
           <span class="s-ico">🔍</span>
-          <input id="qInput" type="text" value="${esc(st.q)}" placeholder="Gõ từ khóa (tìm cả tiêu đề &amp; NỘI DUNG BÊN TRONG VB: Noja, 300mm2, 80 trieu, Pinpost, chong set van, 5028...)">
+          <input id="qInput" type="text" value="${esc(st.q)}" placeholder="Gõ có dấu hoặc không dấu (VD: Màn hình vi tính DELL, man hinh vi tinh dell, can cu hop dong, Noja, 5147, 738...)">
           <button id="qClr" class="s-clr ${st.q?'show':''}">✕</button>
         </div>
         <select id="deptSel"><option value="ALL">${deptAllLbl}</option>${deptOptsHtml}</select>
         <select id="domSel"><option value="ALL">${domAllLbl}</option>${domOptsHtml}</select>
         <select id="yearSel"><option value="ALL" ${st.year==='ALL'?'selected':''}>Tất cả năm</option><option value="2026" ${st.year==='2026'?'selected':''}>Năm 2026</option><option value="2025" ${st.year==='2025'?'selected':''}>Năm 2025</option></select>
         <select id="sortSel"><option value="rel" ${st.sort==='rel'?'selected':''}>Phù hợp nhất</option><option value="newest" ${st.sort==='newest'?'selected':''}>Mới nhất</option><option value="oldest" ${st.sort==='oldest'?'selected':''}>Cũ nhất</option><option value="num" ${st.sort==='num'?'selected':''}>Số ký hiệu</option></select>
+        <select id="accentSel" title="Chọn chế độ tìm kiếm tiếng Việt có dấu hoặc không dấu">
+          <option value="any" ${!st.exactAccent?'selected':''}>🔤 Có dấu / Không dấu</option>
+          <option value="exact" ${st.exactAccent?'selected':''}>🔤 Chính xác có dấu</option>
+        </select>
         <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;" title="Chỉ hiện các văn bản đã có toàn văn nội dung bên trong"><input type="checkbox" id="ftChk" ${st.onlyFt?'checked':''}> <span>📄 Có toàn văn</span></label>
         <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;" title="Chỉ hiện các văn bản đang có hạn xử lý chưa hoàn thành"><input type="checkbox" id="dlChk" ${st.onlyTodoDl?'checked':''}> <span>⏰ Có hạn chưa xong</span></label>
         <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;"><input type="checkbox" id="ldxChk" ${st.hideLdx?'checked':''}> <span>Ẩn LĐX</span></label>
@@ -2132,12 +2148,13 @@ function renderListTab() {
   document.getElementById("domSel").onchange = e => { st.dom = e.target.value; st.page = 1; renderListResults(); };
   document.getElementById("yearSel").onchange = e => { st.year = e.target.value; st.page = 1; renderListResults(); };
   document.getElementById("sortSel").onchange = e => { st.sort = e.target.value; st.page = 1; renderListResults(); };
+  document.getElementById("accentSel").onchange = e => { st.exactAccent = (e.target.value === "exact"); st.page = 1; renderListResults(); };
   document.getElementById("ftChk").onchange = e => { st.onlyFt = e.target.checked; st.page = 1; renderListResults(); };
   document.getElementById("dlChk").onchange = e => { st.onlyTodoDl = e.target.checked; st.page = 1; renderListResults(); };
   document.getElementById("ldxChk").onchange = e => { st.hideLdx = e.target.checked; st.page = 1; renderListResults(); };
   document.getElementById("vCard").onclick = () => { st.view = "card"; document.getElementById("vCard").classList.add("active"); document.getElementById("vTbl").classList.remove("active"); renderListResults(); };
   document.getElementById("vTbl").onclick = () => { st.view = "table"; document.getElementById("vTbl").classList.add("active"); document.getElementById("vCard").classList.remove("active"); renderListResults(); };
-  document.getElementById("resetBtn").onclick = () => { st.q = ""; st.dept = "ALL"; st.dom = "ALL"; st.year = "ALL"; st.sort = "rel"; st.hideLdx = false; st.onlyFt = false; st.onlyTodoDl = false; st.page = 1; renderListTab(); };
+  document.getElementById("resetBtn").onclick = () => { st.q = ""; st.dept = "ALL"; st.dom = "ALL"; st.year = "ALL"; st.sort = "rel"; st.exactAccent = false; st.hideLdx = false; st.onlyFt = false; st.onlyTodoDl = false; st.page = 1; renderListTab(); };
   el.querySelectorAll(".dchip").forEach(c => c.onclick = () => { st.dept = c.dataset.dp; document.getElementById("deptSel").value = st.dept; st.page = 1; renderListResults(); });
   renderListResults();
 }
@@ -3407,11 +3424,12 @@ function fmtD(r){
  return{d:s,i:"",y:""};
 }
 async function ensurePdfJs(){
- if(window.pdfjsLib)return window.pdfjsLib;
+ var wk="https://doffice.npc.com.vn/assets/pdf.worker-2.10.562.min.js";
+ if(window.pdfjsLib){try{window.pdfjsLib.GlobalWorkerOptions.workerSrc=wk;}catch(e){}return window.pdfjsLib;}
  var entries=(performance.getEntriesByType?performance.getEntriesByType("resource"):[]).map(function(e){return e.name||"";});
- var pdfUrl=entries.find(function(u){return /pdf-[0-9].*\\.min\\.js|pdf\\.min\\.js/i.test(u)&&!/worker/i.test(u);});
- if(!pdfUrl)return null;
+ var pdfUrl=entries.find(function(u){return /pdf-[0-9].*\\.min\\.js|pdf\\.min\\.js/i.test(u)&&!/worker/i.test(u);})||"https://doffice.npc.com.vn/assets/pdf-2.10.562.min.js";
  await new Promise(function(res){var sc=document.createElement("script");sc.src=pdfUrl;sc.onload=res;sc.onerror=res;document.head.appendChild(sc);});
+ if(window.pdfjsLib){try{window.pdfjsLib.GlobalWorkerOptions.workerSrc=wk;}catch(e){}}
  return window.pdfjsLib||null;
 }
 async function extractPdfTextFromAb(lib,ab){
@@ -3471,7 +3489,7 @@ try{
  if(WFT&&docs.length){
   var pdfLib=await ensurePdfJs();
   if(pdfLib&&ctx.nvid&&ctx.madv){
-   var targets=docs.filter(function(d){return d.id_vb&&!d.ft&&!/LĐX-/i.test(d.skh);}).slice(0,60);
+   var targets=docs.filter(function(d){return d.id_vb&&!d.ft&&!/LĐX-/i.test(d.skh);}).slice(0,150);
    var doneN=0,idx=0;
    async function worker(){
     while(idx<targets.length){
