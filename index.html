@@ -497,7 +497,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 07:35</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 07:41</strong>
     </div>
   </div>
 </div>
@@ -865,7 +865,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207073503";
+const ENC_URL = "./data.enc?v=20261207074138";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1686,9 +1686,15 @@ function buildFtSnippet(d, tokens, rxs, fp) {
   return { file: best.f, html: hl(sliceStr, tokens) };
 }
 
+const VI_STOPWORDS = new Set([
+  "hien","nay","cac","da","thuc","tu","va","co","cho","de","ve","viec","cua","tren","trong","theo","voi","tai","la",
+  "duoc","den","sau","truoc","nhung","mot","nhu","khi","se","khong","nguoi","cac","nay","do","bo","ra","vao","lai",
+  "cong","ty","dien","luc","ninh","binh","truc","thuoc","don","vi","so","ngay","thang","nam","vv","v/v"
+]);
+
 function getFiltered() {
   const tokens = parseQ(st.q), fp = norm(st.q.replace(/"/g, "")), rxs = tokens.map(makeRx);
-  const out = [];
+  const pool = [];
   for (const d of LIB.docs) {
     if (!docInScope(d, st.scope)) continue;
     if (!docInTab(d, st.tab)) continue;
@@ -1699,7 +1705,12 @@ function getFiltered() {
     if (st.year !== "ALL" && String(d.year) !== st.year) continue;
     if (st.dept !== "ALL" && !(d.depts || []).includes(st.dept)) continue;
     if (st.dom !== "ALL" && d.dom !== st.dom) continue;
+    pool.push({ d, effDl });
+  }
 
+  let out = [];
+  window._lastSearchRelaxed = false;
+  for (const { d, effDl } of pool) {
     let sc = 0, snippet = null, hitFtOnly = false;
     if (tokens.length > 0) {
       const matchMeta = tokens.every((tk, i) => testTk(d._nAll, tk, rxs[i]));
@@ -1732,6 +1743,45 @@ function getFiltered() {
     } else sc = d.is_key ? 15 : 5;
     out.push({ d, sc, snippet, hitFtOnly, effDl });
   }
+
+  // Smart Relaxed Fallback when user enters a long phrase (> 3 words) and strict 100% AND returns 0 results
+  if (out.length === 0 && tokens.length >= 4) {
+    const core = Array.from(new Set(tokens.filter(t => t.length >= 2 && !VI_STOPWORDS.has(t))));
+    const useTks = core.length >= 2 ? core : Array.from(new Set(tokens));
+    const useRxs = useTks.map(makeRx);
+    const minHits = Math.max(2, Math.ceil(useTks.length * 0.45));
+    // Also build 2-word consecutive bigrams from core tokens for phrase proximity boost
+    const bigrams = [];
+    for (let i = 0; i < tokens.length - 1; i++) {
+      if (!VI_STOPWORDS.has(tokens[i]) || !VI_STOPWORDS.has(tokens[i + 1])) bigrams.push(tokens[i] + " " + tokens[i + 1]);
+    }
+
+    for (const { d, effDl } of pool) {
+      let hits = 0, ftHits = 0, sc = 0;
+      const hayAll = d._nAll + (d._hasFtNow ? " " + d._nFt : "");
+      for (let i = 0; i < useTks.length; i++) {
+        const inMeta = testTk(d._nAll, useTks[i], useRxs[i]);
+        const inFt = d._hasFtNow && testTk(d._nFt, useTks[i], useRxs[i]);
+        if (inMeta || inFt) {
+          hits++;
+          sc += inMeta ? 28 : 20;
+          if (inFt) ftHits++;
+        }
+      }
+      if (hits < minHits) continue;
+      for (const bg of bigrams) {
+        if (hayAll.indexOf(bg) !== -1) sc += 35;
+      }
+      if (d._hasFtNow) sc += 12;
+      const snippet = ftHits > 0 ? buildFtSnippet(d, useTks, useRxs, "") : null;
+      out.push({ d, sc: sc + hits * 15, snippet, hitFtOnly: ftHits > 0, effDl });
+    }
+    if (out.length > 0) {
+      window._lastSearchRelaxed = true;
+      window._lastSearchCoreTks = useTks;
+    }
+  }
+
   if (st.sort === "newest") out.sort((a, b) => (b.d.date_iso || "").localeCompare(a.d.date_iso || "") || a.d.id - b.d.id);
   else if (st.sort === "oldest") out.sort((a, b) => (a.d.date_iso || "9").localeCompare(b.d.date_iso || "9") || a.d.id - b.d.id);
   else if (st.sort === "num") out.sort((a, b) => a.d.skh.localeCompare(b.d.skh, "vi"));
@@ -1925,7 +1975,7 @@ function renderOverview() {
 function renderListResults() {
   const matched = getFiltered();
   window._lastExport = matched;
-  const tokens = parseQ(st.q), total = matched.length;
+  const tokens = window._lastSearchRelaxed ? (window._lastSearchCoreTks || parseQ(st.q)) : parseQ(st.q), total = matched.length;
   const totalPages = Math.max(1, Math.ceil(total / st.pageSize));
   if (st.page > totalPages) st.page = totalPages;
   const start = (st.page - 1) * st.pageSize, slice = matched.slice(start, start + st.pageSize);
@@ -1995,9 +2045,13 @@ function renderListResults() {
   }
 
   const ftHitsCnt = matched.filter(m => m.snippet).length;
+  const ftTotalCnt = LIB.docs.filter(d => d._hasFtNow).length;
+  const relaxedNote = window._lastSearchRelaxed
+    ? `<div style="background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#1e3a8a;">💡 <b>Gợi ý tìm kiếm thông minh theo từ khóa chính:</b> Không có văn bản nào khớp đủ 100% cả câu dài bạn vừa nhập — hệ thống đang xếp hạng các văn bản liên quan gần nhất. <i>(Lưu ý: hiện có <b>${ftTotalCnt}/${LIB.docs.length.toLocaleString("vi-VN")}</b> VB đã nạp file toàn văn; các VB còn lại mới chỉ có tiêu đề từ Excel D-Office — có thể nạp thêm PDF/Word vào thư mục <code>kho_file_toan_van</code> hoặc bấm <b>📝 Nội dung &amp; Hạn xử lý</b>.)</i></div>`
+    : "";
   const resEl = document.getElementById("listResultsArea");
   if (!resEl) return;
-  resEl.innerHTML = `<div class="result-bar"><span>Tìm thấy <strong>${total.toLocaleString("vi-VN")}</strong> văn bản${st.q ? ` khớp từ khóa <strong>"${esc(st.q)}"</strong>` : ''}${ftHitsCnt ? ` (trong đó <strong>${ftHitsCnt}</strong> VB khớp nội dung bên trong)` : ''}${total ? ` — hiển thị ${start+1}–${Math.min(start+st.pageSize, total)}` : ''}</span></div>${bodyHtml}${pagerHtml}`;
+  resEl.innerHTML = `${relaxedNote}<div class="result-bar"><span>Tìm thấy <strong>${total.toLocaleString("vi-VN")}</strong> văn bản${st.q ? ` khớp từ khóa <strong>"${esc(st.q)}"</strong>` : ''}${ftHitsCnt ? ` (trong đó <strong>${ftHitsCnt}</strong> VB khớp nội dung bên trong)` : ''}${total ? ` — hiển thị ${start+1}–${Math.min(start+st.pageSize, total)}` : ''}</span><span style="font-size:11.5px;color:#0f766e;">📄 Đã có toàn văn: <b>${ftTotalCnt}</b> / ${LIB.docs.length.toLocaleString("vi-VN")} VB</span></div>${bodyHtml}${pagerHtml}`;
   resEl.querySelectorAll(".kw").forEach(k => k.onclick = () => { st.q = k.dataset.kw; document.getElementById("qInput").value = st.q; st.page = 1; renderListResults(); });
   resEl.querySelectorAll(".cp-b").forEach(b => b.onclick = () => copyStr(b.dataset.cp));
   resEl.querySelectorAll(".at-b").forEach(b => b.onclick = () => { const box = document.getElementById(b.dataset.id); if (box) box.classList.toggle("open"); });
