@@ -497,7 +497,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 05:48</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 07:35</strong>
     </div>
   </div>
 </div>
@@ -865,7 +865,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207054835";
+const ENC_URL = "./data.enc?v=20261207073503";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -899,8 +899,123 @@ const ROLE_LABELS = { admin: "Quản trị viên", approver: "Cán bộ / Lãnh 
 
 let ENC_CACHE = null;
 let ACTIVE_DEK = null;
+let ACTIVE_PROOF = null;
 let CURRENT_USER = null;
 let LIB = null;
+let CLOUD_ENABLED = false;
+let CLOUD_USERS = [];
+let CLOUD_PENDING = [];
+
+const API_STATE_URL = "./api/state";
+
+async function sha256HexJs(str) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function bytesToHexJs(u8) {
+  return Array.from(u8).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function computeUserProof(dekBytes) {
+  return sha256HexJs("DLBL_USER_PROOF:" + bytesToHexJs(dekBytes));
+}
+async function checkCloudStatus() {
+  try {
+    const r = await fetch(API_STATE_URL + "?action=status&t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) { CLOUD_ENABLED = false; return false; }
+    const j = await r.json();
+    CLOUD_ENABLED = !!(j && j.ok && j.configured);
+    return CLOUD_ENABLED;
+  } catch {
+    CLOUD_ENABLED = false;
+    return false;
+  }
+}
+async function cloudGet(action, qs) {
+  const hdrs = {};
+  if (ACTIVE_PROOF && CURRENT_USER) {
+    hdrs["X-Auth-Proof"] = ACTIVE_PROOF;
+    hdrs["X-Auth-User"] = CURRENT_USER.u_norm;
+  }
+  const url = `${API_STATE_URL}?action=${encodeURIComponent(action)}${qs ? "&" + qs : ""}&t=${Date.now()}`;
+  const r = await fetch(url, { headers: hdrs, cache: "no-store" });
+  const j = await r.json().catch(() => ({ ok: false, error: "HTTP " + r.status }));
+  if (!r.ok || !j.ok) throw new Error(j.error || ("Lỗi máy chủ HTTP " + r.status));
+  return j;
+}
+async function cloudPost(action, payload) {
+  const hdrs = { "Content-Type": "application/json" };
+  if (ACTIVE_PROOF && CURRENT_USER) {
+    hdrs["X-Auth-Proof"] = ACTIVE_PROOF;
+    hdrs["X-Auth-User"] = CURRENT_USER.u_norm;
+  }
+  const r = await fetch(API_STATE_URL, {
+    method: "POST",
+    headers: hdrs,
+    body: JSON.stringify({ action, ...(payload || {}) }),
+  });
+  const j = await r.json().catch(() => ({ ok: false, error: "HTTP " + r.status }));
+  if (!r.ok || !j.ok) throw new Error(j.error || ("Lỗi máy chủ HTTP " + r.status));
+  return j;
+}
+async function pullCloudSharedUpdates() {
+  if (!CLOUD_ENABLED || !ACTIVE_DEK || !ACTIVE_PROOF) return;
+  try {
+    const res = await cloudGet("shared");
+    if (res.empty || !res.enc || !res.enc.iv || !res.enc.ct) return;
+    const dekKey = await crypto.subtle.importKey("raw", ACTIVE_DEK, { name: "AES-GCM" }, false, ["decrypt"]);
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(res.enc.iv) }, dekKey, b64ToBytes(res.enc.ct));
+    const shared = JSON.parse(new TextDecoder().decode(pt));
+    if (shared.taskStore) {
+      const loc = getTaskStore();
+      const mergedOvs = { ...(loc.overrides || {}), ...(shared.taskStore.overrides || {}) };
+      const cMap = new Map();
+      (loc.custom || []).forEach(x => cMap.set(x.tid, x));
+      (shared.taskStore.custom || []).forEach(x => cMap.set(x.tid, x));
+      saveTaskStore({ overrides: mergedOvs, custom: Array.from(cMap.values()) });
+    }
+    if (shared.docCustom) {
+      saveDocCustomMap({ ...getDocCustomMap(), ...shared.docCustom });
+    }
+    if (shared.syncStore) {
+      const locS = getSyncStore();
+      const dMap = new Map();
+      (locS.docs || []).forEach(x => dMap.set(canonSkhJs(x.skh) + "|" + String(x.year || ""), x));
+      (shared.syncStore.docs || []).forEach(x => dMap.set(canonSkhJs(x.skh) + "|" + String(x.year || ""), x));
+      const tMap = new Map();
+      (locS.tasks || []).forEach(x => tMap.set(x.tid, x));
+      (shared.syncStore.tasks || []).forEach(x => tMap.set(x.tid, x));
+      saveSyncStore({ docs: Array.from(dMap.values()), tasks: Array.from(tMap.values()) });
+    }
+  } catch {}
+}
+async function pushCloudSharedUpdates(note, okToastMsg) {
+  if (!CLOUD_ENABLED || !ACTIVE_DEK || !ACTIVE_PROOF) return false;
+  try {
+    const payload = {
+      taskStore: getTaskStore(),
+      docCustom: getDocCustomMap(),
+      syncStore: getSyncStore(),
+    };
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const dekKey = await crypto.subtle.importKey("raw", ACTIVE_DEK, { name: "AES-GCM" }, false, ["encrypt"]);
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, dekKey, new TextEncoder().encode(JSON.stringify(payload))));
+    await cloudPost("save_shared", { enc: { iv: bytesToB64(iv), ct: bytesToB64Fast(ct) }, note: note || "Cap nhat" });
+    if (okToastMsg) toast(okToastMsg);
+    return true;
+  } catch (e) {
+    toast("⚠️ Đã lưu trên máy này (chưa đồng bộ lên đám mây: " + e.message + ")");
+    return false;
+  }
+}
+async function refreshCloudAdminLists() {
+  if (!CLOUD_ENABLED || !CURRENT_USER || CURRENT_USER.role !== "admin") return;
+  try {
+    const res = await cloudGet("admin_list");
+    CLOUD_PENDING = res.pending || [];
+    CLOUD_USERS = res.users || [];
+    updatePendingBadge();
+  } catch {}
+}
 
 // ===== BASE64 & CRYPTO HELPERS =====
 function b64ToBytes(b64) {
@@ -927,6 +1042,18 @@ async function wrapDEK(dekBytes, uNorm, password, iters) {
   return { salt: bytesToB64(salt), iv: bytesToB64(iv), wdek: bytesToB64(ct), iters };
 }
 async function unwrapDEK(userRec, password, defaultIters) {
+  // Multi-device ECDH envelope (approved from self-registration — works on ANY computer/phone!)
+  if (userRec.mode === "ecdh" && userRec.encPriv && userRec.ephPubJwk && userRec.wdek) {
+    const ep = userRec.encPriv;
+    const kek = await deriveKEK(userRec.u_norm, password, b64ToBytes(ep.salt), ep.iters || 150000);
+    const privBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(ep.iv) }, kek, b64ToBytes(ep.ct));
+    const privJwk = JSON.parse(new TextDecoder().decode(privBuf));
+    const privKey = await crypto.subtle.importKey("jwk", privJwk, { name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey"]);
+    const ephPub = await crypto.subtle.importKey("jwk", userRec.ephPubJwk, { name: "ECDH", namedCurve: "P-256" }, false, []);
+    const sharedKey = await crypto.subtle.deriveKey({ name: "ECDH", public: ephPub }, privKey, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(userRec.iv) }, sharedKey, b64ToBytes(userRec.wdek)));
+  }
+  // Standard direct PBKDF2-wrapped DEK (baked Admin or directly-created accounts)
   const salt = b64ToBytes(userRec.salt);
   const iv = b64ToBytes(userRec.iv);
   const ct = b64ToBytes(userRec.wdek);
@@ -958,11 +1085,14 @@ async function reloadFreshDataFromServer() {
   const btn = document.getElementById("refreshDataBtn");
   if (btn) { btn.disabled = true; btn.textContent = "⏳ Đang tải..."; }
   try {
+    await checkCloudStatus();
     const bundle = await loadEncBundle(true);
     const dekKey = await crypto.subtle.importKey("raw", ACTIVE_DEK, { name: "AES-GCM" }, false, ["decrypt"]);
     const plainGz = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bundle.dataIv }, dekKey, bundle.dataCt);
     const jsonTxt = await new Response(new Response(plainGz).body.pipeThrough(new DecompressionStream("gzip"))).text();
     const freshData = JSON.parse(jsonTxt);
+    await pullCloudSharedUpdates();
+    await refreshCloudAdminLists();
     const prevScope = st.scope, prevTab = st.tab;
     initApp(freshData);
     st.scope = prevScope; st.tab = prevTab;
@@ -975,7 +1105,7 @@ async function reloadFreshDataFromServer() {
   }
 }
 
-// Local user store (merges baked users from data.enc with browser-activated/admin-managed users)
+// Local user store (merges baked users + cloud users + browser-activated users)
 function getLocalUsers() {
   try { return JSON.parse(localStorage.getItem(LS_USERS) || "[]"); } catch { return []; }
 }
@@ -992,23 +1122,46 @@ function getMergedUsers(bakedUsers) {
     const prev = map.get(u.u_norm);
     map.set(u.u_norm, { ...(prev || {}), ...u, baked: !!(prev && prev.baked) });
   });
+  (CLOUD_USERS || []).forEach(u => {
+    const prev = map.get(u.u_norm);
+    map.set(u.u_norm, { ...(prev || {}), ...u, baked: !!(prev && prev.baked), cloud: true });
+  });
   return Array.from(map.values());
 }
 
-// ===== LOGIN FLOW =====
+function getMergedPending() {
+  const map = new Map();
+  getPendingReqs().forEach(p => map.set(p.u_norm, { ...p, cloud: false }));
+  (CLOUD_PENDING || []).forEach(p => map.set(p.u_norm, { ...p, cloud: true }));
+  return Array.from(map.values());
+}
+
+// ===== LOGIN FLOW (MULTI-DEVICE CLOUD + LOCAL FALLBACK) =====
 async function authenticate(usernameRaw, password) {
+  await checkCloudStatus();
   const bundle = await loadEncBundle();
   const uNorm = usernameRaw.trim().toLowerCase();
+
+  let cloudRec = null, cloudPending = false;
+  if (CLOUD_ENABLED) {
+    try {
+      const look = await cloudGet("auth_lookup", "u=" + encodeURIComponent(uNorm));
+      if (look.found && look.user) cloudRec = look.user;
+      else if (look.pending) cloudPending = true;
+    } catch {}
+  }
+
   const users = getMergedUsers(bundle.header.users);
-  const rec = users.find(x => x.u_norm === uNorm);
+  const localRec = users.find(x => x.u_norm === uNorm);
+  const rec = cloudRec ? { ...(localRec || {}), ...cloudRec, cloud: true } : localRec;
 
   if (!rec) {
-    // Check if user has a pending registration
-    const pend = getPendingReqs().find(p => p.u_norm === uNorm);
-    if (pend) throw new Error("Tài khoản đang CHỜ QUẢN TRỊ VIÊN DUYỆT. Hãy gửi mã đăng ký cho Admin để nhận mã kích hoạt.");
-    throw new Error("Tài khoản không tồn tại hoặc chưa được kích hoạt trên máy này.");
+    if (cloudPending || getPendingReqs().find(p => p.u_norm === uNorm)) {
+      throw new Error("⏳ Tài khoản đang CHỜ QUẢN TRỊ VIÊN (npc\\HoangTB) PHÊ DUYỆT. Vui lòng đợi Admin duyệt rồi đăng nhập lại.");
+    }
+    throw new Error("Tài khoản không tồn tại hoặc chưa được Quản trị viên phê duyệt.");
   }
-  if (rec.status === "blocked") throw new Error("Tài khoản đã bị Quản trị viên KHÓA.");
+  if (rec.status === "blocked") throw new Error("🔒 Tài khoản đã bị Quản trị viên KHÓA.");
   if (rec.status === "rejected") throw new Error("Yêu cầu tài khoản này đã bị từ chối.");
 
   let dekBytes;
@@ -1024,11 +1177,17 @@ async function authenticate(usernameRaw, password) {
   const libData = JSON.parse(jsonTxt);
 
   ACTIVE_DEK = dekBytes;
+  ACTIVE_PROOF = await computeUserProof(dekBytes);
   CURRENT_USER = rec;
+
+  if (CLOUD_ENABLED) {
+    await pullCloudSharedUpdates();
+    if (CURRENT_USER.role === "admin") await refreshCloudAdminLists();
+  }
   return libData;
 }
 
-// ===== SELF-REGISTRATION (ECDH P-256 — ZERO PASSWORD LEAK) =====
+// ===== SELF-REGISTRATION (MULTI-DEVICE CLOUD AUTO-SEND + ECDH P-256 ZERO PASSWORD LEAK) =====
 async function registerAccount() {
   const msg = document.getElementById("rmsg");
   const outWrap = document.getElementById("reqOutWrap");
@@ -1045,43 +1204,58 @@ async function registerAccount() {
   if (p1 !== p2) { msg.textContent = "❌ Mật khẩu nhập lại không khớp."; msg.className = "lg-msg err"; return; }
 
   const uNorm = u.toLowerCase();
+  const btn = document.getElementById("rb");
+  btn.disabled = true; btn.textContent = "⏳ Đang gửi đăng ký...";
   try {
+    await checkCloudStatus();
     const bundle = await loadEncBundle();
     const existing = getMergedUsers(bundle.header.users).find(x => x.u_norm === uNorm);
     if (existing && existing.status === "active") {
       msg.textContent = "❌ Tài khoản này đã tồn tại và đang hoạt động."; msg.className = "lg-msg err"; return;
     }
 
-    // Generate ECDH P-256 keypair so Admin can securely wrap DEK for this user without ever knowing user's password!
+    // Generate ECDH P-256 keypair & encrypt privJwk with user's password (ZERO plaintext password sent!)
     const kp = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"]);
     const pubJwk = await crypto.subtle.exportKey("jwk", kp.publicKey);
     const privJwkStr = JSON.stringify(await crypto.subtle.exportKey("jwk", kp.privateKey));
 
-    // Encrypt privJwk with user's chosen password & save locally on user's browser
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const kek = await deriveKEK(uNorm, p1, salt, 100000);
-    const encPriv = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, kek, new TextEncoder().encode(privJwkStr)));
-
-    const myRegs = JSON.parse(localStorage.getItem(LS_MY_REG) || "{}");
-    myRegs[uNorm] = { u, u_norm: uNorm, name, salt: bytesToB64(salt), iv: bytesToB64(iv), encPriv: bytesToB64(encPriv), iters: 100000 };
-    localStorage.setItem(LS_MY_REG, JSON.stringify(myRegs));
+    const kek = await deriveKEK(uNorm, p1, salt, 150000);
+    const encPrivBytes = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, kek, new TextEncoder().encode(privJwkStr)));
+    const encPriv = { salt: bytesToB64(salt), iv: bytesToB64(iv), ct: bytesToB64(encPrivBytes), iters: 150000 };
 
     const ts = new Date().toLocaleString("vi-VN");
-    const reqObj = { u, u_norm: uNorm, name, pubJwk, ts };
+
+    // 1. CLOUD MODE: Auto-send straight to Admin approval queue on Vercel/GitHub!
+    if (CLOUD_ENABLED) {
+      await cloudPost("register", { reqObj: { u, u_norm: uNorm, name, pubJwk, encPriv, ts } });
+      msg.textContent = "✅ Đã gửi yêu cầu đăng ký cho " + u + " tự động tới Quản trị viên (npc\\HoangTB)! Sau khi Admin bấm Phê duyệt, bạn có thể đăng nhập ngay bằng tài khoản & mật khẩu này trên BẤT KỲ máy tính hay điện thoại nào.";
+      msg.className = "lg-msg ok";
+      ["ru","rn","rp","rq"].forEach(id => document.getElementById(id).value = "");
+      return;
+    }
+
+    // 2. LOCAL FALLBACK MODE (when GITHUB_TOKEN not yet configured on Vercel)
+    const myRegs = JSON.parse(localStorage.getItem(LS_MY_REG) || "{}");
+    myRegs[uNorm] = { u, u_norm: uNorm, name, salt: encPriv.salt, iv: encPriv.iv, encPriv: encPriv.ct, iters: 150000 };
+    localStorage.setItem(LS_MY_REG, JSON.stringify(myRegs));
+
+    const reqObj = { u, u_norm: uNorm, name, pubJwk, encPriv, ts };
     const reqCode = "PCNB-REQ1:" + utf8ToB64(JSON.stringify(reqObj));
 
-    // Also add to local pending list (for same-PC Admin approval)
     const pends = getPendingReqs().filter(x => x.u_norm !== uNorm);
     pends.unshift({ ...reqObj, reqCode, status: "pending" });
     savePendingReqs(pends);
 
     document.getElementById("reqCodeOut").value = reqCode;
     outWrap.style.display = "block";
-    msg.textContent = "✅ Đã tạo yêu cầu đăng ký cho " + u + "! Hãy gửi mã bên dưới cho Admin (npc\\HoangTB) để duyệt và nhận mã kích hoạt PCNB-ACT1.";
+    msg.textContent = "✅ Đã tạo yêu cầu đăng ký cho " + u + "! (Chế độ cục bộ: gửi mã bên dưới cho Admin để duyệt, hoặc Admin bật GITHUB_TOKEN trên Vercel để duyệt tự động liên máy.)";
     msg.className = "lg-msg ok";
   } catch (e) {
     msg.textContent = "⚠️ Lỗi tạo đăng ký: " + e.message; msg.className = "lg-msg err";
+  } finally {
+    btn.disabled = false; btn.textContent = "Đăng ký tài khoản";
   }
 }
 
@@ -1586,7 +1760,7 @@ function updateTabCounts() {
 }
 
 function updatePendingBadge() {
-  const cnt = getPendingReqs().filter(x => x.status === "pending").length;
+  const cnt = getMergedPending().filter(x => x.status === "pending" || !x.status).length;
   const el = document.getElementById("cnt-pnd");
   if (el) { el.textContent = cnt; el.style.display = cnt > 0 ? "" : "none"; }
 }
@@ -1989,9 +2163,10 @@ document.getElementById("deSave").onclick = () => {
   saveDocCustomMap(m);
   indexDocFulltext(d);
   document.getElementById("docEditModal").classList.remove("open");
+  updateSyncPendingBadge();
   updateDeadlineAlertsUI();
   render();
-  toast("Đã lưu nội dung toàn văn & hạn xử lý cho " + d.skh + "!");
+  autoSyncDataEncSilently("Cap nhat noi dung & han " + d.skh, "Đã lưu nội dung toàn văn & hạn xử lý cho " + d.skh + "!");
 };
 
 // ===== DEADLINES ALERT TAB (⏰ CẢNH BÁO HẠN XỬ LÝ TOÀN ĐLBL) =====
@@ -2251,14 +2426,21 @@ function applyRolePreset(prefix, role) {
   document.querySelectorAll(`input[name="${prefix}"]`).forEach(i => i.checked = s.has(i.value));
 }
 
-async function createEcdhActCode(reqObj, role, perms) {
+async function buildEcdhApprovedUserRec(reqObj, role, perms) {
   const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"]);
   const userPub = await crypto.subtle.importKey("jwk", reqObj.pubJwk, { name: "ECDH", namedCurve: "P-256" }, false, []);
   const sharedKey = await crypto.subtle.deriveKey({ name: "ECDH", public: userPub }, eph.privateKey, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const wdek = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, sharedKey, ACTIVE_DEK));
   const ephPubJwk = await crypto.subtle.exportKey("jwk", eph.publicKey);
-  const payload = { mode: "ecdh", u: reqObj.u, u_norm: reqObj.u_norm, name: reqObj.name, role, status: "active", perms, ephPubJwk, iv: bytesToB64(iv), wdek: bytesToB64(wdek), ts: new Date().toLocaleString("vi-VN") };
+  return {
+    mode: "ecdh", u: reqObj.u, u_norm: reqObj.u_norm, name: reqObj.name, role, status: "active", perms,
+    ephPubJwk, encPriv: reqObj.encPriv || null, iv: bytesToB64(iv), wdek: bytesToB64(wdek), ts: new Date().toLocaleString("vi-VN"),
+  };
+}
+
+async function createEcdhActCode(reqObj, role, perms) {
+  const payload = await buildEcdhApprovedUserRec(reqObj, role, perms);
   return "PCNB-ACT1:" + utf8ToB64(JSON.stringify(payload));
 }
 
@@ -2267,29 +2449,63 @@ async function createDirectActCode(u, name, pw, role, perms) {
   const wrapped = await wrapDEK(ACTIVE_DEK, uNorm, pw, 200000);
   const ts = new Date().toLocaleString("vi-VN");
   const rec = { mode: "direct", u: u.trim(), u_norm: uNorm, name: name.trim(), role, status: "active", perms, ...wrapped, ts };
-  // Save in Admin's browser list too
-  const list = getLocalUsers().filter(x => x.u_norm !== uNorm);
-  list.push({ u: rec.u, u_norm: uNorm, name: rec.name, role, status: "active", perms, salt: rec.salt, iv: rec.iv, wdek: rec.wdek, iters: 200000, created: ts });
-  saveLocalUsers(list);
+  if (CLOUD_ENABLED) {
+    const res = await cloudPost("admin_upsert_user", { userRec: rec });
+    CLOUD_USERS = res.users || CLOUD_USERS;
+  } else {
+    const list = getLocalUsers().filter(x => x.u_norm !== uNorm);
+    list.push({ u: rec.u, u_norm: uNorm, name: rec.name, role, status: "active", perms, salt: rec.salt, iv: rec.iv, wdek: rec.wdek, iters: 200000, created: ts });
+    saveLocalUsers(list);
+  }
   return "PCNB-ACT1:" + utf8ToB64(JSON.stringify(rec));
 }
 
 function renderAdminTab() {
   if (!hasPerm("admin")) { toast("Chỉ Quản trị viên mới có quyền truy cập mục này!"); st.tab = "overview"; render(); return; }
   const users = getMergedUsers(ENC_CACHE.header.users);
-  const pends = getPendingReqs();
+  const pends = getMergedPending();
   updatePendingBadge();
 
   const roleTag = r => r === "admin" ? '<span class="tag adm">Quản trị viên</span>' : (r === "approver" ? '<span class="tag app">Cán bộ / LĐ</span>' : '<span class="tag usr">Người xem</span>');
   const stTag = s => s === "active" ? '<span class="tag act">Hoạt động</span>' : (s === "pending" ? '<span class="tag pnd">Chờ duyệt</span>' : (s === "blocked" ? '<span class="tag blk">Đã khóa</span>' : '<span class="tag rej">Từ chối</span>'));
   const permNames = arr => (arr || []).filter(p => p !== "admin").map(p => (PERM_DEFS.find(x => x[0] === p) || [p, p])[1]).join(", ");
 
+  const cloudBanner = CLOUD_ENABLED
+    ? `<div style="background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:10px;padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12.5px;color:#065f46;">
+        <span>🟢 <b>Chế độ Đám mây Liên máy ĐANG HOẠT ĐỘNG:</b> Nhân viên đăng ký ở bất kỳ máy tính nào sẽ tự động hiện ngay tại mục <b>Chờ duyệt</b> bên dưới; sau khi bạn bấm <b>Phê duyệt</b>, tài khoản dùng được ngay trên mọi máy tính &amp; điện thoại!</span>
+        <button type="button" class="btn btn-green" id="admRefreshCloud">🔄 Kiểm tra yêu cầu mới</button>
+      </div>`
+    : `<div style="background:#fff7ed;border:1.5px solid #fdba74;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12.5px;color:#9a3412;">
+        🟠 <b>Đang chạy chế độ Cục bộ (chưa bật biến <code>GITHUB_TOKEN</code> trên Vercel):</b> Để người dùng đăng ký ở máy khác tự động chuyển về đây duyệt 1 chạm, hãy dán 1 biến <code>GITHUB_TOKEN</code> vào <b>Vercel → Settings → Environment Variables</b> rồi Redeploy.
+      </div>`;
+
   const el = document.getElementById("pageContent");
   el.innerHTML = `
+    ${cloudBanner}
+
+    ${pends.length ? `<div class="sec-panel" style="border-top-color:#d97706;">
+      <div class="sec-head" style="color:#b45309;"><span>⏳ YÊU CẦU ĐĂNG KÝ CHỜ PHÊ DUYỆT (${pends.length})</span><span style="font-size:12px;font-weight:500;color:#475569;text-transform:none;">Chọn vai trò và bấm <b>Phê duyệt ngay</b> để kích hoạt trên mọi máy tính</span></div>
+      <div class="tbl-wrap"><table class="dtbl">
+        <thead><tr><th>Tài khoản</th><th>Họ tên / Tổ</th><th>Thời gian</th><th>Cấp vai trò</th><th>Thao tác</th></tr></thead>
+        <tbody>${pends.map((p, i) => `<tr>
+          <td><strong>${esc(p.u)}</strong>${p.cloud?' <span class="tag app">Đám mây</span>':''}</td><td>${esc(p.name)}</td><td>${esc(p.ts)}</td>
+          <td><select class="role-sel pnd-role" data-i="${i}" style="padding:4px 7px;font-size:12px;min-width:155px;">
+            <option value="user" selected>Người xem (Tra cứu)</option>
+            <option value="approver">Cán bộ / Lãnh đạo</option>
+            <option value="admin">Quản trị viên (Admin)</option>
+          </select></td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-green pnd-approve" data-i="${i}">✅ Phê duyệt ngay</button>
+            ${p.reqCode ? `<button class="btn btn-g pnd-fill" data-i="${i}">⚙️ Tùy chỉnh</button>` : ''}
+            <button class="btn btn-red pnd-del" data-i="${i}">✕ Từ chối</button>
+          </td>
+        </tr>`).join("")}</tbody></table></div>
+    </div>` : ''}
+
     <div class="adm-grid">
-      <!-- Panel 1: Tạo tài khoản trực tiếp & cấp mã kích hoạt -->
+      <!-- Panel 1: Tạo tài khoản trực tiếp -->
       <div class="adm-box">
-        <h3>➕ Tạo tài khoản mới &amp; Cấp mã kích hoạt nhanh</h3>
+        <h3>➕ Tạo tài khoản mới ${CLOUD_ENABLED ? '(Dùng được ngay trên mọi máy tính)' : '& Cấp mã kích hoạt nhanh'}</h3>
         <div class="f-row">
           <div><label class="f-lbl">Tài khoản (VD: npc\\NamNV)</label><input id="cu_u" class="f-in" placeholder="npc\\TenNV"></div>
           <div><label class="f-lbl">Họ tên / Tổ công tác</label><input id="cu_n" class="f-in" placeholder="Nguyễn Văn Nam - Tổ QLVH"></div>
@@ -2306,9 +2522,9 @@ function renderAdminTab() {
         </div>
         <label class="f-lbl">Phân quyền các mục được xem</label>
         <div class="perm-grid" id="cu_perms">${buildPermCheckboxes("cu_p_chk", ROLE_PRESETS.user)}</div>
-        <button type="button" class="btn btn-do" id="cu_btn" style="padding:8px 14px;">🔑 Tạo tài khoản &amp; Lấy mã kích hoạt</button>
+        <button type="button" class="btn btn-do" id="cu_btn" style="padding:8px 14px;">🔑 ${CLOUD_ENABLED ? 'Tạo & Kích hoạt ngay trên hệ thống' : 'Tạo tài khoản & Lấy mã kích hoạt'}</button>
         <div id="cu_res" class="act-result">
-          <div style="font-size:12px;font-weight:700;color:#065f46;margin-bottom:4px;">Đã tạo tài khoản! Gửi mã kích hoạt dưới đây cho nhân viên:</div>
+          <div style="font-size:12px;font-weight:700;color:#065f46;margin-bottom:4px;" id="cu_res_lbl">Đã tạo tài khoản!</div>
           <textarea id="cu_code" class="code-out" readonly></textarea>
           <div style="display:flex;gap:7px;flex-wrap:wrap;">
             <button type="button" class="btn btn-green" id="cu_copy_code">📋 Copy mã PCNB-ACT1</button>
@@ -2317,10 +2533,10 @@ function renderAdminTab() {
         </div>
       </div>
 
-      <!-- Panel 2: Duyệt mã yêu cầu đăng ký từ người dùng (PCNB-REQ1) -->
+      <!-- Panel 2: Duyệt mã yêu cầu đăng ký thủ công (dự phòng khi không có kết nối Đám mây) -->
       <div class="adm-box">
-        <h3>📥 Duyệt yêu cầu đăng ký từ nhân viên (Mã PCNB-REQ1)</h3>
-        <label class="f-lbl">Dán mã PCNB-REQ1:… mà nhân viên gửi qua Zalo vào đây</label>
+        <h3>📥 Duyệt mã đăng ký thủ công (PCNB-REQ1 dự phòng)</h3>
+        <label class="f-lbl">Dán mã PCNB-REQ1:… nếu nhân viên gửi qua Zalo</label>
         <textarea id="ar_in" class="code-out" style="min-height:56px;" placeholder="Dán mã PCNB-REQ1:… vào đây"></textarea>
         <div id="ar_info" style="font-size:12.5px;color:#0b63b8;font-weight:600;margin-bottom:8px;"></div>
         <div class="f-row">
@@ -2332,31 +2548,18 @@ function renderAdminTab() {
             </select>
           </div>
           <div style="display:flex;align-items:flex-end;">
-            <button type="button" class="btn btn-green" id="ar_btn" style="padding:8px 14px;width:100%;justify-content:center;">✅ Duyệt &amp; Tạo mã kích hoạt</button>
+            <button type="button" class="btn btn-green" id="ar_btn" style="padding:8px 14px;width:100%;justify-content:center;">✅ Duyệt &amp; Cấp quyền</button>
           </div>
         </div>
         <label class="f-lbl">Phân quyền các mục cho tài khoản này</label>
         <div class="perm-grid" id="ar_perms">${buildPermCheckboxes("ar_p_chk", ROLE_PRESETS.user)}</div>
         <div id="ar_res" class="act-result">
-          <div style="font-size:12px;font-weight:700;color:#065f46;margin-bottom:4px;">Đã duyệt! Gửi mã kích hoạt này lại cho nhân viên (nhân viên dùng đúng mật khẩu tự đặt):</div>
+          <div style="font-size:12px;font-weight:700;color:#065f46;margin-bottom:4px;">Đã duyệt! (Gửi mã dưới đây nếu dùng chế độ cục bộ):</div>
           <textarea id="ar_code" class="code-out" readonly></textarea>
-          <button type="button" class="btn btn-green" id="ar_copy">📋 Copy mã PCNB-ACT1 gửi lại</button>
+          <button type="button" class="btn btn-green" id="ar_copy">📋 Copy mã PCNB-ACT1</button>
         </div>
       </div>
     </div>
-
-    ${pends.length ? `<div class="sec-panel" style="border-top-color:#d97706;">
-      <div class="sec-head" style="color:#b45309;"><span>⏳ YÊU CẦU ĐĂNG KÝ CHỜ DUYỆT TRÊN MÁY NÀY (${pends.length})</span></div>
-      <div class="tbl-wrap"><table class="dtbl">
-        <thead><tr><th>Tài khoản</th><th>Họ tên / Tổ</th><th>Thời gian</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-        <tbody>${pends.map((p, i) => `<tr>
-          <td><strong>${esc(p.u)}</strong></td><td>${esc(p.name)}</td><td>${esc(p.ts)}</td><td>${stTag(p.status)}</td>
-          <td style="white-space:nowrap;">
-            <button class="btn btn-green pnd-fill" data-i="${i}">✅ Chọn duyệt</button>
-            <button class="btn btn-red pnd-del" data-i="${i}">✕ Từ chối / Xóa</button>
-          </td>
-        </tr>`).join("")}</tbody></table></div>
-    </div>` : ''}
 
     <div class="sec-panel">
       <div class="sec-head">
@@ -2366,7 +2569,7 @@ function renderAdminTab() {
       <div class="tbl-wrap"><table class="dtbl">
         <thead><tr><th>Tài khoản</th><th>Họ tên / Đơn vị</th><th>Vai trò</th><th>Trạng thái</th><th>Quyền truy cập các mục</th><th>Thao tác</th></tr></thead>
         <tbody>${users.map(u => `<tr>
-          <td><strong>${esc(u.u)}</strong>${u.baked?'<div style="font-size:10.5px;color:#0b63b8;">(Tài khoản hệ thống)</div>':''}</td>
+          <td><strong>${esc(u.u)}</strong>${u.baked?'<div style="font-size:10.5px;color:#0b63b8;">(Hệ thống)</div>':(u.cloud?'<div style="font-size:10.5px;color:#0a8f5b;">(Đám mây liên máy)</div>':'')}</td>
           <td>${esc(u.name || "")}</td>
           <td>${roleTag(u.role)}</td>
           <td>${stTag(u.status)}</td>
@@ -2383,6 +2586,42 @@ function renderAdminTab() {
     </div>
   `;
 
+  const admRef = document.getElementById("admRefreshCloud");
+  if (admRef) admRef.onclick = async () => { admRef.disabled = true; await refreshCloudAdminLists(); renderAdminTab(); toast("Đã kiểm tra danh sách đăng ký mới nhất!"); };
+
+  // Bind 1-click Pending Approval (Cloud + Local)
+  el.querySelectorAll(".pnd-approve").forEach(b => b.onclick = async () => {
+    const idx = parseInt(b.dataset.i, 10);
+    const p = pends[idx]; if (!p) return;
+    const roleSel = el.querySelector(`.pnd-role[data-i="${idx}"]`);
+    const role = roleSel ? roleSel.value : "user";
+    const perms = ROLE_PRESETS[role] || ROLE_PRESETS.user;
+    b.disabled = true; b.textContent = "⏳ Đang duyệt...";
+    try {
+      const approvedRec = await buildEcdhApprovedUserRec(p, role, perms);
+      if (CLOUD_ENABLED) {
+        const res = await cloudPost("admin_approve", { userRec: approvedRec });
+        CLOUD_PENDING = res.pending || [];
+        CLOUD_USERS = res.users || [];
+        savePendingReqs(getPendingReqs().filter(x => x.u_norm !== p.u_norm));
+        toast(`✅ Đã phê duyệt ${p.u}! Nhân viên có thể đăng nhập ngay trên mọi máy tính.`);
+        renderAdminTab();
+      } else {
+        const code = "PCNB-ACT1:" + utf8ToB64(JSON.stringify(approvedRec));
+        const list = getLocalUsers().filter(x => x.u_norm !== p.u_norm);
+        list.push(approvedRec); saveLocalUsers(list);
+        savePendingReqs(getPendingReqs().filter(x => x.u_norm !== p.u_norm));
+        document.getElementById("ar_code").value = code;
+        document.getElementById("ar_res").classList.add("show");
+        toast(`✅ Đã duyệt cục bộ ${p.u}! Copy mã PCNB-ACT1 bên dưới.`);
+        updatePendingBadge();
+      }
+    } catch (e) {
+      toast("❌ Lỗi phê duyệt: " + e.message);
+      b.disabled = false; b.textContent = "✅ Phê duyệt ngay";
+    }
+  });
+
   // Bind Admin Panel 1 (Direct Create)
   document.getElementById("cu_r").onchange = e => applyRolePreset("cu_p_chk", e.target.value);
   let lastCreatedMsg = "";
@@ -2391,12 +2630,19 @@ function renderAdminTab() {
     if (!u || /\s/.test(u)) { toast("Tên tài khoản không hợp lệ!"); return; }
     if (pw.length < 6) { toast("Mật khẩu phải tối thiểu 6 ký tự!"); return; }
     const perms = readCheckedPerms("cu_p_chk", role);
-    const code = await createDirectActCode(u, n || u, pw, role, perms);
-    document.getElementById("cu_code").value = code;
-    document.getElementById("cu_res").classList.add("show");
-    lastCreatedMsg = `Thư viện Văn bản PCNB (${window.location.origin})\n- Tài khoản: ${u}\n- Mật khẩu: ${pw}\n- Vai trò: ${ROLE_LABELS[role]}\n- Hướng dẫn: Bấm "🔑 Nhập mã kích hoạt từ Admin", dán mã dưới đây rồi đăng nhập:\n${code}`;
-    toast("Đã tạo tài khoản " + u + " và sinh mã kích hoạt!");
-    // Refresh table below without wiping code box -> update on next interaction or reload table only
+    try {
+      const code = await createDirectActCode(u, n || u, pw, role, perms);
+      document.getElementById("cu_code").value = code;
+      document.getElementById("cu_res").classList.add("show");
+      document.getElementById("cu_res_lbl").textContent = CLOUD_ENABLED
+        ? `✅ Đã kích hoạt ${u} trên Đám mây! Nhân viên chỉ cần vào web nhập Tài khoản & Mật khẩu để đăng nhập ngay trên mọi máy tính:`
+        : `Đã tạo tài khoản! Gửi mã kích hoạt dưới đây cho nhân viên:`;
+      lastCreatedMsg = CLOUD_ENABLED
+        ? `Thư viện Văn bản PCNB & ĐLBL (${window.location.origin})\n- Tài khoản: ${u}\n- Mật khẩu: ${pw}\n- Vai trò: ${ROLE_LABELS[role]}\n-> Vào link trên nhập đúng Tài khoản & Mật khẩu để đăng nhập ngay (dùng được trên mọi máy tính/điện thoại).`
+        : `Thư viện Văn bản PCNB (${window.location.origin})\n- Tài khoản: ${u}\n- Mật khẩu: ${pw}\n- Vai trò: ${ROLE_LABELS[role]}\n- Hướng dẫn: Bấm "🔑 Nhập mã kích hoạt từ Admin", dán mã dưới đây rồi đăng nhập:\n${code}`;
+      toast("Đã tạo tài khoản " + u + (CLOUD_ENABLED ? " trên Đám mây!" : " và sinh mã kích hoạt!"));
+      if (CLOUD_ENABLED) await refreshCloudAdminLists();
+    } catch (e) { toast("❌ Lỗi tạo tài khoản: " + e.message); }
   };
   document.getElementById("cu_copy_code").onclick = () => copyStr(document.getElementById("cu_code").value);
   document.getElementById("cu_copy_zalo").onclick = () => copyStr(lastCreatedMsg);
@@ -2419,11 +2665,17 @@ function renderAdminTab() {
     if (!parsedReq) { toast("Hãy dán mã PCNB-REQ1 hợp lệ trước!"); return; }
     const role = document.getElementById("ar_r").value;
     const perms = readCheckedPerms("ar_p_chk", role);
-    const code = await createEcdhActCode(parsedReq, role, perms);
-    // Record user metadata in admin list
-    const list = getLocalUsers().filter(x => x.u_norm !== parsedReq.u_norm);
-    list.push({ u: parsedReq.u, u_norm: parsedReq.u_norm, name: parsedReq.name, role, status: "active", perms, created: new Date().toLocaleString("vi-VN") });
-    saveLocalUsers(list);
+    const approvedRec = await buildEcdhApprovedUserRec(parsedReq, role, perms);
+    const code = "PCNB-ACT1:" + utf8ToB64(JSON.stringify(approvedRec));
+    if (CLOUD_ENABLED) {
+      try {
+        const res = await cloudPost("admin_approve", { userRec: approvedRec });
+        CLOUD_PENDING = res.pending || []; CLOUD_USERS = res.users || [];
+      } catch (e) { toast("⚠️ Lỗi lưu đám mây: " + e.message); }
+    } else {
+      const list = getLocalUsers().filter(x => x.u_norm !== parsedReq.u_norm);
+      list.push(approvedRec); saveLocalUsers(list);
+    }
     savePendingReqs(getPendingReqs().filter(x => x.u_norm !== parsedReq.u_norm));
     document.getElementById("ar_code").value = code;
     document.getElementById("ar_res").classList.add("show");
@@ -2432,32 +2684,54 @@ function renderAdminTab() {
   };
   document.getElementById("ar_copy").onclick = () => copyStr(document.getElementById("ar_code").value);
 
-  // Pending rows
+  // Pending rows custom fill & reject
   el.querySelectorAll(".pnd-fill").forEach(b => b.onclick = () => {
     const p = pends[parseInt(b.dataset.i, 10)];
-    if (p) { document.getElementById("ar_in").value = p.reqCode; parseReqInput(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    if (p && p.reqCode) { document.getElementById("ar_in").value = p.reqCode; parseReqInput(); }
   });
-  el.querySelectorAll(".pnd-del").forEach(b => b.onclick = () => {
+  el.querySelectorAll(".pnd-del").forEach(b => b.onclick = async () => {
     const p = pends[parseInt(b.dataset.i, 10)];
-    if (p) { savePendingReqs(getPendingReqs().filter(x => x.u_norm !== p.u_norm)); renderAdminTab(); toast("Đã xóa yêu cầu đăng ký."); }
+    if (!p) return;
+    if (CLOUD_ENABLED) {
+      try {
+        const res = await cloudPost("admin_reject", { u_norm: p.u_norm });
+        CLOUD_PENDING = res.pending || [];
+      } catch (e) { toast("❌ Lỗi từ chối: " + e.message); return; }
+    }
+    savePendingReqs(getPendingReqs().filter(x => x.u_norm !== p.u_norm));
+    renderAdminTab();
+    toast("Đã từ chối / xóa yêu cầu đăng ký " + p.u);
   });
 
   // Existing users table actions
   el.querySelectorAll(".u-edit").forEach(b => b.onclick = () => openEditUserModal(b.dataset.un));
-  el.querySelectorAll(".u-blk").forEach(b => b.onclick = () => {
+  el.querySelectorAll(".u-blk").forEach(b => b.onclick = async () => {
     const un = b.dataset.un;
     const allU = getMergedUsers(ENC_CACHE.header.users);
     const target = allU.find(x => x.u_norm === un);
     if (!target) return;
     const newSt = target.status === "blocked" ? "active" : "blocked";
-    const list = getLocalUsers().filter(x => x.u_norm !== un);
-    list.push({ ...target, status: newSt });
-    saveLocalUsers(list);
+    if (CLOUD_ENABLED) {
+      try {
+        const res = await cloudPost("admin_upsert_user", { userRec: { ...target, status: newSt } });
+        CLOUD_USERS = res.users || CLOUD_USERS;
+      } catch (e) { toast("❌ Lỗi cập nhật đám mây: " + e.message); return; }
+    } else {
+      const list = getLocalUsers().filter(x => x.u_norm !== un);
+      list.push({ ...target, status: newSt });
+      saveLocalUsers(list);
+    }
     renderAdminTab();
-    toast(newSt === "blocked" ? "Đã khóa tài khoản " + target.u : "Đã mở khóa " + target.u);
+    toast(newSt === "blocked" ? "🔒 Đã khóa tài khoản " + target.u + " trên toàn hệ thống!" : "🔓 Đã mở khóa " + target.u);
   });
-  el.querySelectorAll(".u-del").forEach(b => b.onclick = () => {
+  el.querySelectorAll(".u-del").forEach(b => b.onclick = async () => {
     const un = b.dataset.un;
+    if (CLOUD_ENABLED) {
+      try {
+        const res = await cloudPost("admin_delete_user", { u_norm: un });
+        CLOUD_USERS = res.users || CLOUD_USERS;
+      } catch (e) { toast("❌ Lỗi xóa tài khoản: " + e.message); return; }
+    }
     saveLocalUsers(getLocalUsers().filter(x => x.u_norm !== un));
     renderAdminTab();
     toast("Đã xóa tài khoản khỏi danh sách.");
@@ -2491,16 +2765,26 @@ document.getElementById("euSave").onclick = async () => {
 
   if (newPw) {
     if (newPw.length < 6) { toast("Mật khẩu mới phải tối thiểu 6 ký tự!"); return; }
-    const code = await createDirectActCode(target.u, target.name || target.u, newPw, role, perms);
-    document.getElementById("euActCode").value = code;
-    document.getElementById("euActOut").classList.add("show");
-    toast("Đã cập nhật quyền & tạo mã kích hoạt mới!");
+    try {
+      const code = await createDirectActCode(target.u, target.name || target.u, newPw, role, perms);
+      document.getElementById("euActCode").value = code;
+      document.getElementById("euActOut").classList.add("show");
+      toast(CLOUD_ENABLED ? "✅ Đã cập nhật quyền & mật khẩu mới trên toàn hệ thống!" : "Đã cập nhật quyền & tạo mã kích hoạt mới!");
+    } catch (e) { toast("❌ Lỗi cập nhật đám mây: " + e.message); return; }
   } else {
-    const list = getLocalUsers().filter(x => x.u_norm !== editingUNorm);
-    list.push({ ...target, role, status, perms });
-    saveLocalUsers(list);
+    const updRec = { ...target, role, status, perms };
+    if (CLOUD_ENABLED) {
+      try {
+        const res = await cloudPost("admin_upsert_user", { userRec: updRec });
+        CLOUD_USERS = res.users || CLOUD_USERS;
+      } catch (e) { toast("❌ Lỗi lưu đám mây: " + e.message); return; }
+    } else {
+      const list = getLocalUsers().filter(x => x.u_norm !== editingUNorm);
+      list.push(updRec);
+      saveLocalUsers(list);
+    }
     document.getElementById("editUserModal").classList.remove("open");
-    toast("Đã lưu phân quyền cho " + target.u);
+    toast("✅ Đã lưu phân quyền cho " + target.u + (CLOUD_ENABLED ? " trên toàn hệ thống!" : ""));
   }
   renderAdminTab();
 };
@@ -2523,12 +2807,20 @@ document.getElementById("savePwMod").onclick = async () => {
     msg.textContent = "❌ Mật khẩu hiện tại không đúng."; msg.className = "lg-msg err"; return;
   }
   const wrapped = await wrapDEK(ACTIVE_DEK, CURRENT_USER.u_norm, n1, 200000);
-  const updated = { ...CURRENT_USER, ...wrapped };
+  const updated = { ...CURRENT_USER, mode: "direct", ...wrapped };
+  if (CLOUD_ENABLED) {
+    try {
+      await cloudPost("self_change_pw", { userRec: updated });
+    } catch (e) {
+      msg.textContent = "❌ Không lưu được mật khẩu lên máy chủ: " + e.message; msg.className = "lg-msg err"; return;
+    }
+  }
   const list = getLocalUsers().filter(x => x.u_norm !== CURRENT_USER.u_norm);
   list.push(updated); saveLocalUsers(list);
   CURRENT_USER = updated;
   if (localStorage.getItem(LS_REMEMBER)) localStorage.setItem(LS_REMEMBER, JSON.stringify({ u: CURRENT_USER.u, p: n1 }));
-  msg.textContent = "✅ Đổi mật khẩu thành công trên trình duyệt này!"; msg.className = "lg-msg ok";
+  msg.textContent = CLOUD_ENABLED ? "✅ Đổi mật khẩu thành công trên mọi thiết bị!" : "✅ Đổi mật khẩu thành công trên trình duyệt này!";
+  msg.className = "lg-msg ok";
   setTimeout(() => document.getElementById("pwModal").classList.remove("open"), 1100);
 };
 
@@ -2867,7 +3159,7 @@ async function importExcelFiles(files) {
   render();
   logEl.innerHTML = logs.join("<br>");
   if (totalAddedDocs > 0 || totalAddedTasks > 0) {
-    toast(`✅ Đã đồng bộ +${totalAddedDocs} văn bản mới & +${totalAddedTasks} hạn xử lý!`);
+    autoSyncDataEncSilently(`Nhap Excel +${totalAddedDocs} VB`, `✅ Đã đồng bộ +${totalAddedDocs} văn bản mới & +${totalAddedTasks} hạn xử lý!`);
   }
 }
 
@@ -2956,6 +3248,12 @@ document.getElementById("refreshDataBtn").onclick = reloadFreshDataFromServer;
 document.getElementById("openSyncBtn").onclick = () => openSyncModal("sp-online");
 
 async function autoSyncDataEncSilently(commitNote, fallbackToast) {
+  // 1. Prefer secure Vercel Serverless API (/api/state) — works for ALL computers with ZERO browser GitHub Token!
+  if (CLOUD_ENABLED) {
+    const ok = await pushCloudSharedUpdates(commitNote, "✅ Đã lưu & đồng bộ lên máy chủ cho toàn đơn vị (máy khác bấm Ctrl+F5 / Làm mới sẽ thấy ngay)!");
+    if (ok) return;
+  }
+  // 2. Fallback: direct browser GitHub Token if configured
   let cfg = null;
   try { cfg = JSON.parse(localStorage.getItem(LS_GH_CFG) || "null"); } catch {}
   if (!cfg || !cfg.token || !cfg.repo || !hasPerm("sync")) {
@@ -3176,9 +3474,13 @@ function mergeOnlineDofficePayload(res, logEl) {
   const autoPub = document.getElementById("onChkAutoPub");
   let hasToken = false;
   try { const cfg = JSON.parse(localStorage.getItem(LS_GH_CFG) || "{}"); hasToken = !!(cfg.token && cfg.repo); } catch {}
-  if (totalNew > 0 && autoPub && autoPub.checked && hasToken) {
-    switchSyncPane("sp-pub");
-    document.getElementById("ghPushBtn").click();
+  if (totalNew > 0) {
+    if (CLOUD_ENABLED) {
+      pushCloudSharedUpdates(`Dong bo Online D-Office +${totalNew} VB`, `✅ Đã đồng bộ Online +${totalNew} VB lên máy chủ cho toàn đơn vị!`);
+    } else if (autoPub && autoPub.checked && hasToken) {
+      switchSyncPane("sp-pub");
+      document.getElementById("ghPushBtn").click();
+    }
   }
 }
 
@@ -3299,8 +3601,8 @@ document.getElementById("sqSaveBtn").onclick = () => {
   ["sqSkh","sqSigner","sqTitle","sqDue","sqOwner","sqFt"].forEach(id => document.getElementById(id).value = "");
   document.getElementById("sqFile").value = ""; document.getElementById("sqFileMsg").textContent = "";
   refreshScopeCounts(); updateTabCounts(); updateSyncPendingBadge(); updateDeadlineAlertsUI(); render();
-  toast(`✅ Đã thêm văn bản ${rec.skh} vào thư viện!`);
-  switchSyncPane("sp-pub");
+  autoSyncDataEncSilently("Them VB " + rec.skh, `✅ Đã thêm văn bản ${rec.skh} vào thư viện!`);
+  if (!CLOUD_ENABLED) switchSyncPane("sp-pub");
 };
 
 document.getElementById("ghSaveCfgBtn").onclick = () => {
@@ -3462,13 +3764,16 @@ document.getElementById("lf").onsubmit = e => {
 
 document.getElementById("logoutBtn").onclick = () => {
   localStorage.removeItem(LS_REMEMBER);
-  ACTIVE_DEK = null; CURRENT_USER = null; LIB = null;
+  ACTIVE_DEK = null; ACTIVE_PROOF = null; CURRENT_USER = null; LIB = null; CLOUD_USERS = []; CLOUD_PENDING = [];
   document.getElementById("pageContent").innerHTML = "";
   document.getElementById("lp").value = "";
   document.getElementById("appScreen").style.display = "none";
   document.getElementById("lg").style.display = "flex";
   document.getElementById("lu").focus();
 };
+
+// Check cloud status quietly on login screen
+checkCloudStatus();
 
 // Auto-fill & auto-login if remembered
 try {
