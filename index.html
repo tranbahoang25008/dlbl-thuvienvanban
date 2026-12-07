@@ -535,7 +535,7 @@
     <!-- Form đăng ký tài khoản mới -->
     <div id="rg" class="lg-sec">
       <h3>Đăng ký tài khoản mới</h3>
-      <div class="lg-hint">Điền thông tin để tạo yêu cầu đăng ký và gửi mã cho Quản trị viên duyệt phân quyền.</div>
+      <div class="lg-hint" id="rgHintTxt">Điền thông tin để tạo yêu cầu đăng ký và gửi mã cho Quản trị viên duyệt phân quyền.</div>
       <input id="ru" class="lg-in" type="text" placeholder="Tên tài khoản đề nghị (viết liền, VD: dlbl, namnv)">
       <input id="rn" class="lg-in" type="text" placeholder="Họ tên / Tổ công tác">
       <div class="pw-w">
@@ -571,7 +571,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 13:17</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 13:40</strong>
     </div>
   </div>
 </div>
@@ -955,7 +955,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207131734";
+const ENC_URL = "./data.enc?v=20261207134034";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -997,7 +997,22 @@ let CLOUD_ENABLED = false;
 let CLOUD_USERS = [];
 let CLOUD_PENDING = [];
 
+/*__CLOUD_START__*/const CLOUD_SYNC_URL_DEFAULT = "";/*__CLOUD_END__*/
+window.__GAS_CODE_TEMPLATE__ = "// =========================================================================\n// GOOGLE APPS SCRIPT — ĐỒNG BỘ TÀI KHOẢN & PHÊ DUYỆT TỰ ĐỘNG (THƯ VIỆN VB ĐLBL)\n// Cách cài (chỉ làm 1 lần — 1 phút):\n// 1. Mở Google Sheets mới (https://sheets.new), đặt tên: \"QL_TaiKhoan_ThuVienVB_DLBL\"\n// 2. Chọn menu: Tiện ích mở rộng (Extensions) -> Apps Script\n// 3. Xóa hết nội dung cũ, dán toàn bộ đoạn mã này vào rồi bấm Lưu (Ctrl+S)\n// 4. Chọn: Triển khai (Deploy) -> Tùy chọn triển khai mới (New deployment)\n//    - Chọn loại: Ứng dụng web (Web app)\n//    - Thực thi với tư cách: Tôi (Me)\n//    - Ai có quyền truy cập: Bất kỳ ai (Anyone)\n//    -> Bấm Triển khai -> Cấp quyền -> Copy link dạng https://script.google.com/macros/s/.../exec\n// 5. Dán link đó vào mục Quản trị & Phân quyền trên web (hoặc gửi để gắn mặc định vào web)!\n// =========================================================================\n\nconst SH_USERS = \"Users\";\nconst SH_PENDING = \"Pending\";\nconst SH_SHARED = \"Shared\";\nconst PROP_ADMIN_HASH = \"DLBL_TVVB_ADMIN_PROOF_HASH\";\n\nfunction sha256Hex_(str) {\n  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(str || \"\"), Utilities.Charset.UTF_8);\n  return bytes.map(function (b) {\n    const v = b < 0 ? b + 256 : b;\n    return (v < 16 ? \"0\" : \"\") + v.toString(16);\n  }).join(\"\");\n}\n\nfunction getOrCreateSheet_(name, headers) {\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  let sh = ss.getSheetByName(name);\n  if (!sh) {\n    sh = ss.insertSheet(name);\n    sh.appendRow(headers);\n    sh.getRange(1, 1, 1, headers.length).setFontWeight(\"bold\");\n  }\n  return sh;\n}\n\nfunction readJsonMap_(sheetName) {\n  const sh = getOrCreateSheet_(sheetName, [\"Key\", \"Updated\", \"JsonData\"]);\n  const last = sh.getLastRow();\n  const map = {};\n  if (last < 2) return map;\n  const vals = sh.getRange(2, 1, last - 1, 3).getValues();\n  for (let i = 0; i < vals.length; i++) {\n    const k = String(vals[i][0] || \"\").trim().toLowerCase();\n    const raw = String(vals[i][2] || \"\").trim();\n    if (!k || !raw) continue;\n    try { map[k] = JSON.parse(raw); } catch (e) {}\n  }\n  return map;\n}\n\nfunction upsertJsonRow_(sheetName, key, obj) {\n  const sh = getOrCreateSheet_(sheetName, [\"Key\", \"Updated\", \"JsonData\"]);\n  const kLow = String(key || \"\").trim().toLowerCase();\n  const nowStr = Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm:ss\");\n  const jsonStr = JSON.stringify(obj);\n  const last = sh.getLastRow();\n  if (last >= 2) {\n    const keys = sh.getRange(2, 1, last - 1, 1).getValues();\n    for (let i = 0; i < keys.length; i++) {\n      if (String(keys[i][0] || \"\").trim().toLowerCase() === kLow) {\n        sh.getRange(i + 2, 1, 1, 3).setValues([[kLow, nowStr, jsonStr]]);\n        return;\n      }\n    }\n  }\n  sh.appendRow([kLow, nowStr, jsonStr]);\n}\n\nfunction deleteJsonRow_(sheetName, key) {\n  const sh = getOrCreateSheet_(sheetName, [\"Key\", \"Updated\", \"JsonData\"]);\n  const kLow = String(key || \"\").trim().toLowerCase();\n  const last = sh.getLastRow();\n  if (last < 2) return;\n  const keys = sh.getRange(2, 1, last - 1, 1).getValues();\n  for (let i = keys.length - 1; i >= 0; i--) {\n    if (String(keys[i][0] || \"\").trim().toLowerCase() === kLow) {\n      sh.deleteRow(i + 2);\n    }\n  }\n}\n\nfunction jsonOut_(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction verifyProof_(proof, userNorm, requireAdmin) {\n  if (!proof || !userNorm) return { ok: false, error: \"Thiếu thông tin xác thực.\" };\n  const props = PropertiesService.getScriptProperties();\n  const savedHash = props.getProperty(PROP_ADMIN_HASH) || \"\";\n  const gotHash = sha256Hex_(proof);\n  const uLow = String(userNorm || \"\").trim().toLowerCase();\n\n  // Tự động gắn khóa xác thực Admin trong lần kết nối đầu tiên của npc\\HoangTB\n  if (!savedHash) {\n    if (uLow === \"npc\\\\hoangtb\") {\n      props.setProperty(PROP_ADMIN_HASH, gotHash);\n    } else {\n      return { ok: false, error: \"Admin (npc\\\\HoangTB) cần bấm 'Lưu & Kiểm tra' 1 lần đầu tiên để kích hoạt Google Sheets.\" };\n    }\n  } else if (gotHash !== savedHash) {\n    return { ok: false, error: \"Xác thực không hợp lệ (mã bảo mật không khớp phiên bản data.enc hiện tại).\" };\n  }\n\n  if (requireAdmin) {\n    if (uLow === \"npc\\\\hoangtb\") return { ok: true, uNorm: uLow, isAdmin: true };\n    const users = readJsonMap_(SH_USERS);\n    const rec = users[uLow];\n    if (rec && rec.role === \"admin\" && rec.status !== \"blocked\") {\n      return { ok: true, uNorm: uLow, isAdmin: true };\n    }\n    return { ok: false, error: \"Chỉ Quản trị viên (Admin) mới được thực hiện thao tác này.\" };\n  }\n  return { ok: true, uNorm: uLow };\n}\n\nfunction doGet(e) {\n  try {\n    const p = (e && e.parameter) || {};\n    const action = String(p.action || \"status\").trim();\n\n    if (action === \"status\") {\n      return jsonOut_({ ok: true, configured: true, backend: \"google_sheets\", ts: new Date().toISOString() });\n    }\n\n    if (action === \"auth_lookup\" || action === \"lookup_user\") {\n      const uNorm = String(p.u || \"\").trim().toLowerCase();\n      if (!uNorm) return jsonOut_({ ok: false, error: \"Thiếu tên tài khoản.\" });\n      const users = readJsonMap_(SH_USERS);\n      if (users[uNorm]) return jsonOut_({ ok: true, found: true, pending: false, user: users[uNorm] });\n      const pends = readJsonMap_(SH_PENDING);\n      if (pends[uNorm]) return jsonOut_({ ok: true, found: false, pending: true });\n      return jsonOut_({ ok: true, found: false, pending: false });\n    }\n\n    if (action === \"admin_list\") {\n      const auth = verifyProof_(p.proof, p.user, true);\n      if (!auth.ok) return jsonOut_({ ok: false, error: auth.error });\n      const usersMap = readJsonMap_(SH_USERS);\n      const pendsMap = readJsonMap_(SH_PENDING);\n      return jsonOut_({\n        ok: true,\n        users: Object.keys(usersMap).map(function (k) { return usersMap[k]; }),\n        pending: Object.keys(pendsMap).map(function (k) { return pendsMap[k]; }),\n      });\n    }\n\n    if (action === \"shared\") {\n      const auth = verifyProof_(p.proof, p.user, false);\n      if (!auth.ok) return jsonOut_({ ok: false, error: auth.error });\n      const sharedMap = readJsonMap_(SH_SHARED);\n      const cur = sharedMap[\"shared_state\"];\n      if (!cur || !cur.enc) return jsonOut_({ ok: true, empty: true });\n      return jsonOut_({ ok: true, empty: false, enc: cur.enc, updated: cur.updated || \"\" });\n    }\n\n    return jsonOut_({ ok: false, error: \"Không hỗ trợ action: \" + action });\n  } catch (err) {\n    return jsonOut_({ ok: false, error: String(err && err.message ? err.message : err) });\n  }\n}\n\nfunction doPost(e) {\n  const lock = LockService.getScriptLock();\n  try {\n    lock.waitLock(12000);\n    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : \"{}\";\n    const body = JSON.parse(raw);\n    const action = String(body.action || \"\").trim();\n\n    if (action === \"register\") {\n      const req = body.reqObj || {};\n      const u = String(req.u || \"\").trim();\n      const uNorm = u.toLowerCase();\n      const name = String(req.name || \"\").trim();\n      if (!u || /\\s/.test(u) || !name || !req.pubJwk || !req.encPriv) {\n        return jsonOut_({ ok: false, error: \"Thông tin đăng ký không hợp lệ.\" });\n      }\n      if (uNorm === \"npc\\\\hoangtb\") {\n        return jsonOut_({ ok: false, error: \"Tên tài khoản này đã được sử dụng.\" });\n      }\n      const users = readJsonMap_(SH_USERS);\n      if (users[uNorm] && users[uNorm].status === \"active\") {\n        return jsonOut_({ ok: false, error: \"Tài khoản này đã tồn tại và đang hoạt động.\" });\n      }\n      upsertJsonRow_(SH_PENDING, uNorm, {\n        u: u,\n        u_norm: uNorm,\n        name: name,\n        pubJwk: req.pubJwk,\n        encPriv: req.encPriv,\n        ts: req.ts || Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\"),\n        status: \"pending\",\n      });\n      return jsonOut_({ ok: true, message: \"Đã gửi yêu cầu đăng ký tự động tới Quản trị viên!\" });\n    }\n\n    const auth = verifyProof_(body.authProof, body.authUser, action.indexOf(\"admin_\") === 0 || action === \"bind_admin\");\n    if (!auth.ok) return jsonOut_({ ok: false, error: auth.error });\n\n    if (action === \"bind_admin\") {\n      // Cho phép Admin cập nhật lại khóa xác thực khi đóng gói lại data.enc\n      if (auth.uNorm === \"npc\\\\hoangtb\") {\n        PropertiesService.getScriptProperties().setProperty(PROP_ADMIN_HASH, sha256Hex_(body.authProof));\n      }\n      return jsonOut_({ ok: true, bound: true });\n    }\n\n    if (action === \"admin_approve\") {\n      const rec = body.userRec || {};\n      const uNorm = String(rec.u_norm || \"\").trim().toLowerCase();\n      if (!uNorm) return jsonOut_({ ok: false, error: \"Thiếu thông tin tài khoản phê duyệt.\" });\n      const pends = readJsonMap_(SH_PENDING);\n      const pend = pends[uNorm] || {};\n      const merged = Object.assign({}, rec, {\n        u_norm: uNorm,\n        encPriv: rec.encPriv || pend.encPriv || null,\n        pubJwk: rec.pubJwk || pend.pubJwk || null,\n        status: rec.status || \"active\",\n        approvedBy: auth.uNorm,\n        approvedAt: Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\"),\n      });\n      upsertJsonRow_(SH_USERS, uNorm, merged);\n      deleteJsonRow_(SH_PENDING, uNorm);\n      const uM = readJsonMap_(SH_USERS), pM = readJsonMap_(SH_PENDING);\n      return jsonOut_({ ok: true, user: merged, users: Object.keys(uM).map(function (k) { return uM[k]; }), pending: Object.keys(pM).map(function (k) { return pM[k]; }) });\n    }\n\n    if (action === \"admin_reject\") {\n      const uNorm = String(body.u_norm || \"\").trim().toLowerCase();\n      deleteJsonRow_(SH_PENDING, uNorm);\n      const uM = readJsonMap_(SH_USERS), pM = readJsonMap_(SH_PENDING);\n      return jsonOut_({ ok: true, users: Object.keys(uM).map(function (k) { return uM[k]; }), pending: Object.keys(pM).map(function (k) { return pM[k]; }) });\n    }\n\n    if (action === \"admin_upsert_user\") {\n      const rec = body.userRec || {};\n      const uNorm = String(rec.u_norm || \"\").trim().toLowerCase();\n      if (!uNorm) return jsonOut_({ ok: false, error: \"Thiếu u_norm.\" });\n      const users = readJsonMap_(SH_USERS);\n      const prev = users[uNorm] || {};\n      const merged = Object.assign({}, prev, rec, {\n        u_norm: uNorm,\n        updated: Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\"),\n      });\n      if (uNorm === \"npc\\\\hoangtb\") { merged.role = \"admin\"; merged.status = \"active\"; }\n      upsertJsonRow_(SH_USERS, uNorm, merged);\n      deleteJsonRow_(SH_PENDING, uNorm);\n      const uM = readJsonMap_(SH_USERS), pM = readJsonMap_(SH_PENDING);\n      return jsonOut_({ ok: true, user: merged, users: Object.keys(uM).map(function (k) { return uM[k]; }), pending: Object.keys(pM).map(function (k) { return pM[k]; }) });\n    }\n\n    if (action === \"admin_delete_user\") {\n      const uNorm = String(body.u_norm || \"\").trim().toLowerCase();\n      if (!uNorm || uNorm === \"npc\\\\hoangtb\") return jsonOut_({ ok: false, error: \"Không thể xóa Admin gốc.\" });\n      deleteJsonRow_(SH_USERS, uNorm);\n      const uM = readJsonMap_(SH_USERS), pM = readJsonMap_(SH_PENDING);\n      return jsonOut_({ ok: true, users: Object.keys(uM).map(function (k) { return uM[k]; }), pending: Object.keys(pM).map(function (k) { return pM[k]; }) });\n    }\n\n    if (action === \"self_change_pw\" || action === \"update_self\") {\n      const upd = body.userRec || {};\n      if (String(upd.u_norm || \"\").trim().toLowerCase() !== auth.uNorm) {\n        return jsonOut_({ ok: false, error: \"Chỉ được đổi mật khẩu của chính bạn.\" });\n      }\n      const users = readJsonMap_(SH_USERS);\n      const prev = users[auth.uNorm] || {};\n      const merged = Object.assign({}, prev, {\n        u: upd.u || prev.u || auth.uNorm,\n        u_norm: auth.uNorm,\n        name: prev.name || upd.name || auth.uNorm,\n        role: prev.role || upd.role || \"user\",\n        status: prev.status || \"active\",\n        perms: prev.perms || upd.perms || [],\n        mode: \"direct\",\n        salt: upd.salt,\n        iv: upd.iv,\n        wdek: upd.wdek,\n        iters: upd.iters || 200000,\n        updated: Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\"),\n      });\n      upsertJsonRow_(SH_USERS, auth.uNorm, merged);\n      return jsonOut_({ ok: true });\n    }\n\n    if (action === \"save_shared\") {\n      if (!body.enc || !body.enc.iv || !body.enc.ct) return jsonOut_({ ok: false, error: \"Thiếu dữ liệu mã hóa.\" });\n      upsertJsonRow_(SH_SHARED, \"shared_state\", {\n        enc: body.enc,\n        updated: Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\"),\n        by: auth.uNorm,\n      });\n      return jsonOut_({ ok: true });\n    }\n\n    return jsonOut_({ ok: false, error: \"Không hỗ trợ action: \" + action });\n  } catch (err) {\n    return jsonOut_({ ok: false, error: String(err && err.message ? err.message : err) });\n  } finally {\n    try { lock.releaseLock(); } catch (e) {}\n  }\n}\n\nfunction resetAdminKey() {\n  PropertiesService.getScriptProperties().deleteProperty(PROP_ADMIN_HASH);\n}\n";
+const LS_GAS_URL = "dlbl_tv_gas_url_v1";
 const API_STATE_URL = "./api/state";
+let CLOUD_BACKEND = "";
+let CLOUD_LAST_OK = "";
+let CLOUD_LAST_ERR = "";
+
+function getGasUrl() {
+  return String(localStorage.getItem(LS_GAS_URL) || CLOUD_SYNC_URL_DEFAULT || "").trim();
+}
+function setGasUrl(u) {
+  const clean = String(u || "").trim();
+  if (clean) localStorage.setItem(LS_GAS_URL, clean);
+  else localStorage.removeItem(LS_GAS_URL);
+}
 
 async function sha256HexJs(str) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
@@ -1009,19 +1024,74 @@ function bytesToHexJs(u8) {
 async function computeUserProof(dekBytes) {
   return sha256HexJs("DLBL_USER_PROOF:" + bytesToHexJs(dekBytes));
 }
+function updateLoginCloudUi() {
+  const al = document.getElementById("al");
+  const actBox = document.getElementById("act_box");
+  const rgHint = document.getElementById("rgHintTxt");
+  if (CLOUD_ENABLED) {
+    if (al) al.style.display = "none";
+    if (actBox) actBox.classList.remove("open");
+    if (rgHint) rgHint.innerHTML = "Điền thông tin để đăng ký — yêu cầu sẽ <b>tự động chuyển tới Admin phê duyệt</b>. Duyệt xong là đăng nhập luôn trên mọi máy tính (không cần mã kích hoạt).";
+  } else {
+    if (al) al.style.display = "";
+    if (rgHint) rgHint.textContent = "Điền thông tin để tạo yêu cầu đăng ký và gửi mã cho Quản trị viên duyệt phân quyền.";
+  }
+}
 async function checkCloudStatus() {
+  // 1. Prefer Google Sheets Apps Script URL (exact same approach as dlbl-theodoitonthat!)
+  const gasUrl = getGasUrl();
+  if (gasUrl) {
+    try {
+      const sep = gasUrl.includes("?") ? "&" : "?";
+      const r = await fetch(`${gasUrl}${sep}action=status&t=${Date.now()}`, { cache: "no-store" });
+      if (r.ok) {
+        const j = await r.json();
+        if (j && j.ok) {
+          CLOUD_ENABLED = true;
+          CLOUD_BACKEND = "sheets";
+          CLOUD_LAST_OK = new Date().toLocaleTimeString("vi-VN");
+          CLOUD_LAST_ERR = "";
+          updateLoginCloudUi();
+          return true;
+        }
+      }
+      CLOUD_LAST_ERR = "Google Sheets phản hồi lỗi HTTP " + r.status;
+    } catch (e) {
+      CLOUD_LAST_ERR = String((e && e.message) || e);
+    }
+  }
+  // 2. Fallback to Vercel Serverless /api/state if configured
   try {
     const r = await fetch(API_STATE_URL + "?action=status&t=" + Date.now(), { cache: "no-store" });
-    if (!r.ok) { CLOUD_ENABLED = false; return false; }
+    if (!r.ok) { CLOUD_ENABLED = false; CLOUD_BACKEND = ""; updateLoginCloudUi(); return false; }
     const j = await r.json();
     CLOUD_ENABLED = !!(j && j.ok && j.configured);
+    CLOUD_BACKEND = CLOUD_ENABLED ? "vercel" : "";
+    updateLoginCloudUi();
     return CLOUD_ENABLED;
   } catch {
     CLOUD_ENABLED = false;
+    CLOUD_BACKEND = "";
+    updateLoginCloudUi();
     return false;
   }
 }
 async function cloudGet(action, qs) {
+  const gasUrl = getGasUrl();
+  if (gasUrl && CLOUD_BACKEND === "sheets") {
+    const sep = gasUrl.includes("?") ? "&" : "?";
+    let params = `action=${encodeURIComponent(action)}`;
+    if (qs) params += "&" + qs;
+    if (ACTIVE_PROOF && CURRENT_USER) {
+      params += `&proof=${encodeURIComponent(ACTIVE_PROOF)}&user=${encodeURIComponent(CURRENT_USER.u_norm)}`;
+    }
+    params += `&t=${Date.now()}`;
+    const r = await fetch(`${gasUrl}${sep}${params}`, { cache: "no-store" });
+    const j = await r.json().catch(() => ({ ok: false, error: "HTTP " + r.status }));
+    if (!r.ok || !j.ok) { CLOUD_LAST_ERR = j.error || ("HTTP " + r.status); throw new Error(CLOUD_LAST_ERR); }
+    CLOUD_LAST_OK = new Date().toLocaleTimeString("vi-VN"); CLOUD_LAST_ERR = "";
+    return j;
+  }
   const hdrs = {};
   if (ACTIVE_PROOF && CURRENT_USER) {
     hdrs["X-Auth-Proof"] = ACTIVE_PROOF;
@@ -1034,6 +1104,23 @@ async function cloudGet(action, qs) {
   return j;
 }
 async function cloudPost(action, payload) {
+  const gasUrl = getGasUrl();
+  if (gasUrl && (CLOUD_BACKEND === "sheets" || !CLOUD_BACKEND)) {
+    const body = { action, ...(payload || {}) };
+    if (ACTIVE_PROOF && CURRENT_USER) {
+      body.authProof = ACTIVE_PROOF;
+      body.authUser = CURRENT_USER.u_norm;
+    }
+    const r = await fetch(gasUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({ ok: false, error: "HTTP " + r.status }));
+    if (!r.ok || !j.ok) { CLOUD_LAST_ERR = j.error || ("HTTP " + r.status); throw new Error(CLOUD_LAST_ERR); }
+    CLOUD_LAST_OK = new Date().toLocaleTimeString("vi-VN"); CLOUD_LAST_ERR = "";
+    return j;
+  }
   const hdrs = { "Content-Type": "application/json" };
   if (ACTIVE_PROOF && CURRENT_USER) {
     hdrs["X-Auth-Proof"] = ACTIVE_PROOF;
@@ -1048,6 +1135,7 @@ async function cloudPost(action, payload) {
   if (!r.ok || !j.ok) throw new Error(j.error || ("Lỗi máy chủ HTTP " + r.status));
   return j;
 }
+setTimeout(() => { checkCloudStatus(); }, 150);
 async function pullCloudSharedUpdates() {
   if (!CLOUD_ENABLED || !ACTIVE_DEK || !ACTIVE_PROOF) return;
   try {
@@ -1266,7 +1354,12 @@ async function authenticate(usernameRaw, password) {
   }
 
   const dekKey = await crypto.subtle.importKey("raw", dekBytes, { name: "AES-GCM" }, false, ["decrypt"]);
-  const plainGz = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bundle.dataIv }, dekKey, bundle.dataCt);
+  let plainGz;
+  try {
+    plainGz = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bundle.dataIv }, dekKey, bundle.dataCt);
+  } catch {
+    throw new Error("Mã kích hoạt/tài khoản này được tạo từ phiên bản dữ liệu data.enc cũ. Vui lòng đăng ký lại hoặc nhờ Admin tạo/duyệt lại tài khoản trên bản web mới nhất!");
+  }
   const jsonTxt = await new Response(new Response(plainGz).body.pipeThrough(new DecompressionStream("gzip"))).text();
   const libData = JSON.parse(jsonTxt);
 
@@ -1321,10 +1414,10 @@ async function registerAccount() {
 
     const ts = new Date().toLocaleString("vi-VN");
 
-    // 1. CLOUD MODE: Auto-send straight to Admin approval queue on Vercel/GitHub!
+    // 1. CLOUD MODE (Google Sheets / Vercel): Auto-send straight to Admin approval queue — ZERO activation code needed!
     if (CLOUD_ENABLED) {
       await cloudPost("register", { reqObj: { u, u_norm: uNorm, name, pubJwk, encPriv, ts } });
-      msg.textContent = "✅ Đã gửi yêu cầu đăng ký cho " + u + " tự động tới Quản trị viên (npc\\HoangTB)! Sau khi Admin bấm Phê duyệt, bạn có thể đăng nhập ngay bằng tài khoản & mật khẩu này trên BẤT KỲ máy tính hay điện thoại nào.";
+      msg.innerHTML = `<div>✓ Đã gửi yêu cầu đăng ký tài khoản <b>${esc(u)}</b> thành công!</div><div style="margin-top:4px;font-weight:normal;color:#1e293b;">Yêu cầu đã tự động chuyển về mục <b>Quản trị</b> của Admin. Ngay sau khi Admin bấm <b>Phê duyệt</b>, bạn chỉ cần nhập tài khoản và mật khẩu để đăng nhập luôn (không cần mã kích hoạt).</div>`;
       msg.className = "lg-msg ok";
       ["ru","rn","rp","rq"].forEach(id => document.getElementById(id).value = "");
       return;
@@ -3101,14 +3194,36 @@ function renderAdminTab() {
   const stTag = s => s === "active" ? '<span class="tag act">Hoạt động</span>' : (s === "pending" ? '<span class="tag pnd">Chờ duyệt</span>' : (s === "blocked" ? '<span class="tag blk">Đã khóa</span>' : '<span class="tag rej">Từ chối</span>'));
   const permNames = arr => (arr || []).filter(p => p !== "admin").map(p => (PERM_DEFS.find(x => x[0] === p) || [p, p])[1]).join(", ");
 
-  const cloudBanner = CLOUD_ENABLED
-    ? `<div style="background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:10px;padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12.5px;color:#065f46;">
-        <span>🟢 <b>Chế độ Đám mây Liên máy ĐANG HOẠT ĐỘNG:</b> Nhân viên đăng ký ở bất kỳ máy tính nào sẽ tự động hiện ngay tại mục <b>Chờ duyệt</b> bên dưới; sau khi bạn bấm <b>Phê duyệt</b>, tài khoản dùng được ngay trên mọi máy tính &amp; điện thoại!</span>
-        <button type="button" class="btn btn-green" id="admRefreshCloud">🔄 Kiểm tra yêu cầu mới</button>
-      </div>`
-    : `<div style="background:#fff7ed;border:1.5px solid #fdba74;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12.5px;color:#9a3412;">
-        🟠 <b>Đang chạy chế độ Cục bộ (chưa bật biến <code>GITHUB_TOKEN</code> trên Vercel):</b> Để người dùng đăng ký ở máy khác tự động chuyển về đây duyệt 1 chạm, hãy dán 1 biến <code>GITHUB_TOKEN</code> vào <b>Vercel → Settings → Environment Variables</b> rồi Redeploy.
-      </div>`;
+  const cUrl = getGasUrl();
+  const cConn = CLOUD_ENABLED && CLOUD_BACKEND === "sheets";
+  const cloudBanner = `
+    <div class="sec-panel" style="border-top-color:${CLOUD_ENABLED ? '#0a8f5b' : '#d97706'};margin-bottom:14px;">
+      <div class="sec-head" style="color:${CLOUD_ENABLED ? '#065f46' : '#9a3412'};flex-wrap:wrap;gap:6px;">
+        <span>☁️ ĐỒNG BỘ TÀI KHOẢN &amp; PHÊ DUYỆT TỰ ĐỘNG QUA GOOGLE SHEETS (NHƯ DỰ ÁN TỔN THẤT)</span>
+        <span style="font-size:12px;font-weight:700;text-transform:none;">${CLOUD_ENABLED ? (cConn ? `🟢 Đã kết nối Google Sheets${CLOUD_LAST_OK ? ' (' + CLOUD_LAST_OK + ')' : ''}` : '🟢 Đang kết nối Đám mây Vercel') : '🟠 Chưa gắn link Google Apps Script'}</span>
+      </div>
+      <p style="font-size:12.5px;color:#475569;margin:0 0 8px;line-height:1.45;">
+        Khi gắn link <b>Google Apps Script</b> (giống hệt dự án Theo dõi Tổn thất), người dùng đăng ký ở <b>máy khác</b> sẽ <b>tự hiện ngay ở mục Chờ phê duyệt</b> bên dưới; Admin bấm <b>✅ Phê duyệt ngay</b> là người đó <b>đăng nhập vào dùng được luôn trên mọi máy tính/điện thoại</b> (không cần gửi mã kích hoạt <code>PCNB-ACT1</code> hay tải lại file).
+      </p>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
+        <input id="gasUrlInp" class="f-in" value="${esc(cUrl)}" placeholder="Dán link Web App Google Apps Script (https://script.google.com/macros/s/.../exec)" style="flex:1;min-width:260px;">
+        <button type="button" class="btn btn-green" id="gasSaveBtn">💾 Lưu &amp; Kiểm tra</button>
+        ${CLOUD_ENABLED ? `<button type="button" class="btn btn-g" id="admRefreshCloud">🔄 Tải mới từ Sheets</button>` : ''}
+        ${cConn ? `<button type="button" class="btn btn-do" id="gasPushAllBtn">☁️ Đẩy toàn bộ TK lên Sheets</button>` : ''}
+        <button type="button" class="btn btn-g" id="gasCopyCodeBtn">📋 Copy mã Google Apps Script</button>
+      </div>
+      ${CLOUD_LAST_ERR ? `<div style="font-size:12px;color:#dc2626;margin-top:6px;">⚠️ Lỗi đồng bộ gần nhất: ${esc(CLOUD_LAST_ERR)}</div>` : ''}
+      <div id="gasMsg" style="font-size:12px;margin-top:6px;"></div>
+      <details style="margin-top:8px;font-size:12px;color:#475569;">
+        <summary style="cursor:pointer;font-weight:700;color:#0b63b8;">📖 Hướng dẫn tạo link Google Apps Script (chỉ làm 1 lần — 1 phút)</summary>
+        <ol style="margin:6px 0 0 18px;line-height:1.6;">
+          <li>Bấm nút <b>📋 Copy mã Google Apps Script</b> ở trên.</li>
+          <li>Mở một file Google Sheets mới (<code>sheets.new</code>) → chọn menu <b>Tiện ích mở rộng → Apps Script</b> → xóa mã cũ, dán đoạn mã vừa copy rồi bấm <b>Lưu (Ctrl+S)</b>.</li>
+          <li>Bấm <b>Triển khai → Tùy chọn triển khai mới</b> → Loại: <b>Ứng dụng web</b> → Thực thi với tư cách: <b>Tôi</b> → Quyền truy cập: <b>Bất kỳ ai</b> → bấm <b>Triển khai</b> và copy link dạng <code>https://script.google.com/macros/s/.../exec</code>.</li>
+          <li>Dán link vào ô trên rồi bấm <b>💾 Lưu &amp; Kiểm tra</b> (và gửi link đó để gắn mặc định vào file web cho tất cả các máy khác tự kết nối!).</li>
+        </ol>
+      </details>
+    </div>`;
 
   const el = document.getElementById("pageContent");
   el.innerHTML = `
@@ -3218,7 +3333,60 @@ function renderAdminTab() {
   `;
 
   const admRef = document.getElementById("admRefreshCloud");
-  if (admRef) admRef.onclick = async () => { admRef.disabled = true; await refreshCloudAdminLists(); renderAdminTab(); toast("Đã kiểm tra danh sách đăng ký mới nhất!"); };
+  if (admRef) admRef.onclick = async () => { admRef.disabled = true; await refreshCloudAdminLists(); renderAdminTab(); toast("✅ Đã tải danh sách đăng ký mới nhất từ Google Sheets!"); };
+
+  const gasSaveBtn = document.getElementById("gasSaveBtn");
+  if (gasSaveBtn) gasSaveBtn.onclick = async () => {
+    const u = (document.getElementById("gasUrlInp").value || "").trim();
+    const gm = document.getElementById("gasMsg");
+    setGasUrl(u);
+    if (!u) {
+      await checkCloudStatus();
+      renderAdminTab();
+      toast("Đã xóa link Google Sheets (chuyển về chế độ cục bộ).");
+      return;
+    }
+    gasSaveBtn.disabled = true; gasSaveBtn.textContent = "⏳ Đang kiểm tra...";
+    if (gm) gm.innerHTML = `<span style="color:#0b63b8;">⏳ Đang kết nối Google Apps Script...</span>`;
+    try {
+      const ok = await checkCloudStatus();
+      if (!ok) throw new Error(CLOUD_LAST_ERR || "Link không phản hồi hợp lệ.");
+      // Bind Admin proof & pull lists
+      await cloudPost("bind_admin", {});
+      await refreshCloudAdminLists();
+      toast("✅ Kết nối Google Sheets thành công! Đăng ký & Phê duyệt tự động đã sẵn sàng.");
+      renderAdminTab();
+    } catch (e) {
+      if (gm) gm.innerHTML = `<span style="color:#dc2626;">❌ Lỗi kết nối: ${esc(e.message)}</span>`;
+      toast("❌ Không kết nối được Google Sheets: " + e.message);
+      gasSaveBtn.disabled = false; gasSaveBtn.textContent = "💾 Lưu & Kiểm tra";
+    }
+  };
+
+  const gasPushAllBtn = document.getElementById("gasPushAllBtn");
+  if (gasPushAllBtn) gasPushAllBtn.onclick = async () => {
+    gasPushAllBtn.disabled = true; gasPushAllBtn.textContent = "⏳ Đang đẩy...";
+    try {
+      const localList = getLocalUsers().filter(u => u && u.u_norm && u.u_norm !== "npc\\hoangtb");
+      let n = 0;
+      for (const u of localList) {
+        await cloudPost("admin_upsert_user", { userRec: u });
+        n++;
+      }
+      await refreshCloudAdminLists();
+      toast(`✅ Đã đẩy ${n} tài khoản cục bộ lên Google Sheets thành công!`);
+      renderAdminTab();
+    } catch (e) {
+      toast("❌ Lỗi đẩy tài khoản lên Sheets: " + e.message);
+      gasPushAllBtn.disabled = false; gasPushAllBtn.textContent = "☁️ Đẩy toàn bộ TK lên Sheets";
+    }
+  };
+
+  const gasCopyBtn = document.getElementById("gasCopyCodeBtn");
+  if (gasCopyBtn) gasCopyBtn.onclick = () => {
+    copyStr(window.__GAS_CODE_TEMPLATE__ || "");
+    toast("📋 Đã sao chép toàn bộ mã Google Apps Script (Code.gs)! Dán vào Extensions → Apps Script trên Google Sheets mới.");
+  };
 
   // Bind 1-click Pending Approval (Cloud + Local)
   el.querySelectorAll(".pnd-approve").forEach(b => b.onclick = async () => {
@@ -4755,7 +4923,7 @@ async function handleLogin(u, p, rem) {
     else localStorage.removeItem(LS_REMEMBER);
     initApp(data);
   } catch (e) {
-    msg.textContent = "❌ " + e.message; msg.className = "lg-msg err";
+    msg.textContent = "❌ " + (e && e.message ? e.message : (e && e.name ? e.name : "Không thể đăng nhập.")); msg.className = "lg-msg err";
   } finally {
     btn.disabled = false; btn.textContent = "Đăng nhập";
   }
