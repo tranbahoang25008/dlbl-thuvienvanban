@@ -497,7 +497,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 08:43</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 09:19</strong>
     </div>
   </div>
 </div>
@@ -866,7 +866,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207084352";
+const ENC_URL = "./data.enc?v=20261207091922";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1340,12 +1340,12 @@ async function activateCode() {
   }
 }
 
-// ===== UTILITIES (HỖ TRỢ TÌM KIẾM CÓ DẤU & KHÔNG DẤU — KỂ CẢ Đ/Ð) =====
+// ===== UTILITIES (HỖ TRỢ TÌM KIẾM CÓ DẤU & KHÔNG DẤU — BỎ DẤU CÂU PHẨY/CHẤM & CHUẨN HÓA Đ/Ð) =====
 function norm(s) {
-  return s ? String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đð]/g, "d").replace(/\s+/g, " ").trim() : "";
+  return s ? String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đð]/g, "d").replace(/[,;:!?()"'“”‘’–—]/g, " ").replace(/\s+/g, " ").trim() : "";
 }
 function normKeepAccent(s) {
-  return s ? String(s).toLowerCase().replace(/ð/g, "đ").replace(/\s+/g, " ").trim() : "";
+  return s ? String(s).toLowerCase().replace(/ð/g, "đ").replace(/[,;:!?()"'“”‘’–—]/g, " ").replace(/\s+/g, " ").trim() : "";
 }
 function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function escRx(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
@@ -1363,7 +1363,7 @@ function parseQ(raw) {
   let m;
   while ((m = re.exec(s)) !== null) {
     const v = norm(m[1] || m[2] || "");
-    if (v) out.push(v);
+    if (v) v.split(" ").forEach(w => { if (w) out.push(w); });
   }
   return out;
 }
@@ -1394,7 +1394,7 @@ function hl(orig, tokens) {
   if (!orig || !tokens.length) return esc(orig);
   const chars = Array.from(orig); let ns = ""; const map = [];
   for (let i = 0; i < chars.length; i++) {
-    const ch = chars[i].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đð]/g, "d");
+    const ch = chars[i].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đð]/g, "d").replace(/[,;:!?()"'“”‘’–—]/g, " ");
     for (let k = 0; k < ch.length; k++) { ns += ch[k]; map.push(i); }
   }
   const ranges = [];
@@ -1777,11 +1777,12 @@ function getFiltered() {
       if (!matchCombined) continue;
 
       if (fp.length >= 2) {
-        if (d._nNum.indexOf(fp) !== -1) sc += 320;
-        if (d._nTitle.indexOf(fp) !== -1) sc += 230;
+        const isMulti = fp.indexOf(" ") !== -1;
+        if (d._nNum.indexOf(fp) !== -1) sc += isMulti ? 1200 : 320;
+        if (d._nTitle.indexOf(fp) !== -1) sc += isMulti ? 1000 : 230;
         if (d._nKw.indexOf(fp) !== -1) sc += 190;
-        if (d._nSum.indexOf(fp) !== -1) sc += 150;
-        if (d._hasFtNow && d._nFt.indexOf(fp) !== -1) sc += 140;
+        if (d._nSum.indexOf(fp) !== -1) sc += isMulti ? 500 : 150;
+        if (d._hasFtNow && d._nFt.indexOf(fp) !== -1) sc += isMulti ? 900 : 140;
         if (d._nAtt.indexOf(fp) !== -1) sc += 120;
       }
       let ftTokenHits = 0;
@@ -3507,17 +3508,39 @@ function fmtD(r){
 }
 async function ensurePdfJs(){
  var wk="https://doffice.npc.com.vn/assets/pdf.worker-2.10.562.min.js";
- if(window.pdfjsLib){try{window.pdfjsLib.GlobalWorkerOptions.workerSrc=wk;}catch(e){}return window.pdfjsLib;}
+ var lib=window.pdfjsLib||window["pdfjs-dist/build/pdf"];
+ if(lib){try{if(lib.GlobalWorkerOptions)lib.GlobalWorkerOptions.workerSrc=wk;}catch(e){}return lib;}
  var entries=(performance.getEntriesByType?performance.getEntriesByType("resource"):[]).map(function(e){return e.name||"";});
  var pdfUrl=entries.find(function(u){return /pdf-[0-9].*\\.min\\.js|pdf\\.min\\.js/i.test(u)&&!/worker/i.test(u);})||"https://doffice.npc.com.vn/assets/pdf-2.10.562.min.js";
  await new Promise(function(res){var sc=document.createElement("script");sc.src=pdfUrl;sc.onload=res;sc.onerror=res;document.head.appendChild(sc);});
- if(window.pdfjsLib){try{window.pdfjsLib.GlobalWorkerOptions.workerSrc=wk;}catch(e){}}
- return window.pdfjsLib||null;
+ lib=window.pdfjsLib||window["pdfjs-dist/build/pdf"];
+ if(lib){try{if(lib.GlobalWorkerOptions)lib.GlobalWorkerOptions.workerSrc=wk;}catch(e){}}
+ return lib||null;
+}
+function findDuongDanItems(obj,out,dep){
+ if(!obj||dep>5)return;
+ if(Array.isArray(obj)){obj.forEach(function(x){findDuongDanItems(x,out,dep+1);});return;}
+ if(typeof obj==="object"){
+  var dd=obj.DUONG_DAN||obj.DuongDan||obj.duongDan||obj.FILE_PATH;
+  if(typeof dd==="string"&&dd.length>3)out.push({dd:dd,name:String(obj.TEN_FILE_GOC||obj.TEN_FILE||obj.TenFile||"file.pdf"),loai:obj.ID_LOAI_VB||obj.IdLoaiVb||0});
+  for(var k in obj){try{findDuongDanItems(obj[k],out,dep+1);}catch(e){}}
+ }
 }
 async function extractPdfTextFromAb(lib,ab){
- if(!lib||!ab||ab.byteLength<200)return"";
+ if(!lib||!ab||ab.byteLength<100)return"";
+ var u8=new Uint8Array(ab);
+ if(u8[0]===0x7b||u8[0]===0x22){
+  try{
+   var jObj=JSON.parse(new TextDecoder().decode(u8));
+   var b64=typeof jObj==="string"?jObj:(jObj.Data||jObj.data||jObj.file||jObj.base64||"");
+   if(typeof b64==="string"&&b64.length>100){
+    var bin=atob(b64.replace(/^data:[^,]+,/,""));
+    u8=new Uint8Array(bin.length);for(var bi=0;bi<bin.length;bi++)u8[bi]=bin.charCodeAt(bi);
+   }
+  }catch(e){}
+ }
  try{
-  var doc=await lib.getDocument({data:new Uint8Array(ab),disableWorker:true}).promise;
+  var doc=await lib.getDocument({data:u8}).promise;
   var out=[],maxP=Math.min(doc.numPages||1,15);
   for(var p=1;p<=maxP;p++){
    var pg=await doc.getPage(p);
@@ -3525,8 +3548,8 @@ async function extractPdfTextFromAb(lib,ab){
    var s=(tc.items||[]).map(function(x){return x.str||"";}).join(" ").replace(/\\s+/g," ").trim();
    if(s)out.push(s);
   }
-  return out.join(" ").trim().slice(0,18000);
- }catch(e){return"";}
+  return out.join(" ").trim().slice(0,22000);
+ }catch(e){window.__dlblPdfErr=String(e&&e.message||e);return"";}
 }
 var now=new Date(),from=DAYS>=360?new Date(now.getFullYear(),0,1):new Date(now.getTime()-DAYS*86400000);
 var cut=from.getFullYear()+"-"+String(from.getMonth()+1).padStart(2,"0")+"-"+String(from.getDate()).padStart(2,"0");
@@ -3570,6 +3593,9 @@ try{
  }
  if(WFT&&docs.length){
   var pdfLib=await ensurePdfJs();
+  var pdfDiag="";
+  if(!pdfLib)pdfDiag="Khong nap duoc pdfjsLib";
+  else if(!ctx.nvid||!ctx.madv)pdfDiag="Chua bat duoc nvid/madv (hay bam nut Tim kiem tren D-Office 1 lan)";
   if(pdfLib&&ctx.nvid&&ctx.madv){
    var targets=docs.filter(function(d){return d.id_vb&&!d.ft&&!/LĐX-/i.test(d.skh);}).slice(0,150);
    var doneN=0,idx=0;
@@ -3579,20 +3605,22 @@ try{
      try{
       var fr=await fetch(ctx.api+"/v1/congviec/CongViec/FILE_CongViec?id_vanban="+d.id_vb+"&hstl=false",{headers:hdr,credentials:"include"});
       if(fr.ok){
-       var fj=await fr.json(),flist=Array.isArray(fj)?fj:(fj.Data||fj.data||[]);
-       var pdfItem=flist.find(function(x){return/\\.pdf$/i.test(String(x.DUONG_DAN||x.TEN_FILE||x.TEN_FILE_GOC||""));})||flist[0];
-       var dd=pdfItem&&(pdfItem.DUONG_DAN||pdfItem.DuongDan||pdfItem.duongDan||pdfItem.FILE_PATH);
-       if(dd){
-        var pu=ctx.api+"/v1/files/FileVb/GetPreviewFileVBByDuongDan?ID_DV="+ctx.madv+"&ID_NV="+ctx.nvid+"&ID_LOAI_VB="+(d.id_loai||0)+"&DUONG_DAN="+encodeURIComponent(dd);
+       var fj=await fr.json(),foundFiles=[];
+       findDuongDanItems(fj,foundFiles,0);
+       var pdfItem=foundFiles.find(function(x){return/\\.pdf$/i.test(x.dd)||/\\.pdf$/i.test(x.name);})||foundFiles[0];
+       if(pdfItem&&pdfItem.dd){
+        var loaiId=pdfItem.loai||d.id_loai||451061;
+        var pu=ctx.api+"/v1/files/FileVb/GetPreviewFileVBByDuongDan?ID_DV="+ctx.madv+"&ID_NV="+ctx.nvid+"&ID_LOAI_VB="+loaiId+"&DUONG_DAN="+encodeURIComponent(pdfItem.dd);
         var pr=await fetch(pu,{headers:hdr,credentials:"include"});
         if(pr.ok){
          var ab=await pr.arrayBuffer();
          var txt=await extractPdfTextFromAb(pdfLib,ab);
-         if(txt.length>40){d.ft=[{f:String(pdfItem.TEN_FILE_GOC||pdfItem.TEN_FILE||d.skh+".pdf"),t:txt}];ftOk++;}
-        }
+         if(txt.length>30){d.ft=[{f:pdfItem.name||d.skh+".pdf",t:txt}];ftOk++;}
+         else if(!pdfDiag&&window.__dlblPdfErr)pdfDiag="PDFjs: "+window.__dlblPdfErr;
+        }else if(!pdfDiag)pdfDiag="Preview HTTP "+pr.status;
        }
-      }
-     }catch(e){}
+      }else if(!pdfDiag)pdfDiag="FILE_CongViec HTTP "+fr.status;
+     }catch(e){if(!pdfDiag)pdfDiag=String(e&&e.message||e);}
      doneN++;
      bar.textContent="📄 Đang trích xuất toàn văn PDF từ D-Office: "+doneN+"/"+targets.length+" (đã đọc "+ftOk+" VB)...";
     }
@@ -3601,7 +3629,7 @@ try{
   }
  }
  if(!win||win.closed)win=window.open(T_URL,"dlbl_thuvien_sync");
- var payload={type:"DLBL_ONLINE_SYNC_PUSH",res:{ok:true,docs:docs,tasks:[],stats:{pcnbFetched:pc,dlblFetched:dl,ftExtracted:ftOk},fetchedAt:new Date().toLocaleString("vi-VN")}};
+ var payload={type:"DLBL_ONLINE_SYNC_PUSH",res:{ok:true,docs:docs,tasks:[],stats:{pcnbFetched:pc,dlblFetched:dl,ftExtracted:ftOk,pdfDiag:pdfDiag||""},fetchedAt:new Date().toLocaleString("vi-VN")}};
  var acked=false;
  function onAck(e){if(e.origin===T_ORI&&e.data&&e.data.type==="DLBL_ONLINE_SYNC_ACK"){acked=true;window.removeEventListener("message",onAck);bar.style.background="#0a8f5b";bar.textContent="✅ Đã đồng bộ "+docs.length+" VB (PCNB: "+pc+", ĐLBL: "+dl+" · Toàn văn PDF: "+ftOk+" VB) sang Thư viện ĐLBL!";setTimeout(function(){bar.remove();},6000);}}
  window.addEventListener("message",onAck);
@@ -3677,6 +3705,8 @@ function mergeOnlineDofficePayload(res, logEl) {
           exDoc.has_ft = true;
           const ck = docCustomKey(exDoc);
           cmap[ck] = { ...(cmap[ck] || {}), fulltext: joinedFt, updated: new Date().toLocaleString("vi-VN") };
+          const sEx = (syncSt.docs || []).find(sd => (canonSkhJs(sd.skh) + "|" + String(sd.year || "")) === dkey);
+          if (sEx) { sEx.ft = incomingFt; sEx.has_ft = true; }
           indexSingleDoc(exDoc);
           ftUpgraded++;
           continue;
@@ -3695,7 +3725,18 @@ function mergeOnlineDofficePayload(res, logEl) {
       note: "Đồng bộ Online D-Office (" + (res.fetchedAt || new Date().toLocaleDateString("vi-VN")) + ")",
       is_key: false, has_ft: !!incomingFt, att: [],
     };
-    if (incomingFt) rec.ft = incomingFt;
+    if (incomingFt) {
+      rec.ft = incomingFt;
+      // Auto-detect explicit deadline inside PDF text (e.g. "Thời hạn trước ngày 20/12/2026")
+      const ftAll = incomingFt.map(c => c.t || "").join(" ");
+      const dlM = /(?:trước\s+ngày|chậm\s+nhất\s+(?:ngày\s+)?|hạn\s+(?:cuối|xử\s+lý|báo\s+cáo|hoàn\s+thành)\s*(?:ngày\s+)?|thời\s+hạn\s+trước\s+ngày)\s*(\d{1,2}[/-]\d{1,2}[/-]202\d)/i.exec(ftAll);
+      if (dlM) {
+        const dtDl = parseVnDateJs(dlM[1]);
+        if (dtDl.iso && dtDl.iso >= "2026-11-15") {
+          rec.dl = { due: dtDl.disp, due_iso: dtDl.iso, owner: cls.drafter || cls.dept, dept: cls.dept, state: "todo_active", reply: "", src: "auto_text" };
+        }
+      }
+    }
     indexSingleDoc(rec);
     LIB.docs.unshift(rec);
     syncSt.docs.unshift({ ...rec, _nNum: undefined, _nTitle: undefined, _nSum: undefined, _nKw: undefined, _nSigner: undefined, _nAtt: undefined, _nAll: undefined, _nFt: undefined, _cmFt: undefined, _cmFtN: undefined, _hasFtNow: undefined });
@@ -3712,7 +3753,8 @@ function mergeOnlineDofficePayload(res, logEl) {
   render();
 
   const totalNew = addedPcnb + addedDlbl;
-  const summaryHtml = `✅ <b>Đồng bộ trực tuyến thành công từ D-Office!</b><br>• Đọc từ D-Office: <b>${(res.docs || []).length}</b> văn bản<br>• Thêm mới: <b style="color:#15803d;">+${totalNew} văn bản mới</b> (PCNB: +${addedPcnb} · ĐLBL: +${addedDlbl})<br>• Bổ sung toàn văn nội dung PDF: <b style="color:#0f766e;">+${ftUpgraded} văn bản</b><br>• Bỏ qua trùng lặp: ${skipped} văn bản đã có đủ.`;
+  const pdfDiag = (res.stats && res.stats.pdfDiag) ? `<br><span style="color:#b45309;">⚠️ Chi tiết đọc PDF: ${esc(res.stats.pdfDiag)}</span>` : "";
+  const summaryHtml = `✅ <b>Đồng bộ trực tuyến thành công từ D-Office!</b><br>• Đọc từ D-Office: <b>${(res.docs || []).length}</b> văn bản<br>• Thêm mới: <b style="color:#15803d;">+${totalNew} văn bản mới</b> (PCNB: +${addedPcnb} · ĐLBL: +${addedDlbl})<br>• Bổ sung toàn văn nội dung PDF: <b style="color:#0f766e;">+${ftUpgraded} VB cũ · ${(res.stats && res.stats.ftExtracted) || 0} PDF đã rút chữ</b><br>• Bỏ qua trùng lặp: ${skipped} văn bản đã có đủ.${pdfDiag}`;
   if (logEl) { logEl.classList.add("show"); logEl.innerHTML = summaryHtml; }
   toast(`✅ Đồng bộ Online: +${totalNew} VB mới · +${ftUpgraded} toàn văn PDF!`);
 
