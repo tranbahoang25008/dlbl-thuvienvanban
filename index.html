@@ -320,10 +320,16 @@
   @media (max-width: 960px) { .dl-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 560px) { .dl-kpi-grid { grid-template-columns: 1fr; } }
   .dl-kpi {
-    border-radius: 12px; padding: 13px 15px; color: #fff; cursor: pointer; transition: transform 0.14s, box-shadow 0.14s;
-    display: flex; flex-direction: column; justify-content: space-between;
+    border-radius: 12px; padding: 13px 15px; color: #fff; cursor: pointer; transition: transform 0.14s, box-shadow 0.14s, opacity 0.14s;
+    display: flex; flex-direction: column; justify-content: space-between; position: relative; border: 3px solid transparent;
   }
-  .dl-kpi:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15,23,42,0.18); }
+  .dl-kpi:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15,23,42,0.18); opacity: 1; }
+  .dl-kpi.active { border-color: #0f172a; box-shadow: 0 0 0 3px rgba(15,23,42,0.18), 0 10px 22px rgba(15,23,42,0.28); transform: translateY(-2px); opacity: 1; }
+  .dl-kpi.dimmed { opacity: 0.56; }
+  .dl-kpi .dk-tag {
+    position: absolute; top: 9px; right: 10px; background: rgba(15,23,42,0.85); color: #fff;
+    font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  }
   .dl-kpi.k-over { background: linear-gradient(135deg, #dc2626, #b91c1c); }
   .dl-kpi.k-urg { background: linear-gradient(135deg, #ea580c, #c2410c); }
   .dl-kpi.k-soon { background: linear-gradient(135deg, #d97706, #b45309); }
@@ -561,7 +567,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 11:26</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 11:37</strong>
     </div>
   </div>
 </div>
@@ -941,7 +947,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207112604";
+const ENC_URL = "./data.enc?v=20261207113723";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1726,7 +1732,11 @@ function updateDeadlineAlertsUI() {
     </div>
   </div>`;
   banner.classList.add("show");
-  document.getElementById("bnJumpDl").onclick = () => { st.tab = "deadlines"; render(); };
+  document.getElementById("bnJumpDl").onclick = () => {
+    dlSt.dept = "ALL"; dlSt.owner = "ALL"; dlSt.mineOnly = false; dlSt.q = "";
+    dlSt.status = over.length ? "overdue" : "urgent";
+    st.tab = "deadlines"; render();
+  };
   document.getElementById("bnDismiss").onclick = () => { bannerDismissed = true; banner.classList.remove("show"); };
 }
 
@@ -2697,10 +2707,12 @@ function renderDeadlinesTab() {
   if (!hasPerm("deadlines")) { toast("Tài khoản chưa được cấp quyền xem Cảnh báo Hạn xử lý!"); st.tab = "overview"; render(); return; }
   const allTasks = getMergedTasks();
   const todoAll = allTasks.filter(t => t._info.sev !== "done");
-  const overCnt = allTasks.filter(t => t._info.sev === "overdue").length;
-  const urgCnt = allTasks.filter(t => t._info.sev === "urgent").length;
-  const soonCnt = allTasks.filter(t => t._info.sev === "soon").length;
-  const okCnt = allTasks.filter(t => t._info.sev === "normal").length;
+  const scopedBase = allTasks.filter(t => dlSt.dept === "ALL" || (t.dept || "") === dlSt.dept);
+  const overCnt = scopedBase.filter(t => t._info.sev === "overdue").length;
+  const urgCnt = scopedBase.filter(t => t._info.sev === "urgent").length;
+  const soonCnt = scopedBase.filter(t => t._info.sev === "soon").length;
+  const okCnt = scopedBase.filter(t => t._info.sev === "normal").length;
+  const todoScopedCnt = overCnt + urgCnt + soonCnt + okCnt;
   const depts = Array.from(new Set(allTasks.map(t => t.dept).filter(Boolean))).sort((a, b) => a.localeCompare(b, "vi"));
   const owners = Array.from(new Set(allTasks.map(t => t.owner).filter(Boolean))).sort((a, b) => a.localeCompare(b, "vi"));
   const todoByDept = {};
@@ -2728,6 +2740,19 @@ function renderDeadlinesTab() {
     return true;
   });
 
+  const kpiBucketActive = ["overdue", "urgent", "soon", "normal"].includes(dlSt.status);
+  const kpiCls = (code) => dlSt.status === code ? "active" : (kpiBucketActive ? "dimmed" : "");
+  const kpiTag = (code) => dlSt.status === code ? `<span class="dk-tag">✓ Đang xem</span>` : "";
+  const scopeLbl = dlSt.dept === "ALL" ? "Toàn ĐLBL" : dlSt.dept;
+  const activeFilterName = {
+    overdue: "🔴 Chỉ Quá hạn xử lý",
+    urgent: "🟠 Chỉ Khẩn cấp (≤ 3 ngày)",
+    soon: "🟡 Chỉ Sắp đến hạn (4–7 ngày)",
+    normal: "🔵 Chỉ Trong hạn (> 7 ngày)",
+    soon7: "⚠️ Cảnh báo ≤ 7 ngày + Quá hạn",
+    done: "✅ Đã hoàn thành",
+  }[dlSt.status] || "";
+
   const deptChipsHtml = `<div class="dept-chips" style="margin:0 0 12px;padding:0;border:none;">
     <button type="button" class="dchip dl-dchip ${dlSt.dept==='ALL'?'active':''}" data-dp="ALL">🏢 Toàn ĐLBL (${todoAll.length})</button>
     ${Object.entries(todoByDept).sort((a, b) => b[1] - a[1]).map(([dp, cnt]) => `<button type="button" class="dchip dl-dchip ${dlSt.dept===dp?'active':''}" data-dp="${esc(dp)}">${esc(dp)} (${cnt})</button>`).join("")}
@@ -2741,10 +2766,10 @@ function renderDeadlinesTab() {
         <span style="font-size:12px;font-weight:500;color:#475569;text-transform:none;">Hôm nay: <b>${new Date().toLocaleDateString("vi-VN")}</b> · Tổng hợp QLCV.02 toàn Điện lực Bình Lục</span>
       </div>
       <div class="dl-kpi-grid">
-        <div class="dl-kpi k-over" data-dlf="overdue"><div class="dk-lbl">🔴 Quá hạn xử lý (Toàn ĐLBL)</div><div class="dk-val">${overCnt}</div><div class="dk-sub">Tất cả VB quá hạn mọi Tổ</div></div>
-        <div class="dl-kpi k-urg" data-dlf="urgent"><div class="dk-lbl">🟠 Khẩn cấp (≤ 3 ngày)</div><div class="dk-val">${urgCnt}</div><div class="dk-sub">Sắp hết hạn trong 72 giờ</div></div>
-        <div class="dl-kpi k-soon" data-dlf="soon"><div class="dk-lbl">🟡 Sắp đến hạn (4–7 ngày)</div><div class="dk-val">${soonCnt}</div><div class="dk-sub">Chủ động hoàn thiện báo cáo</div></div>
-        <div class="dl-kpi k-ok" data-dlf="normal"><div class="dk-lbl">🔵 Trong hạn (&gt; 7 ngày)</div><div class="dk-val">${okCnt}</div><div class="dk-sub">Đang theo dõi đúng tiến độ</div></div>
+        <div class="dl-kpi k-over ${kpiCls('overdue')}" data-dlf="overdue">${kpiTag('overdue')}<div class="dk-lbl">🔴 Quá hạn xử lý (${esc(scopeLbl)})</div><div class="dk-val">${overCnt}</div><div class="dk-sub">Bấm để chỉ xem ${overCnt} VB quá hạn</div></div>
+        <div class="dl-kpi k-urg ${kpiCls('urgent')}" data-dlf="urgent">${kpiTag('urgent')}<div class="dk-lbl">🟠 Khẩn cấp (≤ 3 ngày)</div><div class="dk-val">${urgCnt}</div><div class="dk-sub">Bấm để chỉ xem ${urgCnt} VB khẩn cấp</div></div>
+        <div class="dl-kpi k-soon ${kpiCls('soon')}" data-dlf="soon">${kpiTag('soon')}<div class="dk-lbl">🟡 Sắp đến hạn (4–7 ngày)</div><div class="dk-val">${soonCnt}</div><div class="dk-sub">Bấm để chỉ xem ${soonCnt} VB sắp hạn</div></div>
+        <div class="dl-kpi k-ok ${kpiCls('normal')}" data-dlf="normal">${kpiTag('normal')}<div class="dk-lbl">🔵 Trong hạn (&gt; 7 ngày)</div><div class="dk-val">${okCnt}</div><div class="dk-sub">Bấm để chỉ xem ${okCnt} VB trong hạn</div></div>
       </div>
 
       ${deptChipsHtml}
@@ -2755,13 +2780,14 @@ function renderDeadlinesTab() {
           <input id="dlQ" type="text" value="${esc(dlSt.q)}" placeholder="Tìm theo số ký hiệu, nội dung công việc, tổ, người chủ trì...">
         </div>
         <select id="dlStatusSel">
-          <option value="todo" ${dlSt.status==='todo'?'selected':''}>⏳ Chưa hoàn thành (${overCnt+urgCnt+soonCnt+okCnt})</option>
+          <option value="todo" ${dlSt.status==='todo'?'selected':''}>⏳ Chưa hoàn thành (${todoScopedCnt})</option>
           <option value="overdue" ${dlSt.status==='overdue'?'selected':''}>🔴 Chỉ Quá hạn (${overCnt})</option>
           <option value="urgent" ${dlSt.status==='urgent'?'selected':''}>🟠 Khẩn cấp ≤3 ngày (${urgCnt})</option>
+          <option value="soon" ${dlSt.status==='soon'?'selected':''}>🟡 Sắp đến hạn 4–7 ngày (${soonCnt})</option>
           <option value="soon7" ${dlSt.status==='soon7'?'selected':''}>⚠️ Cảnh báo ≤7 ngày + Quá hạn (${overCnt+urgCnt+soonCnt})</option>
           <option value="normal" ${dlSt.status==='normal'?'selected':''}>🔵 Trong hạn &gt;7 ngày (${okCnt})</option>
           <option value="done" ${dlSt.status==='done'?'selected':''}>✅ Đã hoàn thành</option>
-          <option value="all" ${dlSt.status==='all'?'selected':''}>📚 Tất cả (${allTasks.length})</option>
+          <option value="all" ${dlSt.status==='all'?'selected':''}>📚 Tất cả (${scopedBase.length})</option>
         </select>
         <select id="dlDeptSel">
           <option value="ALL">🏢 Tất cả các Tổ (Toàn ĐLBL)</option>
@@ -2776,8 +2802,11 @@ function renderDeadlinesTab() {
         <button type="button" class="btn btn-do" id="dlExpBtn">📥 Xuất Excel Hạn</button>
       </div>
 
-      <div class="result-bar"><span>Đang hiển thị <strong>${filtered.length}</strong> văn bản / công việc có hạn xử lý</span></div>
-      ${!filtered.length ? `<div class="empty"><h3>✅ Không có văn bản nào trong nhóm lọc này</h3><p style="margin-top:5px;">Chuyển bộ lọc trạng thái hoặc bấm <b>➕ Thêm hạn mới</b> để theo dõi văn bản mới.</p></div>` : filtered.map(t => {
+      <div class="result-bar">
+        <span>Đang hiển thị <strong>${filtered.length}</strong> văn bản / công việc${activeFilterName ? ` · <b style="color:#b91c1c;">${activeFilterName}</b>` : ''}</span>
+        ${(dlSt.status !== "todo" || dlSt.dept !== "ALL" || dlSt.owner !== "ALL" || dlSt.mineOnly || dlSt.q) ? `<button type="button" class="btn btn-g" id="dlResetFilterBtn" style="padding:3px 10px;font-size:11.5px;">🔄 Hiện lại tất cả ${todoAll.length} VB chưa xong</button>` : ''}
+      </div>
+      ${!filtered.length ? `<div class="empty"><h3>✅ Không có văn bản nào trong mục này</h3><p style="margin-top:5px;">Bấm <b>🔄 Hiện lại tất cả ${todoAll.length} VB chưa xong</b> hoặc chọn ô khác phía trên.</p></div>` : filtered.map(t => {
         const info = t._info;
         const isDone = info.sev === "done";
         return `<div class="task-card sev-${info.sev}">
@@ -2795,15 +2824,29 @@ function renderDeadlinesTab() {
           <div class="d-act" style="margin-top:7px;">
             <button type="button" class="btn ${isDone?'btn-g':'btn-green'} tk-tog" data-tid="${esc(t.tid)}">${isDone?'↩️ Mở lại chưa xong':'✅ Đánh dấu Hoàn thành'}</button>
             <button type="button" class="btn btn-g tk-edit" data-tid="${esc(t.tid)}">✏️ Sửa hạn</button>
+            ${t.skh ? `<button type="button" class="btn btn-green tk-pdf" data-tid="${esc(t.tid)}">📄 Xem file PDF</button>` : ''}
             ${t.skh ? `<a class="btn btn-do" href="${doUrl(t.skh)}" target="_blank" rel="noopener">🌐 Mở D-Office</a>` : ''}
-            ${t.doc_id ? `<button type="button" class="btn btn-g tk-jump" data-skh="${esc(t.skh)}" data-grp="${esc(t.group||'PCNB')}">📄 Xem trong thư viện</button>` : ''}
+            ${t.doc_id ? `<button type="button" class="btn btn-g tk-jump" data-skh="${esc(t.skh)}" data-grp="${esc(t.group||'PCNB')}">🔎 Xem trong thư viện</button>` : ''}
           </div>
         </div>`;
       }).join("")}
     </div>
   `;
 
-  el.querySelectorAll(".dl-kpi").forEach(k => k.onclick = () => { dlSt.status = k.dataset.dlf; renderDeadlinesTab(); });
+  el.querySelectorAll(".dl-kpi").forEach(k => k.onclick = () => {
+    const target = k.dataset.dlf;
+    // Toggle: clicking the same active KPI card again restores all unfinished; otherwise filter strictly to that card!
+    dlSt.status = (dlSt.status === target) ? "todo" : target;
+    dlSt.q = "";
+    dlSt.owner = "ALL";
+    dlSt.mineOnly = false;
+    renderDeadlinesTab();
+  });
+  const rstBtn = document.getElementById("dlResetFilterBtn");
+  if (rstBtn) rstBtn.onclick = () => {
+    dlSt = { q: "", status: "todo", dept: "ALL", owner: "ALL", mineOnly: false };
+    renderDeadlinesTab();
+  };
   let dDeb;
   const dlQInput = document.getElementById("dlQ");
   dlQInput.oninput = e => {
@@ -2817,11 +2860,31 @@ function renderDeadlinesTab() {
     }, 120);
   };
   document.getElementById("dlStatusSel").onchange = e => { dlSt.status = e.target.value; renderDeadlinesTab(); };
-  document.getElementById("dlDeptSel").onchange = e => { dlSt.dept = e.target.value; renderDeadlinesTab(); };
-  el.querySelectorAll(".dl-dchip").forEach(c => c.onclick = () => { dlSt.dept = c.dataset.dp; renderDeadlinesTab(); });
+  document.getElementById("dlDeptSel").onchange = e => { dlSt.dept = e.target.value; dlSt.status = "todo"; renderDeadlinesTab(); };
+  el.querySelectorAll(".dl-dchip").forEach(c => c.onclick = () => { dlSt.dept = c.dataset.dp; dlSt.status = "todo"; dlSt.owner = "ALL"; dlSt.mineOnly = false; renderDeadlinesTab(); });
   document.getElementById("dlOwnerSel").onchange = e => { dlSt.owner = e.target.value; dlSt.mineOnly = false; renderDeadlinesTab(); };
   document.getElementById("dlMineBtn").onclick = () => { dlSt.mineOnly = !dlSt.mineOnly; if (dlSt.mineOnly) dlSt.owner = "ALL"; renderDeadlinesTab(); };
   document.getElementById("dlAddBtn").onclick = () => openTaskModal(null);
+  el.querySelectorAll(".tk-pdf").forEach(b => b.onclick = () => {
+    const t = allTasks.find(x => x.tid === b.dataset.tid);
+    if (!t) return;
+    let doc = t.doc_id ? LIB.docs.find(x => x.id === t.doc_id) : null;
+    if (!doc && t.skh) {
+      const ck = canonSkhJs(t.skh);
+      doc = LIB.docs.find(x => canonSkhJs(x.skh) === ck);
+    }
+    if (doc) { openFtReader(doc.id); return; }
+    // Even if task's skh is not yet in LIB.docs, open the embedded PDF viewer directly with a synthetic doc object!
+    const tempDoc = { id: -1, skh: t.skh, ty: t.title || t.skh, date: t.due || "", year: (t.due_iso || "").slice(0, 4) || String(new Date().getFullYear()), group: t.group || "PCNB", ft: [] };
+    revokeCurPdfBlob();
+    _curPdfState = { doc: tempDoc, mode: "pdf", blobUrl: null, fileName: t.skh + ".pdf", files: [], activeDd: "", lastErr: "" };
+    document.getElementById("ftReadTitle").textContent = `📄 ${t.skh}`;
+    document.getElementById("ftReadSub").textContent = t.title || "";
+    document.getElementById("ftPdfAttBar").classList.remove("show");
+    document.getElementById("ftDownloadPdfBtn").style.display = "none";
+    document.getElementById("ftReadModal").classList.add("open");
+    loadDocPdfIntoViewer(tempDoc, { forceDoffice: false });
+  });
   document.getElementById("dlExpBtn").onclick = () => {
     const ce = v => '"' + String(v || "").replace(/"/g, '""') + '"';
     const hdr = ["STT","Mức cảnh báo","Hạn giải quyết","Số ký hiệu","Khối","Nội dung công việc","Cá nhân chủ trì","Đơn vị","Trạng thái","VB trả lời / Ghi chú"];
