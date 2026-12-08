@@ -605,7 +605,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>08/12/2026 11:22</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>08/12/2026 11:29</strong>
     </div>
   </div>
 </div>
@@ -1031,7 +1031,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261208112221";
+const ENC_URL = "./data.enc?v=20261208112951";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1366,7 +1366,7 @@ async function loadEncBundle(forceReload) {
 async function reloadFreshDataFromServer() {
   if (!ACTIVE_DEK) return;
   const btn = document.getElementById("refreshDataBtn");
-  if (btn) { btn.disabled = true; btn.textContent = "⏳ Đang tải..."; }
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ Đang tải máy chủ..."; }
   try {
     await checkCloudStatus();
     const bundle = await loadEncBundle(true);
@@ -1380,11 +1380,33 @@ async function reloadFreshDataFromServer() {
     initApp(freshData);
     st.scope = prevScope; st.tab = prevTab;
     updateTabCounts(); updateDeadlineAlertsUI(); render();
-    if (EXT_READY) {
-      await syncLiveQlcvFromDoffice({ silent: true, force: true });
-      await autoSyncRecentDofficeDocs({ silent: true, force: true });
+
+    // Re-ping Chrome Extension once if not yet marked ready
+    if (!EXT_READY) {
+      window.postMessage({ type: "DLBL_EXT_PING" }, window.location.origin);
+      await new Promise(r => setTimeout(r, 350));
     }
-    toast("✅ Đã làm mới dữ liệu & tiến độ xử lý mới nhất (" + (bundle.header.built || "") + ")!");
+
+    if (EXT_READY) {
+      if (btn) btn.textContent = "⏳ Kéo VB mới D-Office...";
+      const docRes = await autoSyncRecentDofficeDocs({ silent: true, force: true, allowAnyUser: true });
+      if (btn) btn.textContent = "⏳ Cập nhật QLCV.02...";
+      await syncLiveQlcvFromDoffice({ silent: true, force: true });
+      updateTabCounts(); updateDeadlineAlertsUI(); render();
+
+      if (docRes && docRes.ok) {
+        if (docRes.totalNew > 0 || docRes.ftUpgraded > 0) {
+          toast(`✅ Làm mới thành công từ D-Office: +${docRes.totalNew} VB mới · +${docRes.ftUpgraded} ruột PDF${docRes.pcnbDueFound ? ` · 📌 ${docRes.pcnbDueFound} hạn nộp` : ""} (đã đồng bộ đám mây)!`);
+        } else {
+          toast(`✅ Đã đối chiếu trực tiếp D-Office (${docRes.fetchedDocs || 0} VB gần đây) — Dữ liệu đã mới nhất!`);
+        }
+      } else {
+        const errHint = (docRes && docRes.error) ? docRes.error : "chưa mở/chưa đăng nhập tab D-Office";
+        toast(`✅ Đã tải dữ liệu đám mây mới nhất (⚠️ D-Office: ${errHint})`);
+      }
+    } else {
+      toast("✅ Đã làm mới dữ liệu mới nhất từ máy chủ & Google Sheets (" + (bundle.header.built || "") + ")!");
+    }
   } catch (e) {
     toast("⚠️ Không thể làm mới trực tiếp: " + e.message + " — Hãy bấm Ctrl+F5 để tải lại trang.");
   } finally {
@@ -5512,9 +5534,10 @@ async function syncLiveQlcvFromDoffice(opts) {
 let _autoDocSyncRunning = false;
 async function autoSyncRecentDofficeDocs(opts) {
   opts = opts || {};
-  if (!LIB || !EXT_READY || !hasPerm("sync")) return;
-  if (_autoDocSyncRunning) return;
-  if (!opts.force && window._didAutoDocSync) return;
+  if (!LIB || !EXT_READY) return { ok: false, error: "Chưa kết nối Tiện ích cầu nối D-Office" };
+  if (!opts.allowAnyUser && !hasPerm("sync")) return { ok: false, error: "Không có quyền đồng bộ" };
+  if (_autoDocSyncRunning) return { ok: false, error: "Đang có phiên đồng bộ D-Office đang chạy" };
+  if (!opts.force && window._didAutoDocSync) return { ok: true, skipped: true, totalNew: 0, ftUpgraded: 0, pcnbDueFound: 0, fetchedDocs: 0 };
   window._didAutoDocSync = true;
   _autoDocSyncRunning = true;
   try {
@@ -5526,26 +5549,33 @@ async function autoSyncRecentDofficeDocs(opts) {
     const res = await new Promise((resolve) => {
       const timer = setTimeout(() => {
         window.removeEventListener("message", onRes);
-        resolve(null);
-      }, 45000);
+        resolve({ ok: false, error: "Hết thời gian chờ D-Office (28 giây) — hãy bấm F5 lại tab D-Office" });
+      }, 28000);
       function onRes(ev) {
         if (ev.origin !== window.location.origin || !ev.data || ev.data.type !== "DLBL_ONLINE_SYNC_RESULT" || ev.data.reqId !== reqId) return;
         clearTimeout(timer);
         window.removeEventListener("message", onRes);
-        resolve(ev.data.res || null);
+        resolve(ev.data.res || { ok: false, error: "Không nhận được phản hồi từ D-Office" });
       }
       window.addEventListener("message", onRes);
       window.postMessage({
         type: "DLBL_REQ_ONLINE_SYNC",
         reqId,
-        opts: { days: 14, includeEvnnpc: true, includePcnb: true, includeDlbl: true, includePdfFt: true, maxPdf: 30, skipSkhs },
+        opts: { days: 21, includeEvnnpc: true, includePcnb: true, includeDlbl: true, includePdfFt: true, maxPdf: 15, skipSkhs },
       }, window.location.origin);
     });
-    if (res && res.ok && Array.isArray(res.docs) && res.docs.length) {
-      mergeOnlineDofficePayload(res, null, { silent: true });
+    if (!res || !res.ok) {
+      return { ok: false, error: (res && res.error) || "Không kết nối được tab D-Office" };
     }
-  } catch {}
-  finally {
+    const fetchedDocs = Array.isArray(res.docs) ? res.docs.length : 0;
+    if (fetchedDocs > 0) {
+      const m = mergeOnlineDofficePayload(res, null, { silent: true });
+      return { ok: true, fetchedDocs, totalNew: m.totalNew, ftUpgraded: m.ftUpgraded, pcnbDueFound: m.pcnbDueFound };
+    }
+    return { ok: true, fetchedDocs: 0, totalNew: 0, ftUpgraded: 0, pcnbDueFound: 0 };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e) };
+  } finally {
     _autoDocSyncRunning = false;
   }
 }
