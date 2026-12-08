@@ -733,7 +733,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>08/12/2026 12:01</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>08/12/2026 13:00</strong>
     </div>
   </div>
 </div>
@@ -1157,7 +1157,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261208120121";
+const ENC_URL = "./data.enc?v=20261208130021";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1319,7 +1319,7 @@ async function cloudPost(action, payload) {
       body.authUser = CURRENT_USER.u_norm;
     }
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const postTimeoutMs = action === "upload_pdf" ? 45000 : 18000;
+    const postTimeoutMs = action === "upload_pdf" ? 45000 : (action === "save_shared" ? 35000 : 18000);
     const tm = ctrl ? setTimeout(() => ctrl.abort(), postTimeoutMs) : null;
     try {
       const r = await fetch(gasUrl, {
@@ -1335,7 +1335,7 @@ async function cloudPost(action, payload) {
       return j;
     } catch (e) {
       if (tm) clearTimeout(tm);
-      const em = (e && e.name === "AbortError") ? "Google Sheets phản hồi quá 18 giây — hãy bấm thử lại!" : String((e && e.message) || e);
+      const em = (e && e.name === "AbortError") ? `Google Sheets phản hồi quá ${Math.round(postTimeoutMs / 1000)} giây — hãy bấm thử lại!` : String((e && e.message) || e);
       CLOUD_LAST_ERR = em;
       throw new Error(em);
     }
@@ -3596,7 +3596,8 @@ function extractPcnbReqAndDue(d) {
   const raw = getDocFullTextRaw(d);
   const cm = findDocCustom(d);
   const effDl = getEffectiveDocDl(d);
-  const isScanPdf = raw.startsWith("[PDF_SCAN_IMAGE]") || raw.startsWith("[NO_PDF_FILE]");
+  const isScanPdf = raw.startsWith("[PDF_SCAN_IMAGE]") || raw.startsWith("[NO_PDF_FILE]") || raw.startsWith("[NON_PDF_FILE]");
+  const scanKind = raw.startsWith("[NON_PDF_FILE]") ? "non_pdf" : (raw.startsWith("[NO_PDF_FILE]") ? "no_file" : (raw.startsWith("[PDF_SCAN_IMAGE]") ? "scan" : ""));
   const hasFt = raw.length > 40 || isScanPdf;
   if (!hasFt || isScanPdf) {
     const fallbackDue = (cm && cm.due_iso)
@@ -3605,7 +3606,8 @@ function extractPcnbReqAndDue(d) {
     return {
       hasFt: isScanPdf,
       isScanPdf,
-      scanNote: isScanPdf ? raw.replace(/^\[(PDF_SCAN_IMAGE|NO_PDF_FILE)\]\s*/, "") : "",
+      scanKind,
+      scanNote: isScanPdf ? raw.replace(/^\[(PDF_SCAN_IMAGE|NO_PDF_FILE|NON_PDF_FILE)\]\s*/, "") : "",
       reqs: cm && cm.note ? [cm.note] : [],
       dues: fallbackDue ? [fallbackDue] : [],
       primaryDue: fallbackDue,
@@ -3746,7 +3748,7 @@ function requestSinglePcnbBatch(opts) {
 async function scanPcnbReqsFromDoffice() {
   if (_reqScanRunning) return;
   if (!EXT_READY) {
-    toast("⚠️ Cần bật Tiện ích cầu nối D-Office (bản 1.5.3) và mở tab D-Office để quét tự động ruột PDF PCNB!");
+    toast(`⚠️ Cần bật Tiện ích cầu nối D-Office (bản 1.5.4) và mở tab D-Office để quét tự động ruột PDF ${scopeShortName(st.scope)}!`);
     openSyncModal("sp-online");
     return;
   }
@@ -3772,6 +3774,10 @@ async function scanPcnbReqsFromDoffice() {
   const BATCH_SIZE = 15;
   const totalBatches = Math.max(1, Math.ceil(missingQueue.length / BATCH_SIZE));
   let totalFtOk = 0, totalNewDocs = 0, totalDues = 0, failStreak = 0;
+  const allNotFound = [];
+  const allFailed = [];
+  let lastDiag = "";
+  let seenExtVer = window.EXT_VERSION || "";
 
   try {
     if (!missingQueue.length) {
@@ -3789,6 +3795,15 @@ async function scanPcnbReqsFromDoffice() {
         if (_reqScanStop) break;
         const slice = missingQueue.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
         const targetSkhs = slice.map(d => d.skh);
+        const targetItems = slice.map(d => ({
+          skh: d.skh,
+          year: d.year || "",
+          date: d.date || "",
+          date_iso: d.date_iso || "",
+          id_vb: d.id_vb || null,
+          ty: d.ty || "",
+          group: d.group || "",
+        }));
         const skipSkhs = (LIB.docs || []).filter(d => docInScope(d, activeScope) && d._hasFtNow).map(d => canonSkhJs(d.skh).replace(/[ÐĐ]/g, "D") + "|" + String(d.year || ""));
         _reqScanBanner = `⏳ Đang quét ${scName} đợt ${b + 1}/${totalBatches} (${Math.min((b + 1) * BATCH_SIZE, missingQueue.length)}/${missingQueue.length} VB: ${esc(slice[0].skh)} → ${esc(slice[slice.length - 1].skh)}) · Đã đọc: +${totalFtOk} PDF...`;
         renderReqsTab();
@@ -3802,6 +3817,7 @@ async function scanPcnbReqsFromDoffice() {
           maxPdf: BATCH_SIZE,
           skipSkhs,
           targetSkhs,
+          targetItems,
         });
         if (!res || !res.ok) {
           failStreak++;
@@ -3810,6 +3826,12 @@ async function scanPcnbReqsFromDoffice() {
           continue;
         }
         failStreak = 0;
+        if (res.stats) {
+          if (res.stats.extVersion) seenExtVer = String(res.stats.extVersion);
+          if (res.stats.pdfDiag) lastDiag = String(res.stats.pdfDiag);
+          if (Array.isArray(res.stats.notFoundSkhs)) res.stats.notFoundSkhs.forEach(s => { if (s && !allNotFound.includes(s)) allNotFound.push(s); });
+          if (Array.isArray(res.stats.failedSkhs)) res.stats.failedSkhs.forEach(s => { if (s && !allFailed.includes(s)) allFailed.push(s); });
+        }
         const m = mergeOnlineDofficePayload(res, null, { silent: true, skipCloudPush: true });
         totalFtOk += m.ftUpgraded;
         totalNewDocs += m.totalNew;
@@ -3817,17 +3839,34 @@ async function scanPcnbReqsFromDoffice() {
       }
     }
 
+    const diagNotes = [];
+    if (seenExtVer && seenExtVer !== "1.5.4") {
+      diagNotes.push(`⚠️ Tiện ích đang ở bản cũ (${esc(seenExtVer)}) — vào chrome://extensions bấm ↻ để lên bản 1.5.4 rồi F5 lại cả 2 tab`);
+    } else if (!seenExtVer && missingQueue.length > totalFtOk) {
+      diagNotes.push(`⚠️ Hãy vào chrome://extensions bấm ↻ cập nhật tiện ích lên bản 1.5.4 rồi F5 lại cả 2 tab`);
+    }
+    if (allNotFound.length) {
+      diagNotes.push(`🔎 Không thấy trên D-Office (${allNotFound.length} VB: ${esc(allNotFound.slice(0, 8).join(", "))}${allNotFound.length > 8 ? ", …" : ""})`);
+    }
+    if (allFailed.length) {
+      diagNotes.push(`⚠️ Lỗi tải PDF (${allFailed.length} VB: ${esc(allFailed.slice(0, 6).join(", "))}${allFailed.length > 6 ? ", …" : ""})`);
+    }
+    if (!diagNotes.length && lastDiag && totalFtOk === 0) {
+      diagNotes.push(`ℹ️ Chi tiết: ${esc(lastDiag)}`);
+    }
+    const diagHtml = diagNotes.length ? `<div style="font-size:11.5px;color:#b45309;font-weight:600;margin-top:3px;">${diagNotes.join(" · ")}</div>` : "";
+
     if (totalFtOk > 0 || totalNewDocs > 0) {
-      _reqScanBanner = `☁️ Đang lưu kết quả (+${totalFtOk} ruột PDF, +${totalNewDocs} VB mới) lên Google Sheets cho toàn đơn vị...`;
+      _reqScanBanner = `☁️ Đang lưu kết quả (+${totalFtOk} ruột PDF ${esc(scName)}, +${totalNewDocs} VB mới) lên Google Sheets cho toàn đơn vị...`;
       renderReqsTab();
       if (CLOUD_ENABLED) {
-        await pushCloudSharedUpdates(`Quet ruot PDF PCNB +${totalFtOk} FT`, `✅ Đã quét xong +${totalFtOk} ruột PDF PCNB (📌 ${totalDues} hạn nộp mới) & đồng bộ lên đám mây!`);
+        await pushCloudSharedUpdates(`Quet ruot PDF ${scName} +${totalFtOk} FT`, `✅ Đã quét xong +${totalFtOk} ruột PDF ${scName} (📌 ${totalDues} hạn nộp mới) & đồng bộ lên đám mây!`);
       }
-      _reqScanBanner = `✅ ${_reqScanStop ? "Đã dừng" : "Hoàn tất"}: Đã đọc thành công <b>+${totalFtOk} ruột PDF PCNB</b>${totalNewDocs ? ` · +${totalNewDocs} VB mới` : ""}${totalDues ? ` · 📌 phát hiện ${totalDues} hạn nộp` : ""}!`;
+      _reqScanBanner = `✅ ${_reqScanStop ? "Đã dừng" : "Hoàn tất"}: Đã đọc thành công <b>+${totalFtOk} ruột PDF ${esc(scName)}</b>${totalNewDocs ? ` · +${totalNewDocs} VB mới` : ""}${totalDues ? ` · 📌 phát hiện ${totalDues} hạn nộp` : ""}!${diagHtml}`;
     } else {
       _reqScanBanner = _reqScanStop
         ? "⏹️ Đã dừng quét."
-        : "ℹ️ Không có thêm PDF chữ mới (nếu bản tiện ích chưa lên 1.5.3, hãy vào chrome://extensions bấm ↻ rồi F5 lại cả 2 tab).";
+        : `ℹ️ Không đọc thêm được PDF chữ mới.${diagHtml || ' (Kiểm tra bản tiện ích 1.5.4 trong chrome://extensions rồi F5 lại cả 2 tab.)'}`;
     }
   } finally {
     _reqScanRunning = false;
@@ -3915,8 +3954,9 @@ function renderReqsTab() {
 
   const tbodyHtml = rows.length ? rows.map((x, i) => {
     const d = x.d;
+    const scanIcon = x.ex.scanKind === "non_pdf" ? "📎" : (x.ex.scanKind === "no_file" ? "📭" : "🖼️");
     const reqHtml = x.ex.isScanPdf
-      ? `<div class="req-ty-box">${esc(d.ty)}</div><div style="font-size:11.5px;color:#6366f1;">🖼️ ${esc(x.ex.scanNote || "PDF dạng ảnh scan — bấm Xem PDF để đọc trực tiếp bản gốc")}</div>`
+      ? `<div class="req-ty-box">${esc(d.ty)}</div><div style="font-size:11.5px;color:#6366f1;">${scanIcon} ${esc(x.ex.scanNote || "PDF dạng ảnh scan — bấm Xem PDF để đọc trực tiếp bản gốc")}</div>`
       : (x.ex.hasFt
           ? (x.ex.reqs.length
               ? `<div class="req-ty-box"><span style="color:#64748b;font-weight:700;">Trích yếu:</span> ${esc(d.ty)}</div>` +
@@ -3929,7 +3969,11 @@ function renderReqsTab() {
       : ((x.ex.hasPdfDue && x.sev === "soon") ? "req-row-soon" : "");
 
     const scanBadge = x.ex.isScanPdf
-      ? '<span class="b" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;font-size:10.5px;">🖼️ PDF bản scan</span>'
+      ? (x.ex.scanKind === "non_pdf"
+          ? '<span class="b" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-size:10.5px;">📎 Tệp Word/Excel</span>'
+          : (x.ex.scanKind === "no_file"
+              ? '<span class="b" style="background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;font-size:10.5px;">📭 Không có tệp</span>'
+              : '<span class="b" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;font-size:10.5px;">🖼️ PDF bản scan</span>'))
       : (x.ex.hasFt
           ? '<span class="b" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:10.5px;">📄 Đã đọc PDF</span>'
           : '<span class="b" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;font-size:10.5px;">⏳ Chưa quét</span>');
@@ -5290,7 +5334,7 @@ function renderExtStatus() {
   if (!box) return;
   if (EXT_READY) {
     box.style.background = "#ecfdf5"; box.style.borderColor = "#6ee7b7"; box.style.color = "#065f46";
-    box.innerHTML = "🟢 <b>Đã kết nối Tiện ích mở rộng D-Office!</b>";
+    box.innerHTML = `🟢 <b>Đã kết nối Tiện ích mở rộng D-Office${window.EXT_VERSION ? ' (v' + esc(window.EXT_VERSION) + ')' : ''}!</b>`;
   } else {
     box.style.background = "#f8fafc"; box.style.borderColor = "#cbd5e1"; box.style.color = "#475569";
     box.innerHTML = "⚪ Chưa cài tiện ích mở rộng (không sao — hãy dùng <b>nút kéo thả Thanh dấu trang</b> ở phía trên, chạy trên mọi máy Công ty kể cả khi Chrome khóa Developer mode!).";
@@ -5723,6 +5767,7 @@ window.addEventListener("message", (ev) => {
   if (!allowedOrigin || !ev.data) return;
   if (ev.data.type === "DLBL_EXT_READY") {
     EXT_READY = true;
+    if (ev.data.version) window.EXT_VERSION = String(ev.data.version);
     renderExtStatus();
     if (LIB && !window._didAutoQlcvSync) {
       setTimeout(() => syncLiveQlcvFromDoffice({ silent: true }), 250);
