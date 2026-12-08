@@ -293,9 +293,46 @@
   .result-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; font-size: 13px; color: #334155; }
   .result-bar strong { color: var(--evn); }
 
-  .doc-card { background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--evn); border-radius: 11px; padding: 13px 16px; margin-bottom: 10px; }
+  .doc-card {
+    background: #fff; border: 1px solid #e2e8f0; border-left: 3.5px solid #cbd5e1;
+    border-radius: 10px; padding: 12px 15px; margin-bottom: 8px;
+    display: flex; gap: 16px; align-items: flex-start; justify-content: space-between;
+    transition: border-color 0.14s, box-shadow 0.14s;
+  }
+  .doc-card:hover { border-color: #93c5fd; border-left-color: var(--evn); box-shadow: 0 3px 10px rgba(15,23,42,0.06); }
   .doc-card.key { border-left-color: #15803d; }
   .doc-card.exp { border-left-color: #dc2626; background: #fffcfc; }
+  .dc-main { flex: 1; min-width: 0; }
+  .dc-head {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    font-size: 12px; color: #64748b; margin-bottom: 5px;
+  }
+  .dc-skh {
+    font-size: 13px; font-weight: 800; color: #0b63b8; cursor: pointer;
+    text-decoration: none; letter-spacing: 0.1px;
+  }
+  .dc-skh:hover { text-decoration: underline; }
+  .dc-sep { color: #cbd5e1; font-weight: 400; }
+  .dc-title {
+    font-size: 14.2px; font-weight: 700; color: #0f172a; line-height: 1.45;
+    margin-bottom: 5px; cursor: pointer;
+  }
+  .dc-title:hover { color: #0b63b8; }
+  .dc-foot {
+    font-size: 12px; color: #64748b; line-height: 1.45;
+    display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center;
+  }
+  .dc-foot b { color: #334155; font-weight: 600; }
+  .dc-acts {
+    display: flex; flex-direction: column; gap: 6px; width: 176px; flex-shrink: 0;
+  }
+  .dc-acts-sub { display: flex; gap: 5px; }
+  .dc-acts .btn { justify-content: center; padding: 6px 10px; font-size: 12px; white-space: nowrap; }
+  .dc-acts-sub .btn { padding: 5px 7px; font-size: 11.5px; white-space: nowrap; }
+  @media (max-width: 760px) {
+    .doc-card { flex-direction: column; gap: 10px; }
+    .dc-acts { width: 100%; flex-direction: row; flex-wrap: wrap; }
+  }
   .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; align-items: center; }
   .b { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 5px; font-size: 11.5px; font-weight: 600; }
   .b-num { background: #0f172a; color: #fff; font-size: 12px; }
@@ -631,7 +668,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>08/12/2026 11:36</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>08/12/2026 11:46</strong>
     </div>
   </div>
 </div>
@@ -1059,7 +1096,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261208113636";
+const ENC_URL = "./data.enc?v=20261208114621";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -2563,36 +2600,53 @@ function renderListResults() {
   } else {
     bodyHtml = slice.map(({ d, snippet, hitFtOnly, effDl }) => {
       const isExp = d.status !== "Còn hiệu lực";
+      const dlMini = (() => {
+        if (!effDl || !effDl.due_iso) return "";
+        const inf = calcDeadlineInfo(effDl.due_iso, effDl.state);
+        const dueTxt = effDl.due || isoToVn(effDl.due_iso);
+        const tip = `Hạn: ${dueTxt}${effDl.owner ? ' · Chủ trì: ' + effDl.owner : ''}${effDl.reply ? ' | ' + effDl.reply : ''}`;
+        if (inf.sev === "done") return `<span class="b b-dl-done" title="${esc(tip)}" style="font-size:11px;padding:1px 7px;">✓ Đã xong</span>`;
+        return `<span class="b ${inf.cls}" title="${esc(tip)}" style="font-size:11px;padding:1px 7px;">${inf.label} (${esc(dueTxt)})</span>`;
+      })();
+      const domShort = String(d.dom || "").replace(/^\d+\.\s*/, "");
+      const footParts = [];
+      if (d.signer) footParts.push(`<span>Ký: <b>${hl(d.signer, tokens)}</b></span>`);
+      if (d.drafter) footParts.push(`<span>Soạn: <b>${hl(d.drafter, tokens)}</b></span>`);
+      if (domShort) footParts.push(`<span style="color:#64748b;">${esc(domShort)}</span>`);
+      if (st.scope === "ALL" && d.nbh) footParts.push(`<span>${esc(d.nbh)}</span>`);
+
       return `<article class="doc-card ${isExp ? 'exp' : (d.is_key ? 'key' : '')}">
-        <div class="badges">
-          ${grpBadgeHtml(d.group)}
-          <span class="b b-num">${hl(d.skh, tokens)}</span>
-          <span class="b ${tCls(d.type)}">${esc(d.type)}</span>
-          <span class="b b-dp">🏢 ${esc(d.dept)}</span>
-          <span class="b b-dm">${esc(d.dom)}</span>
-          ${d.date ? `<span class="b b-dt">📅 ${esc(d.date)}</span>` : ''}
-          ${d._hasFtNow ? `<span class="b b-ft">📄 Có toàn văn</span>` : ''}
-          ${d.is_key ? `<span class="b b-key">⭐ VB trọng tâm PKT</span>` : ''}
-          ${isExp ? `<span class="b b-exp">⚠ Hết hiệu lực</span>` : ''}
-          ${effDl ? renderDlBadgeHtml(effDl) : ''}
+        <div class="dc-main">
+          <div class="dc-head">
+            ${st.scope === "ALL" ? grpBadgeHtml(d.group) : ''}
+            <a href="#" class="dc-skh ft-b" data-id="${d.id}">${hl(d.skh, tokens)}</a>
+            <span class="b ${tCls(d.type)}" style="font-size:11px;padding:1px 7px;">${esc(d.type)}</span>
+            ${d.date ? `<span class="dc-sep">·</span><span>${esc(d.date)}</span>` : ''}
+            ${d.dept ? `<span class="dc-sep">·</span><span style="color:#334155;font-weight:600;">${esc(d.dept)}</span>` : ''}
+            ${d._hasFtNow ? `<span class="dc-sep">·</span><span style="color:#0f766e;font-weight:600;font-size:11.5px;">📄 Có toàn văn</span>` : ''}
+            ${d.is_key ? `<span class="b b-key" style="font-size:11px;padding:1px 7px;">⭐ Trọng tâm</span>` : ''}
+            ${isExp ? `<span class="b b-exp" style="font-size:11px;padding:1px 7px;">⚠ Hết HL</span>` : ''}
+            ${dlMini}
+          </div>
+          <div class="dc-title ft-b" data-id="${d.id}">${hl(d.ty, tokens)}</div>
+          ${snippet ? `<div class="ft-snip">
+            <div class="ft-snip-hd"><span>🔎 ${hitFtOnly ? 'Tìm thấy bên trong nội dung văn bản' : 'Khớp nội dung bên trong'}</span><span class="ft-snip-src">📄 ${esc(snippet.file)}</span></div>
+            <div class="ft-snip-bd">${snippet.html}</div>
+          </div>` : ''}
+          <div class="dc-foot">${footParts.join('<span class="dc-sep">·</span>')}</div>
+          ${d.sum ? `<div class="d-sum" style="margin-top:5px;">${hl(d.sum, tokens)}</div>` : ''}
+          ${(d.note && !/^Đồng bộ Online D-Office/i.test(d.note)) ? `<div class="d-note" style="margin-top:5px;"><b>📌 Lưu ý:</b> ${hl(d.note, tokens)}</div>` : ''}
+          ${(d.att && d.att.length) ? `<div class="att-box" id="at-${d.id}">${d.att.map(a => `<div class="att-i">📄 ${hl(a, tokens)}</div>`).join("")}</div>` : ''}
         </div>
-        <div class="d-title">${hl(d.ty, tokens)}</div>
-        ${snippet ? `<div class="ft-snip">
-          <div class="ft-snip-hd"><span>🔎 ${hitFtOnly ? 'Tìm thấy BÊN TRONG NỘI DUNG văn bản (không có ở tiêu đề)' : 'Khớp nội dung bên trong văn bản'}</span><span class="ft-snip-src">📄 ${esc(snippet.file)}</span></div>
-          <div class="ft-snip-bd">${snippet.html}</div>
-        </div>` : ''}
-        <div class="d-meta">${d.signer ? `<span>✍️ Người ký: <b>${hl(d.signer, tokens)}</b></span>` : ''}${d.drafter ? `<span>📝 Soạn thảo: <b>${hl(d.drafter, tokens)}</b></span>` : ''}<span>🏛️ ${esc(d.nbh)}</span></div>
-        ${d.sum ? `<div class="d-sum">${hl(d.sum, tokens)}</div>` : ''}
-        ${d.note ? `<div class="d-note"><b>📌 Lưu ý hiệu lực / Liên quan:</b> ${hl(d.note, tokens)}</div>` : ''}
-        ${(d.kw && d.kw.length) ? `<div class="kws">${d.kw.map(k => `<span class="kw" data-kw="${esc(k)}">#${hl(k, tokens)}</span>`).join("")}</div>` : ''}
-        <div class="d-act">
-          <a class="btn btn-do" href="${doUrl(d.skh)}" target="_blank" rel="noopener">🌐 Mở trên D-Office</a>
-          <button class="btn btn-g cp-b" data-cp="${esc(d.skh + ' - ' + d.ty)}">📋 Copy trích yếu</button>
-          <button class="btn ${d._hasFtNow ? 'btn-green' : 'btn-g'} ft-b" data-id="${d.id}">${d._hasFtNow ? '📄 Xem toàn văn (PDF)' : '📄 Xem file PDF'}</button>
-          ${canEditDoc ? `<button class="btn btn-g de-b" data-id="${d.id}">📝 Nội dung &amp; Hạn xử lý</button>` : ''}
-          ${(d.att && d.att.length) ? `<button class="btn btn-g at-b" data-id="at-${d.id}">📎 Danh mục phụ lục (${d.att.length})</button>` : ''}
+        <div class="dc-acts">
+          <button type="button" class="btn ${d._hasFtNow ? 'btn-green' : 'btn-do'} ft-b" data-id="${d.id}">📄 Xem PDF</button>
+          <div class="dc-acts-sub">
+            <a class="btn btn-g" href="${doUrl(d.skh)}" target="_blank" rel="noopener" style="flex:1;" title="Mở văn bản trên D-Office">🌐 D-Office</a>
+            <button type="button" class="btn btn-g cp-b" data-cp="${esc(d.skh + ' - ' + d.ty)}" title="Copy số ký hiệu & trích yếu">📋</button>
+            ${canEditDoc ? `<button type="button" class="btn btn-g de-b" data-id="${d.id}" title="Sửa nội dung & cài hạn xử lý">✏️</button>` : ''}
+          </div>
+          ${(d.att && d.att.length) ? `<button type="button" class="btn btn-g at-b" data-id="at-${d.id}" style="padding:4px 8px;font-size:11px;">📎 Phụ lục (${d.att.length})</button>` : ''}
         </div>
-        ${(d.att && d.att.length) ? `<div class="att-box" id="at-${d.id}">${d.att.map(a => `<div class="att-i">📄 ${hl(a, tokens)}</div>`).join("")}</div>` : ''}
       </article>`;
     }).join("");
   }
@@ -2621,7 +2675,7 @@ function renderListResults() {
   resEl.querySelectorAll(".kw").forEach(k => k.onclick = () => { st.q = k.dataset.kw; document.getElementById("qInput").value = st.q; st.page = 1; renderListResults(); });
   resEl.querySelectorAll(".cp-b").forEach(b => b.onclick = () => copyStr(b.dataset.cp));
   resEl.querySelectorAll(".at-b").forEach(b => b.onclick = () => { const box = document.getElementById(b.dataset.id); if (box) box.classList.toggle("open"); });
-  resEl.querySelectorAll(".ft-b").forEach(b => b.onclick = () => openFtReader(parseInt(b.dataset.id, 10)));
+  resEl.querySelectorAll(".ft-b").forEach(b => b.onclick = ev => { ev.preventDefault(); openFtReader(parseInt(b.dataset.id, 10)); });
   resEl.querySelectorAll(".de-b").forEach(b => b.onclick = () => openDocEditModal(parseInt(b.dataset.id, 10)));
   resEl.querySelectorAll(".pg-b").forEach(b => b.onclick = () => { st.page = parseInt(b.dataset.p, 10); renderListResults(); window.scrollTo({ top: 0, behavior: "smooth" }); });
 }
