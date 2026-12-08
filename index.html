@@ -231,6 +231,28 @@
   .t-cnt-red { background: #ef4444 !important; color: #fff !important; }
   .c-blue, .c-green, .c-red, .c-purple, .c-amber { color: #475569; }
   .nav-pill.c-red:hover, .nav-pill.c-red.active { color: #dc2626; border-bottom-color: #dc2626; }
+  /* Prominent Red Alert Button for Cảnh báo VB quá hạn */
+  .nav-pill.nav-alert-red {
+    align-self: center; padding: 6px 13px; margin: 0 4px;
+    border-radius: 9px; border: 1.5px solid #dc2626; border-bottom-width: 1.5px;
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    color: #ffffff !important; font-size: 12.5px; font-weight: 700;
+    box-shadow: 0 2px 7px rgba(220,38,38,0.28);
+    transition: transform 0.14s, box-shadow 0.14s, filter 0.14s;
+  }
+  .nav-pill.nav-alert-red:hover {
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+    color: #ffffff !important; transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(220,38,38,0.36);
+  }
+  .nav-pill.nav-alert-red.active {
+    background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+    border-color: #7f1d1d; color: #ffffff !important;
+    box-shadow: 0 0 0 2.5px rgba(220,38,38,0.32), 0 3px 10px rgba(185,28,28,0.35);
+  }
+  .nav-pill.nav-alert-red .t-cnt-red {
+    background: #ffffff !important; color: #dc2626 !important; font-weight: 800;
+  }
 
   /* Single-Row Consolidated Document Category Strip (replaces duplicate top tabs + 4 overview cards!) */
   .cat-strip {
@@ -711,7 +733,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>08/12/2026 11:58</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>08/12/2026 12:01</strong>
     </div>
   </div>
 </div>
@@ -751,7 +773,7 @@
 
       <div class="tab-bar" id="tabBar">
         <button class="nav-pill" data-tab="all" data-perm="all">🔍 Tra cứu VB <span class="t-cnt" id="cnt-all">0</span></button>
-        <button class="nav-pill c-red" data-tab="deadlines" data-perm="deadlines">⏰ Hạn xử lý <span class="t-cnt t-cnt-red" id="cnt-dl" style="display:none;">0</span></button>
+        <button class="nav-pill nav-alert-red" data-tab="deadlines" data-perm="deadlines">🚨 Cảnh báo VB quá hạn <span class="t-cnt t-cnt-red" id="cnt-dl" style="display:none;">0</span></button>
         <button class="nav-pill c-blue" data-tab="reqs" data-perm="deadlines"><span id="lbl-reqs">📋 Yêu cầu PCNB</span> <span class="t-cnt" id="cnt-reqs">0</span></button>
         <button class="nav-pill c-red hidden" data-tab="admin" data-perm="admin">🛡️ Quản trị <span class="t-cnt t-cnt-red" id="cnt-pnd" style="display:none;">0</span></button>
       </div>
@@ -1135,7 +1157,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261208115816";
+const ENC_URL = "./data.enc?v=20261208120121";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -2103,46 +2125,17 @@ function updateDeadlineAlertsUI() {
 
   const badge = document.getElementById("cnt-dl");
   if (badge) {
-    badge.textContent = alertCnt > 0 ? alertCnt : todoAll.length;
-    badge.style.display = (alertCnt > 0 || todoAll.length > 0) ? "" : "none";
+    badge.textContent = over.length > 0 ? over.length : (alertCnt > 0 ? alertCnt : todoAll.length);
+    badge.style.display = (over.length > 0 || alertCnt > 0 || todoAll.length > 0) ? "" : "none";
+    badge.title = `${over.length} quá hạn · ${urg.length} khẩn cấp · ${soon.length} sắp hạn (tổng ${todoAll.length} chưa xong)`;
   }
 
+  // Keep layout clean: red "🚨 Cảnh báo VB quá hạn" button on toolbar replaces the cluttered top alert box
   const banner = document.getElementById("deadlineBanner");
-  if (!banner) return;
-  if (!hasPerm("deadlines") || bannerDismissed || st.tab === "deadlines" || st.tab === "admin" || alertCnt === 0) {
+  if (banner) {
     banner.classList.remove("show");
     banner.innerHTML = "";
-    return;
   }
-  const scName = scopeShortName(st.scope);
-  const bannerHdr = st.scope === "ALL"
-    ? "CẢNH BÁO QUÁ HẠN TOÀN HỆ THỐNG (EVNNPC · PCNB · ĐLBL)"
-    : `CẢNH BÁO QUÁ HẠN VĂN BẢN ${scName}`;
-  const topTask = over[0] || urg[0] || soon[0];
-  const parts = [];
-  if (over.length) parts.push(`<strong>🔴 ${over.length} văn bản QUÁ HẠN</strong>`);
-  if (urg.length) parts.push(`<strong>🟠 ${urg.length} văn bản KHẨN CẤP (≤3 ngày)</strong>`);
-  if (soon.length) parts.push(`<strong>🟡 ${soon.length} văn bản sắp đến hạn (4–7 ngày)</strong>`);
-  const overByDept = {};
-  over.forEach(t => { const dp = t.dept || "Khác"; overByDept[dp] = (overByDept[dp] || 0) + 1; });
-  const overBreakdown = Object.entries(overByDept).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<b>${esc(k)}</b> (${v})`).join(" · ");
-  const topPreview = topTask ? ` · Ưu tiên: <b>${esc(topTask.skh || "VB")}</b> (${topTask._info.label})` : "";
-  banner.innerHTML = `<div class="dl-banner-in ${over.length ? '' : 'warn-only'}">
-    <div class="dl-banner-txt">
-      ⚠️ <strong>${bannerHdr}:</strong> ${parts.join(" · ")} <span style="color:#64748b;">(tổng ${todoAll.length} chưa xong)</span>${topPreview}
-    </div>
-    <div class="dl-banner-acts">
-      <button type="button" class="btn btn-red" id="bnJumpDl" style="padding:4px 10px;font-size:11.5px;">Xem ngay →</button>
-      <button type="button" class="btn btn-g" id="bnDismiss" style="padding:4px 8px;font-size:11.5px;" title="Ẩn tạm">✕</button>
-    </div>
-  </div>`;
-  banner.classList.add("show");
-  document.getElementById("bnJumpDl").onclick = () => {
-    dlSt.dept = "ALL"; dlSt.owner = "ALL"; dlSt.mineOnly = false; dlSt.q = "";
-    dlSt.status = over.length ? "overdue" : "urgent";
-    st.tab = "deadlines"; render();
-  };
-  document.getElementById("bnDismiss").onclick = () => { bannerDismissed = true; banner.classList.remove("show"); };
 }
 
 function hasPerm(p) {
@@ -2529,7 +2522,10 @@ function buildCategoryStripHtml(activeTab, includeDeadlineTile) {
   if (hasPerm("kh")) tiles.push({ tab: "kh", cls: "ct-kh", lbl: "KH · BC · TTr", val: khList.length.toLocaleString("vi-VN"), sub: `Năm 2026: ${khList.filter(d=>d.year==="2026").length}` });
   if (hasPerm("org") && (st.scope !== "DLBL" || orgList.length > 0)) tiles.push({ tab: "org", cls: "ct-org", lbl: "ĐU · Công đoàn", val: orgList.length.toLocaleString("vi-VN"), sub: "Đảng ủy · CĐ" });
   if (hasPerm("key") && (st.scope !== "DLBL" || keyList.length > 0)) tiles.push({ tab: "key", cls: "ct-key", lbl: "⭐ Trọng tâm", val: keyList.length.toLocaleString("vi-VN"), sub: "Biểu mẫu & HD" });
-  if (includeDeadlineTile && hasPerm("deadlines")) tiles.push({ tab: "deadlines", cls: "ct-dl", lbl: `⏰ Hạn (${scName})`, val: todoDl.toLocaleString("vi-VN"), sub: "QLCV.02 chưa xong" });
+  if (includeDeadlineTile && hasPerm("deadlines")) {
+    const overDl = getScopedTasks().filter(t => t._info.sev === "overdue").length;
+    tiles.push({ tab: "deadlines", cls: "ct-dl", lbl: `🚨 Cảnh báo VB quá hạn`, val: overDl > 0 ? overDl.toLocaleString("vi-VN") : todoDl.toLocaleString("vi-VN"), sub: overDl > 0 ? `${overDl} quá hạn · ${todoDl} chưa xong` : `${todoDl} việc đang theo dõi` });
+  }
 
   return `<div class="cat-strip">${tiles.map(t => `<button type="button" class="cat-tile ${t.cls} ${activeTab === t.tab ? 'active' : ''}" data-cattab="${t.tab}">
     <div class="cat-tile-lbl">${t.lbl}</div>
