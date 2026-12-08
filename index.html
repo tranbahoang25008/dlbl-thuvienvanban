@@ -605,7 +605,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>07/12/2026 19:10</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>08/12/2026 11:22</strong>
     </div>
   </div>
 </div>
@@ -642,7 +642,7 @@
     <div class="tab-bar" id="tabBar">
       <button class="nav-pill" data-tab="overview" data-perm="overview">Tổng quan</button>
       <button class="nav-pill c-red" data-tab="deadlines" data-perm="deadlines">⏰ Cảnh báo Hạn xử lý <span class="t-cnt t-cnt-red" id="cnt-dl" style="display:none;">0</span></button>
-      <button class="nav-pill c-blue" data-tab="reqs" data-perm="deadlines">📋 Yêu cầu PCNB <span class="t-cnt" id="cnt-reqs">0</span></button>
+      <button class="nav-pill c-blue" data-tab="reqs" data-perm="deadlines"><span id="lbl-reqs">📋 Yêu cầu PCNB</span> <span class="t-cnt" id="cnt-reqs">0</span></button>
       <button class="nav-pill" data-tab="all" data-perm="all">🔍 Tra cứu tất cả <span class="t-cnt" id="cnt-all">0</span></button>
       <button class="nav-pill c-purple" data-tab="qd" data-perm="qd">📜 Quyết định <span class="t-cnt" id="cnt-qd">0</span></button>
       <button class="nav-pill c-blue" data-tab="cv" data-perm="cv"><span id="lbl-cv">📨 Công văn Phòng ban</span> <span class="t-cnt" id="cnt-cv">0</span></button>
@@ -1031,7 +1031,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261207191050";
+const ENC_URL = "./data.enc?v=20261208112221";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1884,16 +1884,35 @@ function renderDlBadgeHtml(dl) {
   return `<span class="b ${info.cls}" title="Hạn xử lý: ${esc(dl.due || isoToVn(dl.due_iso))}${dl.reply ? ' | ' + esc(dl.reply) : ''}">⏰ ${info.label} (${esc(dl.due || isoToVn(dl.due_iso))})${who}</span>`;
 }
 
+function inferTaskGroup(t) {
+  const g = String((t && t.group) || "").toUpperCase();
+  if (g === "EVNNPC" || g === "PCNB" || g === "DLBL") return g;
+  const s = String((t && t.skh) || "").toUpperCase().replace(/Ð/g, "Đ");
+  if (/(ĐLBL|DLBL|KVBL|KHKTAT)/.test(s)) return "DLBL";
+  if (/(EVNNPC|HĐTV|HDTV)/.test(s)) return "EVNNPC";
+  return "PCNB";
+}
+function taskInScope(t, scope) {
+  if (!scope || scope === "ALL") return true;
+  return inferTaskGroup(t) === scope;
+}
+function scopeShortName(sc) {
+  return sc === "DLBL" ? "ĐLBL" : (sc === "EVNNPC" ? "EVNNPC" : (sc === "ALL" ? "Tất cả" : "PCNB"));
+}
+
 function getMergedTasks() {
   const store = getTaskStore();
   const ovs = store.overrides || {};
   const list = [];
   const seenKeys = new Set();
+  const todayIso = new Date().toISOString().slice(0, 10);
 
   (LIB.tasks || []).forEach(t => {
     const ov = getTaskOverride(ovs, t) || {};
     if (ov._deleted) return;
-    const merged = { ...t, ...ov };
+    // Ignore expired historical auto_text PDF tasks so QLCV alerts stay accurate (historical PDF deadlines live in tab Yêu cầu!)
+    if (t.src === "auto_text" && t.due_iso && t.due_iso < todayIso && !ov.state) return;
+    const merged = { ...t, ...ov, group: inferTaskGroup({ ...t, ...ov }) };
     if (merged.due_iso) merged.due = isoToVn(merged.due_iso);
     merged._info = calcDeadlineInfo(merged.due_iso, merged.state);
     list.push(merged);
@@ -1904,7 +1923,7 @@ function getMergedTasks() {
   (store.custom || []).forEach(t => {
     const ov = getTaskOverride(ovs, t) || {};
     if (ov._deleted) return;
-    const merged = { ...t, ...ov };
+    const merged = { ...t, ...ov, group: inferTaskGroup({ ...t, ...ov }) };
     if (merged.due_iso) merged.due = isoToVn(merged.due_iso);
     merged._info = calcDeadlineInfo(merged.due_iso, merged.state);
     list.push(merged);
@@ -1943,9 +1962,13 @@ function getMergedTasks() {
   return list;
 }
 
+function getScopedTasks() {
+  return getMergedTasks().filter(t => taskInScope(t, st.scope));
+}
+
 function updateDeadlineAlertsUI() {
   if (!LIB) return;
-  const tasks = getMergedTasks();
+  const tasks = getScopedTasks();
   const over = tasks.filter(t => t._info.sev === "overdue");
   const urg = tasks.filter(t => t._info.sev === "urgent");
   const soon = tasks.filter(t => t._info.sev === "soon");
@@ -1965,6 +1988,10 @@ function updateDeadlineAlertsUI() {
     banner.innerHTML = "";
     return;
   }
+  const scName = scopeShortName(st.scope);
+  const bannerHdr = st.scope === "ALL"
+    ? "CẢNH BÁO QUÁ HẠN TOÀN HỆ THỐNG (EVNNPC · PCNB · ĐLBL)"
+    : `CẢNH BÁO QUÁ HẠN VĂN BẢN ${scName}`;
   const topTask = over[0] || urg[0] || soon[0];
   const parts = [];
   if (over.length) parts.push(`<strong>🔴 ${over.length} văn bản QUÁ HẠN</strong>`);
@@ -1973,14 +2000,14 @@ function updateDeadlineAlertsUI() {
   const overByDept = {};
   over.forEach(t => { const dp = t.dept || "Khác"; overByDept[dp] = (overByDept[dp] || 0) + 1; });
   const overBreakdown = Object.entries(overByDept).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<b>${esc(k)}</b> (${v})`).join(" · ");
-  const topPreview = topTask ? `<div style="font-size:12px;color:#475569;margin-top:2px;">${overBreakdown ? `Quá hạn theo Tổ: ${overBreakdown} · ` : ''}Ưu tiên nhất: <b>${esc(topTask.skh || "VB")}</b> — ${esc(topTask.title.slice(0, 75))}${topTask.title.length > 75 ? "…" : ""} (<b>${topTask._info.label}</b> · ${esc(topTask.owner || topTask.dept || "")})</div>` : "";
+  const topPreview = topTask ? `<div style="font-size:12px;color:#475569;margin-top:2px;">${overBreakdown ? `Quá hạn theo đơn vị: ${overBreakdown} · ` : ''}Ưu tiên nhất: <b>${esc(topTask.skh || "VB")}</b> — ${esc(topTask.title.slice(0, 75))}${topTask.title.length > 75 ? "…" : ""} (<b>${topTask._info.label}</b> · ${esc(topTask.owner || topTask.dept || "")})</div>` : "";
   banner.innerHTML = `<div class="dl-banner-in ${over.length ? '' : 'warn-only'}">
     <div class="dl-banner-txt">
-      <div>⚠️ <strong>CẢNH BÁO QUÁ HẠN TOÀN ĐLBL (KHÔNG PHÂN BIỆT CHỦ TRÌ):</strong> ${parts.join(" · ")} (tổng ${todoAll.length} VB chưa hoàn thành)</div>
+      <div>⚠️ <strong>${bannerHdr}:</strong> ${parts.join(" · ")} (tổng ${todoAll.length} VB ${scName} chưa hoàn thành)</div>
       ${topPreview}
     </div>
     <div class="dl-banner-acts">
-      <button type="button" class="btn btn-red" id="bnJumpDl">⏰ Xem toàn bộ cảnh báo ĐLBL →</button>
+      <button type="button" class="btn btn-red" id="bnJumpDl">⏰ Xem cảnh báo ${scName} →</button>
       <button type="button" class="btn btn-g" id="bnDismiss" title="Ẩn tạm thông báo trong phiên này">✕</button>
     </div>
   </div>`;
@@ -2254,8 +2281,11 @@ function updateTabCounts() {
   if (orgTab) orgTab.classList.toggle("hidden", !hasPerm("org") || (st.scope === "DLBL" && orgCnt === 0));
   if (keyTab) keyTab.classList.toggle("hidden", !hasPerm("key") || (st.scope === "DLBL" && keyCnt === 0));
   const reqEl = document.getElementById("cnt-reqs");
+  const reqLbl = document.getElementById("lbl-reqs");
+  const scName = scopeShortName(st.scope);
+  if (reqLbl) reqLbl.textContent = `📋 Yêu cầu ${scName}`;
   if (reqEl && LIB && LIB.docs) {
-    const rCnt = LIB.docs.filter(d => d.group === "PCNB" && !/LĐX-/i.test(d.skh || "") && (d.date_iso || "") >= (reqSt ? reqSt.from : "2026-11-01")).length;
+    const rCnt = scoped.filter(d => !/LĐX-/i.test(d.skh || "") && (d.date_iso || "") >= (reqSt ? reqSt.from : "2026-11-01")).length;
     reqEl.textContent = rCnt;
   }
 }
@@ -2397,17 +2427,18 @@ function renderOverview() {
   const domCardTitle = isEvn ? "🏷️ 10 CHUYÊN ĐỀ NGHIỆP VỤ EVNNPC" : (isDlbl ? "🏷️ 10 CHUYÊN ĐỀ CÔNG TÁC ĐLBL" : (st.scope === "ALL" ? "🏷️ PHÂN BỔ THEO CHUYÊN ĐỀ (EVNNPC · PCNB · ĐLBL)" : "🏷️ 10 CHUYÊN ĐỀ NGHIỆP VỤ PCNB"));
 
   const ftCount = all.filter(d => d._hasFtNow).length;
-  const todoTasksCnt = getMergedTasks().filter(t => t._info.sev !== "done").length;
+  const todoTasksCnt = getScopedTasks().filter(t => t._info.sev !== "done").length;
+  const scName = scopeShortName(st.scope);
 
   const el = document.getElementById("pageContent");
   el.innerHTML = `
     <div class="evn-panel">
       <div class="evn-panel-title">${panelTitle}</div>
       <div class="kpi-grid">
-        <div class="kpi-card" data-jump="all"><div class="kpi-lbl">TỔNG SỐ VĂN BẢN (${st.scope === "ALL" ? "EVNNPC + PCNB + ĐLBL" : st.scope})</div><div class="kpi-val">${all.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${y26.toLocaleString("vi-VN")} văn bản năm 2026</div><div class="kpi-pill kp-blue">📄 ${ftCount} VB đã trích xuất toàn văn</div></div>
+        <div class="kpi-card" data-jump="all"><div class="kpi-lbl">TỔNG SỐ VĂN BẢN (${st.scope === "ALL" ? "EVNNPC + PCNB + ĐLBL" : scName})</div><div class="kpi-val">${all.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${y26.toLocaleString("vi-VN")} văn bản năm 2026</div><div class="kpi-pill kp-blue">📄 ${ftCount} VB đã trích xuất toàn văn</div></div>
         <div class="kpi-card" data-jump="qd"><div class="kpi-lbl">${qdLbl}</div><div class="kpi-val">${qd.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${qd.filter(d=>d.year==="2026").length} QĐ năm 2026</div><div class="kpi-pill kp-blue">● ${qd.filter(d=>d.year==="2025").length} QĐ năm 2025</div></div>
         <div class="kpi-card" data-jump="cv"><div class="kpi-lbl">${cvLbl}</div><div class="kpi-val">${cv.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${cv.filter(d=>d.year==="2026").length} VB năm 2026</div><div class="kpi-pill kp-red">${cvSub}</div></div>
-        <div class="kpi-card" data-jump="deadlines" style="background:linear-gradient(180deg,#dc2626 0%,#b91c1c 100%);"><div class="kpi-lbl">⏰ THEO DÕI HẠN XỬ LÝ</div><div class="kpi-val">${todoTasksCnt}</div><div class="kpi-pill kp-red">🔴 Cảnh báo quá hạn &amp; sắp đến hạn</div><div class="kpi-pill kp-blue">● Đồng bộ từ QLCV.02 D-Office</div></div>
+        <div class="kpi-card" data-jump="deadlines" style="background:linear-gradient(180deg,#dc2626 0%,#b91c1c 100%);"><div class="kpi-lbl">⏰ THEO DÕI HẠN XỬ LÝ (${scName})</div><div class="kpi-val">${todoTasksCnt}</div><div class="kpi-pill kp-red">🔴 Hạn xử lý riêng khối ${scName}</div><div class="kpi-pill kp-blue">● Đồng bộ từ QLCV.02 D-Office</div></div>
       </div>
     </div>
     <div class="sec-panel">
@@ -3075,10 +3106,12 @@ document.getElementById("deSave").onclick = () => {
   autoSyncDataEncSilently("Cap nhat noi dung & han " + d.skh, "Đã lưu nội dung toàn văn & hạn xử lý cho " + d.skh + "!");
 };
 
-// ===== DEADLINES ALERT TAB (⏰ CẢNH BÁO HẠN XỬ LÝ TOÀN ĐLBL) =====
+// ===== DEADLINES ALERT TAB (⏰ CẢNH BÁO HẠN XỬ LÝ THEO KHỐI ĐANG CHỌN) =====
 function renderDeadlinesTab() {
   if (!hasPerm("deadlines")) { toast("Tài khoản chưa được cấp quyền xem Cảnh báo Hạn xử lý!"); st.tab = "overview"; render(); return; }
-  const allTasks = getMergedTasks();
+  const allTasks = getScopedTasks();
+  const scName = scopeShortName(st.scope);
+  const scFullLbl = st.scope === "ALL" ? "Tất cả 3 khối (EVNNPC · PCNB · ĐLBL)" : `Kho văn bản ${scName}`;
   const todoAll = allTasks.filter(t => t._info.sev !== "done");
   const scopedBase = allTasks.filter(t => dlSt.dept === "ALL" || (t.dept || "") === dlSt.dept);
   const overCnt = scopedBase.filter(t => t._info.sev === "overdue").length;
@@ -3116,7 +3149,7 @@ function renderDeadlinesTab() {
   const kpiBucketActive = ["overdue", "urgent", "soon", "normal"].includes(dlSt.status);
   const kpiCls = (code) => dlSt.status === code ? "active" : (kpiBucketActive ? "dimmed" : "");
   const kpiTag = (code) => dlSt.status === code ? `<span class="dk-tag">✓ Đang xem</span>` : "";
-  const scopeLbl = dlSt.dept === "ALL" ? "Toàn ĐLBL" : dlSt.dept;
+  const scopeLbl = dlSt.dept === "ALL" ? scName : dlSt.dept;
   const activeFilterName = {
     overdue: "🔴 Chỉ Quá hạn xử lý",
     urgent: "🟠 Chỉ Khẩn cấp (≤ 3 ngày)",
@@ -3127,7 +3160,7 @@ function renderDeadlinesTab() {
   }[dlSt.status] || "";
 
   const deptChipsHtml = `<div class="dept-chips" style="margin:0 0 12px;padding:0;border:none;">
-    <button type="button" class="dchip dl-dchip ${dlSt.dept==='ALL'?'active':''}" data-dp="ALL">🏢 Toàn ĐLBL (${todoAll.length})</button>
+    <button type="button" class="dchip dl-dchip ${dlSt.dept==='ALL'?'active':''}" data-dp="ALL">🏢 Tất cả ${scName} (${todoAll.length})</button>
     ${Object.entries(todoByDept).sort((a, b) => b[1] - a[1]).map(([dp, cnt]) => `<button type="button" class="dchip dl-dchip ${dlSt.dept===dp?'active':''}" data-dp="${esc(dp)}">${esc(dp)} (${cnt})</button>`).join("")}
   </div>`;
 
@@ -3135,7 +3168,7 @@ function renderDeadlinesTab() {
   el.innerHTML = `
     <div class="sec-panel" style="border-top-color:#dc2626;">
       <div class="sec-head" style="color:#b91c1c;flex-wrap:wrap;gap:8px;">
-        <span>⏰ CẢNH BÁO QUÁ HẠN &amp; HẠN XỬ LÝ TOÀN BỘ VĂN BẢN ĐLBL (KHÔNG PHÂN BIỆT CHỦ TRÌ)</span>
+        <span>⏰ CẢNH BÁO QUÁ HẠN &amp; HẠN XỬ LÝ — ${esc(scFullLbl.toUpperCase())}</span>
         <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:500;color:#475569;text-transform:none;">
           <span id="dlLiveStatusBadge">${renderLiveQlcvBadge()}</span>
           <button type="button" class="btn btn-do" id="dlSyncLiveBtn" style="padding:4px 10px;font-size:11.5px;" title="Tải trực tiếp trạng thái xử lý mới nhất từ D-Office (VB vừa xử lý xong sẽ tự biến mất)">⚡ Cập nhật tiến độ D-Office</button>
@@ -3562,8 +3595,14 @@ async function scanPcnbReqsFromDoffice() {
   const fromMs = new Date(fromIso + "T00:00:00").getTime();
   const diffDays = Math.min(365, Math.max(45, Math.ceil((Date.now() - fromMs) / 86400000) + 10));
 
+  const activeScope = st.scope || "PCNB";
+  const scName = scopeShortName(activeScope);
+  const wantEvn = activeScope === "EVNNPC" || activeScope === "ALL";
+  const wantPcnb = activeScope === "PCNB" || activeScope === "ALL";
+  const wantDlbl = activeScope === "DLBL" || activeScope === "ALL";
+
   const missingQueue = (LIB.docs || [])
-    .filter(d => d.group === "PCNB" && !/LĐX-/i.test(d.skh || ""))
+    .filter(d => docInScope(d, activeScope) && !/LĐX-/i.test(d.skh || ""))
     .filter(d => (!fromIso || (d.date_iso || "") >= fromIso) && (!toIso || (d.date_iso || "") <= toIso))
     .filter(d => !extractPcnbReqAndDue(d).hasFt)
     .sort((a, b) => (b.date_iso || "").localeCompare(a.date_iso || "") || (b.id || 0) - (a.id || 0));
@@ -3576,11 +3615,11 @@ async function scanPcnbReqsFromDoffice() {
 
   try {
     if (!missingQueue.length) {
-      // Just check for brand-new PCNB docs in the last 14 days
-      _reqScanBanner = "⏳ Đang kiểm tra văn bản PCNB mới phát sinh từ D-Office...";
+      // Just check for brand-new docs in active scope in the last 14 days
+      _reqScanBanner = `⏳ Đang kiểm tra văn bản ${scName} mới phát sinh từ D-Office...`;
       renderReqsTab();
-      const skipSkhs = (LIB.docs || []).filter(d => d.group === "PCNB" && d._hasFtNow).map(d => canonSkhJs(d.skh).replace(/[ÐĐ]/g, "D") + "|" + String(d.year || ""));
-      const res = await requestSinglePcnbBatch({ days: 14, includeEvnnpc: false, includePcnb: true, includeDlbl: false, includePdfFt: true, maxPdf: 15, skipSkhs });
+      const skipSkhs = (LIB.docs || []).filter(d => docInScope(d, activeScope) && d._hasFtNow).map(d => canonSkhJs(d.skh).replace(/[ÐĐ]/g, "D") + "|" + String(d.year || ""));
+      const res = await requestSinglePcnbBatch({ days: 14, includeEvnnpc: wantEvn, includePcnb: wantPcnb, includeDlbl: wantDlbl, includePdfFt: true, maxPdf: 15, skipSkhs });
       if (res && res.ok) {
         const m = mergeOnlineDofficePayload(res, null, { silent: true, skipCloudPush: true });
         totalFtOk += m.ftUpgraded; totalNewDocs += m.totalNew; totalDues += m.pcnbDueFound;
@@ -3590,15 +3629,15 @@ async function scanPcnbReqsFromDoffice() {
         if (_reqScanStop) break;
         const slice = missingQueue.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
         const targetSkhs = slice.map(d => d.skh);
-        const skipSkhs = (LIB.docs || []).filter(d => d.group === "PCNB" && d._hasFtNow).map(d => canonSkhJs(d.skh).replace(/[ÐĐ]/g, "D") + "|" + String(d.year || ""));
-        _reqScanBanner = `⏳ Đang quét đợt ${b + 1}/${totalBatches} (${Math.min((b + 1) * BATCH_SIZE, missingQueue.length)}/${missingQueue.length} VB: ${esc(slice[0].skh)} → ${esc(slice[slice.length - 1].skh)}) · Đã đọc: +${totalFtOk} PDF...`;
+        const skipSkhs = (LIB.docs || []).filter(d => docInScope(d, activeScope) && d._hasFtNow).map(d => canonSkhJs(d.skh).replace(/[ÐĐ]/g, "D") + "|" + String(d.year || ""));
+        _reqScanBanner = `⏳ Đang quét ${scName} đợt ${b + 1}/${totalBatches} (${Math.min((b + 1) * BATCH_SIZE, missingQueue.length)}/${missingQueue.length} VB: ${esc(slice[0].skh)} → ${esc(slice[slice.length - 1].skh)}) · Đã đọc: +${totalFtOk} PDF...`;
         renderReqsTab();
 
         const res = await requestSinglePcnbBatch({
           days: diffDays,
-          includeEvnnpc: false,
-          includePcnb: true,
-          includeDlbl: false,
+          includeEvnnpc: wantEvn,
+          includePcnb: wantPcnb,
+          includeDlbl: wantDlbl,
           includePdfFt: true,
           maxPdf: BATCH_SIZE,
           skipSkhs,
@@ -3641,13 +3680,15 @@ function renderReqsTab() {
   const el = document.getElementById("pageContent");
   const todayIso = new Date().toISOString().slice(0, 10);
   if (!reqSt.to) reqSt.to = todayIso;
+  const scName = scopeShortName(st.scope);
+  const deptUnitLbl = st.scope === "DLBL" ? "Tổ công tác ĐLBL" : (st.scope === "EVNNPC" ? "Ban chuyên môn EVNNPC" : (st.scope === "ALL" ? "Ban / Phòng / Tổ" : "Phòng/Ban PCNB"));
 
-  const allPcnbInPeriod = (LIB.docs || [])
-    .filter(d => d.group === "PCNB" && !/LĐX-/i.test(d.skh || ""))
+  const allInPeriod = (LIB.docs || [])
+    .filter(d => docInScope(d, st.scope) && !/LĐX-/i.test(d.skh || ""))
     .filter(d => (!reqSt.from || (d.date_iso || "") >= reqSt.from) && (!reqSt.to || (d.date_iso || "") <= reqSt.to))
     .sort((a, b) => (b.date_iso || "").localeCompare(a.date_iso || "") || (b.id || 0) - (a.id || 0));
 
-  const enriched = allPcnbInPeriod.map(d => {
+  const enriched = allInPeriod.map(d => {
     const ex = extractPcnbReqAndDue(d);
     let sev = "none";
     if (ex.primaryDue && ex.primaryDue.iso) {
@@ -3658,7 +3699,7 @@ function renderReqsTab() {
     return { d, ex, sev };
   });
 
-  const deptList = Array.from(new Set(allPcnbInPeriod.map(d => d.dept || "Khác"))).sort((a, b) => a.localeCompare(b, "vi"));
+  const deptList = Array.from(new Set(allInPeriod.map(d => d.dept || "Khác"))).sort((a, b) => a.localeCompare(b, "vi"));
   const cntTotal = enriched.length;
   const cntScanned = enriched.filter(x => x.ex.hasFt).length;
   const cntPdfDue = enriched.filter(x => x.ex.hasPdfDue).length;
@@ -3721,7 +3762,7 @@ function renderReqsTab() {
               ? `<div class="req-ty-box"><span style="color:#64748b;font-weight:700;">Trích yếu:</span> ${esc(d.ty)}</div>` +
                 x.ex.reqs.map(r => `<div class="req-bullet ${x.ex.hasPdfDue ? 'has-due' : ''}">${hlDueInline(r)}</div>`).join("")
               : `<div class="req-ty-box">${esc(d.ty)}</div><div style="font-size:11.5px;color:#0f766e;">✅ Đã đọc ruột PDF — văn bản thông báo/chỉ đạo chung</div>`)
-          : `<div class="req-ty-box">${esc(d.ty)}</div><div style="font-size:11.5px;color:#b45309;">⏳ Chưa quét ruột PDF — bấm <b>🔍 Quét toàn bộ ruột PDF PCNB</b> ở trên để rút nội dung yêu cầu &amp; hạn nộp</div>`);
+          : `<div class="req-ty-box">${esc(d.ty)}</div><div style="font-size:11.5px;color:#b45309;">⏳ Chưa quét ruột PDF — bấm <b>🔍 Quét toàn bộ ruột PDF ${esc(scName)}</b> ở trên để rút nội dung yêu cầu &amp; hạn nộp</div>`);
 
     const rowCls = (x.ex.hasPdfDue && (x.sev === "overdue" || x.sev === "urgent"))
       ? "req-row-urg"
@@ -3755,14 +3796,14 @@ function renderReqsTab() {
   el.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
       <div>
-        <h2 style="margin:0;font-size:18px;color:#0b63b8;">📋 Tổng hợp Yêu cầu &amp; Hạn nộp Văn bản PCNB</h2>
+        <h2 style="margin:0;font-size:18px;color:#0b63b8;">📋 Tổng hợp Yêu cầu &amp; Hạn nộp Văn bản ${esc(scName)}</h2>
         <div id="reqScanStatus" style="font-size:12.5px;color:#475569;margin-top:3px;">
           ${_reqScanBanner ? `<div style="color:#0b63b8;font-weight:700;margin-bottom:2px;">${_reqScanBanner}</div>` : ''}
-          Rà soát văn bản PCNB từ <b>${isoToVn(reqSt.from)}</b> đến <b>${isoToVn(reqSt.to)}</b> (bỏ LĐX) · Đã đọc ruột PDF: <b style="color:#0a8f5b;">${cntScanned}/${cntTotal}</b>${cntMissing > 0 ? ` · Còn <b style="color:#b45309;">${cntMissing}</b> VB chưa đọc ruột PDF` : ' · ✅ Đã đọc đủ 100%'}
+          Rà soát riêng văn bản <b>${esc(scName)}</b> từ <b>${isoToVn(reqSt.from)}</b> đến <b>${isoToVn(reqSt.to)}</b> (bỏ LĐX) · Đã đọc ruột PDF: <b style="color:#0a8f5b;">${cntScanned}/${cntTotal}</b>${cntMissing > 0 ? ` · Còn <b style="color:#b45309;">${cntMissing}</b> VB chưa đọc ruột PDF` : ' · ✅ Đã đọc đủ 100%'}
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-do" id="reqScanDofficeBtn" ${_reqScanRunning ? 'disabled' : ''} ${cntMissing === 0 ? 'title="Tất cả VB trong kỳ đã đọc ruột PDF; bấm để kiểm tra VB mới phát sinh"' : ''}>${_reqScanRunning ? '⏳ Đang quét theo đợt 15 VB...' : `🔍 Quét toàn bộ ruột PDF PCNB (${cntMissing > 0 ? cntMissing + ' VB còn thiếu' : 'Cập nhật mới'})`}</button>
+        <button type="button" class="btn btn-do" id="reqScanDofficeBtn" ${_reqScanRunning ? 'disabled' : ''} ${cntMissing === 0 ? 'title="Tất cả VB trong kỳ đã đọc ruột PDF; bấm để kiểm tra VB mới phát sinh"' : ''}>${_reqScanRunning ? '⏳ Đang quét theo đợt 15 VB...' : `🔍 Quét toàn bộ ruột PDF ${esc(scName)} (${cntMissing > 0 ? cntMissing + ' VB còn thiếu' : 'Cập nhật mới'})`}</button>
         ${_reqScanRunning ? '<button type="button" class="btn btn-red" id="reqStopScanBtn">⏹️ Dừng quét</button>' : ''}
         <button type="button" class="btn btn-green" id="reqExportBtn">📥 Xuất Excel (.csv)</button>
       </div>
@@ -3770,7 +3811,7 @@ function renderReqsTab() {
 
     <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:12px;">
       <div class="kpi-card" data-rkpi="all" style="cursor:pointer;background:#fff;border:1.5px solid #cbd5e1;color:#0f172a;${kpiActive('all')}">
-        <div class="kpi-lbl" style="color:#475569;">📄 Tổng VB PCNB trong kỳ</div>
+        <div class="kpi-lbl" style="color:#475569;">📄 Tổng VB ${esc(scName)} trong kỳ</div>
         <div class="kpi-val" style="color:#0b63b8;">${cntTotal}</div>
         <div class="kpi-sub" style="color:#64748b;">Từ ${isoToVn(reqSt.from)} đến ${isoToVn(reqSt.to)}</div>
       </div>
@@ -3795,7 +3836,7 @@ function renderReqsTab() {
       <label style="font-size:12px;font-weight:700;color:#334155;">Từ ngày: <input type="date" id="reqFromIn" value="${esc(reqSt.from)}" class="f-in" style="width:auto;padding:5px 7px;font-size:12px;"></label>
       <label style="font-size:12px;font-weight:700;color:#334155;">Đến ngày: <input type="date" id="reqToIn" value="${esc(reqSt.to)}" class="f-in" style="width:auto;padding:5px 7px;font-size:12px;"></label>
       <select id="reqDeptSel" class="role-sel" style="width:auto;padding:6px 8px;font-size:12px;">
-        <option value="ALL">Tất cả Phòng/Ban PCNB (${deptList.length})</option>
+        <option value="ALL">Tất cả ${esc(deptUnitLbl)} (${deptList.length})</option>
         ${deptList.map(dp => `<option value="${esc(dp)}" ${reqSt.dept === dp ? 'selected' : ''}>${esc(dp)}</option>`).join("")}
       </select>
       <select id="reqModeSel" class="role-sel" style="width:auto;padding:6px 8px;font-size:12px;">
@@ -3830,7 +3871,7 @@ function renderReqsTab() {
     const list = window._lastReqExport || [];
     if (!list.length) { toast("Không có dữ liệu để xuất!"); return; }
     const ce = v => '"' + String(v || "").replace(/"/g, '""') + '"';
-    const hdr = ["STT", "Số VB", "Ngày VB", "Phòng/Ban PCNB", "Trích yếu", "Nội dung yêu cầu (rút từ ruột VB)", "Hạn nộp", "Trạng thái đọc PDF"];
+    const hdr = ["STT", "Số VB", "Ngày VB", deptUnitLbl, "Trích yếu", "Nội dung yêu cầu (rút từ ruột VB)", "Hạn nộp", "Trạng thái đọc PDF"];
     const lines = [hdr.map(ce).join(",")];
     list.forEach((x, idx) => {
       const dueStr = x.ex.dues.map(u => u.phrase || u.label).join("; ");
@@ -3839,9 +3880,9 @@ function renderReqsTab() {
     });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" }));
-    a.download = `TongHop_YeuCau_PCNB_${reqSt.from}_${reqSt.to}.csv`;
+    a.download = `TongHop_YeuCau_${st.scope}_${reqSt.from}_${reqSt.to}.csv`;
     a.click();
-    toast(`✅ Đã xuất ${list.length} văn bản PCNB ra file Excel (CSV)!`);
+    toast(`✅ Đã xuất ${list.length} văn bản ${scName} ra file Excel (CSV)!`);
   };
   el.querySelectorAll("[data-rkpi]").forEach(c => c.onclick = () => {
     const k = c.dataset.rkpi;
@@ -5097,47 +5138,49 @@ function renderExtStatus() {
 }
 
 function syncPcnbReqAndDeadline(doc, syncSt) {
-  if (!doc || doc.group !== "PCNB" || /LĐX-/i.test(doc.skh || "")) return { updated: false, hasDue: false };
+  if (!doc || /LĐX-/i.test(doc.skh || "")) return { updated: false, hasDue: false };
   const ex = extractPcnbReqAndDue(doc);
-  if (!ex.hasFt) return { updated: false, hasDue: false };
+  if (!ex.hasFt || ex.isScanPdf) return { updated: false, hasDue: false };
+  const todayIso = new Date().toISOString().slice(0, 10);
   let hasDue = false;
   if (ex.hasPdfDue && ex.primaryDue && ex.primaryDue.iso) {
     hasDue = true;
-    // Update doc.dl if not already tracked by QLCV or manual override
-    if (!doc.dl || doc.dl.src === "auto_text") {
-      doc.dl = {
-        due: ex.primaryDue.label,
-        due_iso: ex.primaryDue.iso,
-        owner: doc.drafter || doc.dept || "",
-        dept: doc.dept || "",
-        state: (doc.dl && doc.dl.state) || "todo_active",
-        reply: (doc.dl && doc.dl.reply) || "",
-        src: "auto_text",
-      };
-    }
-    // Also add into LIB.tasks & syncSt.tasks if not already tracked for this skh
-    const ck = canonSkhJs(doc.skh);
-    const alreadyTask = (LIB.tasks || []).some(t => canonSkhJs(t.skh) === ck && (t.due_iso === ex.primaryDue.iso || t.src === "qlcv"));
-    if (!alreadyTask) {
-      const reqSummary = (ex.reqs && ex.reqs[0]) ? ex.reqs[0].slice(0, 180) : doc.ty;
-      const newTask = {
-        tid: "pdfdue-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-        skh: doc.skh,
-        title: reqSummary,
-        owner: doc.drafter || doc.dept || "PCNB",
-        dept: doc.dept || "",
-        due: ex.primaryDue.label,
-        due_iso: ex.primaryDue.iso,
-        state: "todo_active",
-        reply: "Tự bóc từ ruột PDF (" + (ex.primaryDue.phrase || ex.primaryDue.label) + ")",
-        src: "auto_text",
-        group: "PCNB",
-        doc_id: doc.id,
-      };
-      LIB.tasks = LIB.tasks || [];
-      LIB.tasks.push(newTask);
-      syncSt.tasks = syncSt.tasks || [];
-      syncSt.tasks.push(newTask);
+    // Only auto-add UPCOMING deadlines (>= today) to Cảnh báo Hạn xử lý so past completed PDFs never spam overdue alerts!
+    if (ex.primaryDue.iso >= todayIso) {
+      if (!doc.dl || doc.dl.src === "auto_text") {
+        doc.dl = {
+          due: ex.primaryDue.label,
+          due_iso: ex.primaryDue.iso,
+          owner: doc.drafter || doc.dept || "",
+          dept: doc.dept || "",
+          state: (doc.dl && doc.dl.state) || "todo_active",
+          reply: (doc.dl && doc.dl.reply) || "",
+          src: "auto_text",
+        };
+      }
+      const ck = canonSkhJs(doc.skh);
+      const alreadyTask = (LIB.tasks || []).some(t => canonSkhJs(t.skh) === ck && (t.due_iso === ex.primaryDue.iso || t.src === "qlcv"));
+      if (!alreadyTask) {
+        const reqSummary = (ex.reqs && ex.reqs[0]) ? ex.reqs[0].slice(0, 180) : doc.ty;
+        const newTask = {
+          tid: "pdfdue-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          skh: doc.skh,
+          title: reqSummary,
+          owner: doc.drafter || doc.dept || scopeShortName(doc.group),
+          dept: doc.dept || "",
+          due: ex.primaryDue.label,
+          due_iso: ex.primaryDue.iso,
+          state: "todo_active",
+          reply: "Tự bóc từ ruột PDF (" + (ex.primaryDue.phrase || ex.primaryDue.label) + ")",
+          src: "auto_text",
+          group: doc.group || "PCNB",
+          doc_id: doc.id,
+        };
+        LIB.tasks = LIB.tasks || [];
+        LIB.tasks.push(newTask);
+        syncSt.tasks = syncSt.tasks || [];
+        syncSt.tasks.push(newTask);
+      }
     }
   }
   return { updated: true, hasDue };
@@ -5857,6 +5900,8 @@ document.querySelectorAll("#scopeBar .scope-btn").forEach(b => b.onclick = () =>
   if (sc === "PCNB" && !hasPerm("scope_pcnb")) return;
   if (sc === "DLBL" && !hasPerm("scope_dlbl")) return;
   st.scope = sc; st.dept = "ALL"; st.dom = "ALL"; st.page = 1;
+  dlSt.dept = "ALL"; dlSt.owner = "ALL";
+  reqSt.dept = "ALL"; reqSt.kpi = "all"; reqSt.mode = "all";
   updateTabCounts();
   // If current tab became hidden (e.g. Đảng ủy in ĐLBL mode), fall back to overview/all
   const curBtn = document.querySelector(`#tabBar [data-tab="${st.tab}"]`);
