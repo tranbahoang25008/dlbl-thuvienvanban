@@ -161,25 +161,32 @@
   .top-btn-lock { background: rgba(15,23,42,0.22); border-color: rgba(255,255,255,0.24); }
   .top-btn-lock:hover { background: rgba(220,38,38,0.65); border-color: rgba(254,202,202,0.5); }
 
-  /* Unified Clean Navigation Surface */
-  .scope-bar-wrap {
+  /* Unified Single Navigation Bar (Scope Left + Core Tabs Right) */
+  .nav-unified-wrap {
     background: #ffffff;
-    border-bottom: 1px solid #edf2f7;
-    padding: 8px 24px;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0 24px;
+    position: sticky; top: 0; z-index: 90;
+    box-shadow: 0 2px 6px rgba(15,23,42,0.035);
+  }
+  .nav-unified {
+    max-width: 1360px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; min-height: 48px;
   }
   .scope-bar {
-    max-width: 1360px; margin: 0 auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 0;
   }
-  .scope-lbl { font-size: 11.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
+  .scope-lbl { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
   .scope-seg {
-    display: inline-flex; gap: 3px; background: #f1f5f9; padding: 3px; border-radius: 10px; flex-wrap: wrap;
+    display: inline-flex; gap: 2px; background: #f1f5f9; padding: 3px; border-radius: 9px; flex-wrap: wrap;
   }
   .scope-btn {
-    display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 7px;
+    display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 7px;
     border: none; background: transparent; color: #475569; font-size: 12.5px; font-weight: 700;
-    cursor: pointer; transition: all 0.14s;
+    cursor: pointer; transition: all 0.14s; white-space: nowrap;
   }
-  .scope-btn:hover { background: rgba(255,255,255,0.75); color: #0f172a; }
+  .scope-btn:hover { background: rgba(255,255,255,0.78); color: #0f172a; }
   .scope-btn.active { background: #0b63b8; color: #fff; box-shadow: 0 1px 4px rgba(11,99,184,0.25); }
   .scope-btn.evn-btn.active { background: #6d28d9; color: #fff; box-shadow: 0 1px 4px rgba(109,40,217,0.25); }
   .scope-btn.dlbl-btn.active { background: #0a8f5b; color: #fff; box-shadow: 0 1px 4px rgba(10,143,91,0.25); }
@@ -191,20 +198,15 @@
   .b-grp-pcnb { background: #0b63b8; color: #fff; }
   .b-grp-dlbl { background: #0a8f5b; color: #fff; }
 
-  /* Single-Row Crisp Underline Tab Bar */
-  .tab-bar-wrap {
-    background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 0 24px;
-    position: sticky; top: 0; z-index: 90; box-shadow: 0 2px 6px rgba(15,23,42,0.03);
-  }
+  /* Core Navigation Tabs (5 clean items, right side of unified bar) */
   .tab-bar {
-    max-width: 1360px; margin: 0 auto; display: flex; gap: 2px; align-items: stretch;
-    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    display: flex; gap: 2px; align-items: stretch; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
   }
   .tab-bar::-webkit-scrollbar { display: none; }
   .nav-pill {
-    display: inline-flex; align-items: center; gap: 5px; padding: 10px 11px; border-radius: 0;
+    display: inline-flex; align-items: center; gap: 5px; padding: 13px 12px; border-radius: 0;
     border: none; border-bottom: 2.5px solid transparent; background: transparent;
-    color: #475569; font-size: 12.5px; font-weight: 600;
+    color: #475569; font-size: 13px; font-weight: 600;
     cursor: pointer; white-space: nowrap; transition: color 0.14s, border-color 0.14s, background 0.14s;
   }
   .nav-pill:hover { color: #0b63b8; background: #f8fafc; }
@@ -216,7 +218,34 @@
   .c-blue, .c-green, .c-red, .c-purple, .c-amber { color: #475569; }
   .nav-pill.c-red:hover, .nav-pill.c-red.active { color: #dc2626; border-bottom-color: #dc2626; }
 
-  .page-wrap { max-width: 1360px; margin: 18px auto 44px; padding: 0 24px; }
+  /* Single-Row Consolidated Document Category Strip (replaces duplicate top tabs + 4 overview cards!) */
+  .cat-strip {
+    display: flex; gap: 8px; align-items: stretch; flex-wrap: nowrap; overflow-x: auto;
+    margin-bottom: 14px; padding-bottom: 2px; scrollbar-width: thin;
+  }
+  .cat-tile {
+    flex: 1 0 auto; min-width: 112px;
+    background: #fff; border: 1px solid #e2e8f0; border-top: 3px solid #cbd5e1;
+    border-radius: 10px; padding: 9px 12px; cursor: pointer; text-align: left;
+    display: flex; flex-direction: column; justify-content: center; gap: 2px;
+    transition: all 0.14s; box-shadow: 0 1px 4px rgba(15,23,42,0.03);
+  }
+  .cat-tile:hover { border-color: #93c5fd; transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15,23,42,0.07); }
+  .cat-tile.active { background: #eff6ff; border-color: #3b82f6; border-top-color: #0b63b8; box-shadow: 0 2px 8px rgba(11,99,184,0.14); }
+  .cat-tile.ct-all { border-top-color: #0b63b8; }
+  .cat-tile.ct-qd { border-top-color: #7c3aed; }
+  .cat-tile.ct-cv { border-top-color: #0284c7; }
+  .cat-tile.ct-tb { border-top-color: #059669; }
+  .cat-tile.ct-kh { border-top-color: #d97706; }
+  .cat-tile.ct-org { border-top-color: #6366f1; }
+  .cat-tile.ct-key { border-top-color: #eab308; }
+  .cat-tile.ct-dl { border-top-color: #dc2626; }
+  .cat-tile-lbl { font-size: 11px; font-weight: 700; color: #64748b; white-space: nowrap; }
+  .cat-tile-val { font-size: 20px; font-weight: 800; color: #0f172a; line-height: 1.15; }
+  .cat-tile.ct-dl .cat-tile-val { color: #dc2626; }
+  .cat-tile-sub { font-size: 10.5px; color: #64748b; white-space: nowrap; }
+
+  .page-wrap { max-width: 1360px; margin: 16px auto 44px; padding: 0 24px; }
 
   /* ===== OVERVIEW PANELS (CALM WHITE EXECUTIVE CARDS) ===== */
   .evn-panel {
@@ -668,7 +697,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>08/12/2026 11:46</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>08/12/2026 11:51</strong>
     </div>
   </div>
 </div>
@@ -690,32 +719,26 @@
     </div>
   </div>
 
-  <!-- Thanh chọn 3 khối đơn vị lớn: EVNNPC, PCNB và ĐLBL -->
-  <div class="scope-bar-wrap">
-    <div class="scope-bar" id="scopeBar">
-      <span class="scope-lbl">Kho văn bản</span>
-      <div class="scope-seg">
-        <button class="scope-btn evn-btn" data-scope="EVNNPC" data-perm="scope_evnnpc">🌐 EVNNPC <span class="scope-cnt" id="sc-evnnpc">0</span></button>
-        <button class="scope-btn active" data-scope="PCNB" data-perm="scope_pcnb">🏛️ PCNB <span class="scope-cnt" id="sc-pcnb">0</span></button>
-        <button class="scope-btn dlbl-btn" data-scope="DLBL" data-perm="scope_dlbl">⚡ ĐLBL <span class="scope-cnt" id="sc-dlbl">0</span></button>
-        <button class="scope-btn all-btn" data-scope="ALL" id="scAllBtn">Tất cả <span class="scope-cnt" id="sc-all">0</span></button>
+  <!-- Thanh điều hướng hợp nhất 1 hàng: Kho văn bản (trái) + 5 mục chính (phải) -->
+  <div class="nav-unified-wrap">
+    <div class="nav-unified">
+      <div class="scope-bar" id="scopeBar">
+        <span class="scope-lbl">Kho:</span>
+        <div class="scope-seg">
+          <button class="scope-btn evn-btn" data-scope="EVNNPC" data-perm="scope_evnnpc">🌐 EVNNPC <span class="scope-cnt" id="sc-evnnpc">0</span></button>
+          <button class="scope-btn active" data-scope="PCNB" data-perm="scope_pcnb">🏛️ PCNB <span class="scope-cnt" id="sc-pcnb">0</span></button>
+          <button class="scope-btn dlbl-btn" data-scope="DLBL" data-perm="scope_dlbl">⚡ ĐLBL <span class="scope-cnt" id="sc-dlbl">0</span></button>
+          <button class="scope-btn all-btn" data-scope="ALL" id="scAllBtn">Tất cả <span class="scope-cnt" id="sc-all">0</span></button>
+        </div>
       </div>
-    </div>
-  </div>
 
-  <div class="tab-bar-wrap">
-    <div class="tab-bar" id="tabBar">
-      <button class="nav-pill" data-tab="overview" data-perm="overview">Tổng quan</button>
-      <button class="nav-pill c-red" data-tab="deadlines" data-perm="deadlines">⏰ Hạn xử lý <span class="t-cnt t-cnt-red" id="cnt-dl" style="display:none;">0</span></button>
-      <button class="nav-pill c-blue" data-tab="reqs" data-perm="deadlines"><span id="lbl-reqs">📋 Yêu cầu PCNB</span> <span class="t-cnt" id="cnt-reqs">0</span></button>
-      <button class="nav-pill" data-tab="all" data-perm="all">🔍 Tất cả <span class="t-cnt" id="cnt-all">0</span></button>
-      <button class="nav-pill c-purple" data-tab="qd" data-perm="qd">Quyết định <span class="t-cnt" id="cnt-qd">0</span></button>
-      <button class="nav-pill c-blue" data-tab="cv" data-perm="cv"><span id="lbl-cv">Công văn</span> <span class="t-cnt" id="cnt-cv">0</span></button>
-      <button class="nav-pill c-green" data-tab="tb" data-perm="tb">Thông báo <span class="t-cnt" id="cnt-tb">0</span></button>
-      <button class="nav-pill c-red" data-tab="kh" data-perm="kh">KH · BC · TTr <span class="t-cnt" id="cnt-kh">0</span></button>
-      <button class="nav-pill c-purple" data-tab="org" data-perm="org">ĐU · CĐ <span class="t-cnt" id="cnt-org">0</span></button>
-      <button class="nav-pill c-amber" data-tab="key" data-perm="key">⭐ Trọng tâm <span class="t-cnt" id="cnt-key">0</span></button>
-      <button class="nav-pill c-red hidden" data-tab="admin" data-perm="admin">🛡️ Quản trị <span class="t-cnt t-cnt-red" id="cnt-pnd" style="display:none;">0</span></button>
+      <div class="tab-bar" id="tabBar">
+        <button class="nav-pill" data-tab="overview" data-perm="overview">Tổng quan</button>
+        <button class="nav-pill" data-tab="all" data-perm="all">🔍 Tra cứu VB <span class="t-cnt" id="cnt-all">0</span></button>
+        <button class="nav-pill c-red" data-tab="deadlines" data-perm="deadlines">⏰ Hạn xử lý <span class="t-cnt t-cnt-red" id="cnt-dl" style="display:none;">0</span></button>
+        <button class="nav-pill c-blue" data-tab="reqs" data-perm="deadlines"><span id="lbl-reqs">📋 Yêu cầu PCNB</span> <span class="t-cnt" id="cnt-reqs">0</span></button>
+        <button class="nav-pill c-red hidden" data-tab="admin" data-perm="admin">🛡️ Quản trị <span class="t-cnt t-cnt-red" id="cnt-pnd" style="display:none;">0</span></button>
+      </div>
     </div>
   </div>
 
@@ -1096,7 +1119,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261208114621";
+const ENC_URL = "./data.enc?v=20261208115103";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -2351,21 +2374,8 @@ function getFiltered() {
 
 function updateTabCounts() {
   const scoped = getScopedDocs();
-  document.getElementById("cnt-all").textContent = scoped.length.toLocaleString("vi-VN");
-  document.getElementById("cnt-qd").textContent = scoped.filter(d => docInTab(d, "qd")).length;
-  document.getElementById("cnt-cv").textContent = scoped.filter(d => docInTab(d, "cv")).length;
-  document.getElementById("cnt-tb").textContent = scoped.filter(d => docInTab(d, "tb")).length;
-  document.getElementById("cnt-kh").textContent = scoped.filter(d => docInTab(d, "kh")).length;
-  const orgCnt = scoped.filter(d => docInTab(d, "org")).length;
-  const keyCnt = scoped.filter(d => docInTab(d, "key")).length;
-  document.getElementById("cnt-org").textContent = orgCnt;
-  document.getElementById("cnt-key").textContent = keyCnt;
-  document.getElementById("lbl-cv").textContent = st.scope === "DLBL" ? "Công văn & Nội bộ" : (st.scope === "EVNNPC" ? "Công văn các Ban" : "Công văn");
-
-  const orgTab = document.querySelector('[data-tab="org"]');
-  const keyTab = document.querySelector('[data-tab="key"]');
-  if (orgTab) orgTab.classList.toggle("hidden", !hasPerm("org") || (st.scope === "DLBL" && orgCnt === 0));
-  if (keyTab) keyTab.classList.toggle("hidden", !hasPerm("key") || (st.scope === "DLBL" && keyCnt === 0));
+  const cAll = document.getElementById("cnt-all");
+  if (cAll) cAll.textContent = scoped.length.toLocaleString("vi-VN");
   const reqEl = document.getElementById("cnt-reqs");
   const reqLbl = document.getElementById("lbl-reqs");
   const scName = scopeShortName(st.scope);
@@ -2473,9 +2483,50 @@ function refreshScopeCounts() {
   document.getElementById("sc-all").textContent = (evnCnt + pcnbCnt + dlblCnt).toLocaleString("vi-VN");
 }
 
+const LIST_TABS = new Set(["all", "qd", "cv", "tb", "kh", "org", "key"]);
 function syncTabs() {
   document.querySelectorAll("#scopeBar .scope-btn").forEach(b => b.classList.toggle("active", b.dataset.scope === st.scope));
-  document.querySelectorAll("#tabBar .nav-pill").forEach(b => b.classList.toggle("active", b.dataset.tab === st.tab));
+  document.querySelectorAll("#tabBar .nav-pill").forEach(b => {
+    const isAct = b.dataset.tab === st.tab || (b.dataset.tab === "all" && LIST_TABS.has(st.tab));
+    b.classList.toggle("active", isAct);
+  });
+}
+
+function buildCategoryStripHtml(activeTab, includeDeadlineTile) {
+  const scoped = getScopedDocs();
+  const scName = scopeShortName(st.scope);
+  const y26All = scoped.filter(d => d.year === "2026").length;
+  const ftAll = scoped.filter(d => d._hasFtNow).length;
+  const qdList = scoped.filter(d => docInTab(d, "qd"));
+  const cvList = scoped.filter(d => docInTab(d, "cv"));
+  const tbList = scoped.filter(d => docInTab(d, "tb"));
+  const khList = scoped.filter(d => docInTab(d, "kh"));
+  const orgList = scoped.filter(d => docInTab(d, "org"));
+  const keyList = scoped.filter(d => docInTab(d, "key"));
+  const todoDl = getScopedTasks().filter(t => t._info.sev !== "done").length;
+
+  const tiles = [];
+  if (hasPerm("all")) tiles.push({ tab: "all", cls: "ct-all", lbl: `Tất cả (${scName})`, val: scoped.length.toLocaleString("vi-VN"), sub: `2026: ${y26All.toLocaleString("vi-VN")} · ${ftAll} toàn văn` });
+  if (hasPerm("qd")) tiles.push({ tab: "qd", cls: "ct-qd", lbl: "Quyết định", val: qdList.length.toLocaleString("vi-VN"), sub: `2026: ${qdList.filter(d=>d.year==="2026").length} · 2025: ${qdList.filter(d=>d.year==="2025").length}` });
+  if (hasPerm("cv")) tiles.push({ tab: "cv", cls: "ct-cv", lbl: st.scope === "DLBL" ? "CV & Nội bộ" : "Công văn", val: cvList.length.toLocaleString("vi-VN"), sub: `Năm 2026: ${cvList.filter(d=>d.year==="2026").length}` });
+  if (hasPerm("tb")) tiles.push({ tab: "tb", cls: "ct-tb", lbl: "Thông báo", val: tbList.length.toLocaleString("vi-VN"), sub: `Năm 2026: ${tbList.filter(d=>d.year==="2026").length}` });
+  if (hasPerm("kh")) tiles.push({ tab: "kh", cls: "ct-kh", lbl: "KH · BC · TTr", val: khList.length.toLocaleString("vi-VN"), sub: `Năm 2026: ${khList.filter(d=>d.year==="2026").length}` });
+  if (hasPerm("org") && (st.scope !== "DLBL" || orgList.length > 0)) tiles.push({ tab: "org", cls: "ct-org", lbl: "ĐU · Công đoàn", val: orgList.length.toLocaleString("vi-VN"), sub: "Đảng ủy · CĐ" });
+  if (hasPerm("key") && (st.scope !== "DLBL" || keyList.length > 0)) tiles.push({ tab: "key", cls: "ct-key", lbl: "⭐ Trọng tâm", val: keyList.length.toLocaleString("vi-VN"), sub: "Biểu mẫu & HD" });
+  if (includeDeadlineTile && hasPerm("deadlines")) tiles.push({ tab: "deadlines", cls: "ct-dl", lbl: `⏰ Hạn (${scName})`, val: todoDl.toLocaleString("vi-VN"), sub: "QLCV.02 chưa xong" });
+
+  return `<div class="cat-strip">${tiles.map(t => `<button type="button" class="cat-tile ${t.cls} ${activeTab === t.tab ? 'active' : ''}" data-cattab="${t.tab}">
+    <div class="cat-tile-lbl">${t.lbl}</div>
+    <div class="cat-tile-val">${t.val}</div>
+    <div class="cat-tile-sub">${t.sub}</div>
+  </button>`).join("")}</div>`;
+}
+function bindCategoryStrip(rootEl) {
+  rootEl.querySelectorAll("[data-cattab]").forEach(b => b.onclick = () => {
+    const target = b.dataset.cattab;
+    if (!hasPerm(target)) { toast("Tài khoản chưa được cấp quyền xem mục này!"); return; }
+    st.tab = target; st.dept = "ALL"; st.dom = "ALL"; st.page = 1; render();
+  });
 }
 
 // ===== OVERVIEW TAB =====
@@ -2512,36 +2563,12 @@ function renderOverview() {
   const deptCardTitle = isEvn ? "🌐 PHÂN BỔ THEO CÁC BAN CHUYÊN MÔN EVNNPC" : (isDlbl ? "👷 PHÂN BỔ THEO CÁC TỔ ĐLBL" : (st.scope === "ALL" ? "🏢 PHÂN BỔ THEO BAN EVNNPC · PHÒNG PCNB · TỔ ĐLBL" : "🏢 PHÂN BỔ THEO PHÒNG BAN / KHỐI PCNB"));
   const domCardTitle = isEvn ? "🏷️ 10 CHUYÊN ĐỀ NGHIỆP VỤ EVNNPC" : (isDlbl ? "🏷️ 10 CHUYÊN ĐỀ CÔNG TÁC ĐLBL" : (st.scope === "ALL" ? "🏷️ PHÂN BỔ THEO CHUYÊN ĐỀ (EVNNPC · PCNB · ĐLBL)" : "🏷️ 10 CHUYÊN ĐỀ NGHIỆP VỤ PCNB"));
 
-  const ftCount = all.filter(d => d._hasFtNow).length;
-  const todoTasksCnt = getScopedTasks().filter(t => t._info.sev !== "done").length;
   const scName = scopeShortName(st.scope);
-
   const el = document.getElementById("pageContent");
   el.innerHTML = `
     <div class="evn-panel">
       <div class="evn-panel-title">${panelTitle}</div>
-      <div class="kpi-grid">
-        <div class="kpi-card" data-jump="all">
-          <div class="kpi-lbl">Tổng văn bản (${st.scope === "ALL" ? "Tất cả" : scName})</div>
-          <div class="kpi-val">${all.length.toLocaleString("vi-VN")}</div>
-          <div class="kpi-meta">Năm 2026: <b>${y26.toLocaleString("vi-VN")}</b> · 2025: <b>${y25.toLocaleString("vi-VN")}</b> · Toàn văn: <b>${ftCount}</b></div>
-        </div>
-        <div class="kpi-card kpi-purple" data-jump="qd">
-          <div class="kpi-lbl">${qdLbl}</div>
-          <div class="kpi-val">${qd.length.toLocaleString("vi-VN")}</div>
-          <div class="kpi-meta">Năm 2026: <b>${qd.filter(d=>d.year==="2026").length}</b> · Năm 2025: <b>${qd.filter(d=>d.year==="2025").length}</b></div>
-        </div>
-        <div class="kpi-card kpi-green" data-jump="cv">
-          <div class="kpi-lbl">${cvLbl}</div>
-          <div class="kpi-val">${cv.length.toLocaleString("vi-VN")}</div>
-          <div class="kpi-meta">Năm 2026: <b>${cv.filter(d=>d.year==="2026").length}</b> · ${cvSub.replace(/^[^\s]+\s/, "")}</div>
-        </div>
-        <div class="kpi-card kpi-red" data-jump="deadlines">
-          <div class="kpi-lbl">⏰ Hạn xử lý (${scName})</div>
-          <div class="kpi-val">${todoTasksCnt}</div>
-          <div class="kpi-meta">Đang theo dõi riêng khối <b>${scName}</b> · QLCV.02</div>
-        </div>
-      </div>
+      ${buildCategoryStripHtml("", true)}
     </div>
     <div class="sec-panel">
       <div class="sec-head"><span>🔍 Tra cứu nhanh toàn văn &amp; trích yếu (${st.scope === "ALL" ? "Tất cả" : scName})</span><span style="font-size:12px;font-weight:500;color:#64748b;">Gõ nhiều từ khóa cách nhau bằng dấu <b>+</b> (VD: <i>SCL + TBA</i>, <i>Noja</i>, <i>5147</i>)</span></div>
@@ -2559,7 +2586,7 @@ function renderOverview() {
     </div>
   `;
   const jumpAllowed = target => { if (!hasPerm(target)) { toast("Tài khoản của bạn chưa được cấp quyền xem mục này!"); return; } st.tab = target; st.dept = "ALL"; st.dom = "ALL"; st.page = 1; render(); };
-  el.querySelectorAll(".kpi-card").forEach(c => c.onclick = () => jumpAllowed(c.dataset.jump));
+  bindCategoryStrip(el);
   document.getElementById("ovSearchForm").onsubmit = e => { e.preventDefault(); st.q = document.getElementById("ovQInput").value; jumpAllowed(hasPerm("all") ? "all" : (hasPerm("qd") ? "qd" : st.tab)); };
   el.querySelectorAll(".qchip").forEach(c => c.onclick = () => { st.q = c.dataset.q; jumpAllowed(hasPerm("all") ? "all" : (hasPerm("qd") ? "qd" : st.tab)); });
   el.querySelectorAll(".bar-item").forEach(b => b.onclick = () => {
@@ -2732,6 +2759,7 @@ function renderListTab() {
 
   const el = document.getElementById("pageContent");
   el.innerHTML = `
+    ${buildCategoryStripHtml(st.tab, false)}
     <div class="search-panel">
       <div class="s-row">
         <div class="s-box">
@@ -2759,6 +2787,7 @@ function renderListTab() {
     <div id="listResultsArea"></div>
   `;
   const qi = document.getElementById("qInput"); let deb;
+  bindCategoryStrip(el);
   qi.oninput = e => { clearTimeout(deb); deb = setTimeout(() => { st.q = e.target.value; st.page = 1; renderListResults(); }, 80); };
   document.getElementById("qClr").onclick = () => { st.q = ""; qi.value = ""; qi.focus(); st.page = 1; renderListResults(); };
   document.getElementById("deptSel").onchange = e => { st.dept = e.target.value; st.page = 1; renderListResults(); };
