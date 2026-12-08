@@ -174,8 +174,22 @@
     display: flex; align-items: center; justify-content: space-between;
     gap: 12px; flex-wrap: wrap; min-height: 48px;
   }
+  .nav-left-group {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 6px 0;
+  }
+  .btn-home-green {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 15px; border-radius: 9px; border: 1.5px solid #059669;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #ffffff; font-size: 13px; font-weight: 700; cursor: pointer;
+    white-space: nowrap; box-shadow: 0 2px 7px rgba(16,185,129,0.28);
+    transition: transform 0.14s, box-shadow 0.14s, filter 0.14s;
+  }
+  .btn-home-green:hover { filter: brightness(1.06); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(16,185,129,0.36); }
+  .btn-home-green.active { box-shadow: 0 0 0 2.5px rgba(16,185,129,0.35), 0 3px 10px rgba(5,150,105,0.32); }
+  .btn-home-green.hidden { display: none; }
   .scope-bar {
-    display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 0;
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
   }
   .scope-lbl { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
   .scope-seg {
@@ -697,7 +711,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>08/12/2026 11:51</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>08/12/2026 11:58</strong>
     </div>
   </div>
 </div>
@@ -719,21 +733,23 @@
     </div>
   </div>
 
-  <!-- Thanh điều hướng hợp nhất 1 hàng: Kho văn bản (trái) + 5 mục chính (phải) -->
+  <!-- Thanh điều hướng hợp nhất 1 hàng: Nút Tổng quan xanh lá (đầu tiên) + Kho văn bản + Các mục chính -->
   <div class="nav-unified-wrap">
     <div class="nav-unified">
-      <div class="scope-bar" id="scopeBar">
-        <span class="scope-lbl">Kho:</span>
-        <div class="scope-seg">
-          <button class="scope-btn evn-btn" data-scope="EVNNPC" data-perm="scope_evnnpc">🌐 EVNNPC <span class="scope-cnt" id="sc-evnnpc">0</span></button>
-          <button class="scope-btn active" data-scope="PCNB" data-perm="scope_pcnb">🏛️ PCNB <span class="scope-cnt" id="sc-pcnb">0</span></button>
-          <button class="scope-btn dlbl-btn" data-scope="DLBL" data-perm="scope_dlbl">⚡ ĐLBL <span class="scope-cnt" id="sc-dlbl">0</span></button>
-          <button class="scope-btn all-btn" data-scope="ALL" id="scAllBtn">Tất cả <span class="scope-cnt" id="sc-all">0</span></button>
+      <div class="nav-left-group">
+        <button type="button" class="btn-home-green nav-tab-btn" id="homeOverviewBtn" data-tab="overview" data-perm="overview">🏠 Tổng quan</button>
+        <div class="scope-bar" id="scopeBar">
+          <span class="scope-lbl">Kho:</span>
+          <div class="scope-seg">
+            <button class="scope-btn evn-btn" data-scope="EVNNPC" data-perm="scope_evnnpc">🌐 EVNNPC <span class="scope-cnt" id="sc-evnnpc">0</span></button>
+            <button class="scope-btn active" data-scope="PCNB" data-perm="scope_pcnb">🏛️ PCNB <span class="scope-cnt" id="sc-pcnb">0</span></button>
+            <button class="scope-btn dlbl-btn" data-scope="DLBL" data-perm="scope_dlbl">⚡ ĐLBL <span class="scope-cnt" id="sc-dlbl">0</span></button>
+            <button class="scope-btn all-btn" data-scope="ALL" id="scAllBtn">Tất cả <span class="scope-cnt" id="sc-all">0</span></button>
+          </div>
         </div>
       </div>
 
       <div class="tab-bar" id="tabBar">
-        <button class="nav-pill" data-tab="overview" data-perm="overview">Tổng quan</button>
         <button class="nav-pill" data-tab="all" data-perm="all">🔍 Tra cứu VB <span class="t-cnt" id="cnt-all">0</span></button>
         <button class="nav-pill c-red" data-tab="deadlines" data-perm="deadlines">⏰ Hạn xử lý <span class="t-cnt t-cnt-red" id="cnt-dl" style="display:none;">0</span></button>
         <button class="nav-pill c-blue" data-tab="reqs" data-perm="deadlines"><span id="lbl-reqs">📋 Yêu cầu PCNB</span> <span class="t-cnt" id="cnt-reqs">0</span></button>
@@ -1119,7 +1135,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261208115103";
+const ENC_URL = "./data.enc?v=20261208115816";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -2432,7 +2448,7 @@ function initApp(data) {
   document.getElementById("openSyncBtn").style.display = hasPerm("sync") ? "" : "none";
 
   let firstAllowed = null;
-  document.querySelectorAll("#tabBar .nav-pill").forEach(btn => {
+  document.querySelectorAll("#tabBar .nav-pill, #homeOverviewBtn").forEach(btn => {
     const ok = hasPerm(btn.dataset.perm);
     btn.classList.toggle("hidden", !ok);
     if (ok && !firstAllowed) firstAllowed = btn.dataset.tab;
@@ -2486,7 +2502,7 @@ function refreshScopeCounts() {
 const LIST_TABS = new Set(["all", "qd", "cv", "tb", "kh", "org", "key"]);
 function syncTabs() {
   document.querySelectorAll("#scopeBar .scope-btn").forEach(b => b.classList.toggle("active", b.dataset.scope === st.scope));
-  document.querySelectorAll("#tabBar .nav-pill").forEach(b => {
+  document.querySelectorAll("#tabBar .nav-pill, #homeOverviewBtn").forEach(b => {
     const isAct = b.dataset.tab === st.tab || (b.dataset.tab === "all" && LIST_TABS.has(st.tab));
     b.classList.toggle("active", isAct);
   });
@@ -6065,7 +6081,7 @@ document.querySelectorAll("#scopeBar .scope-btn").forEach(b => b.onclick = () =>
   render();
 });
 
-document.querySelectorAll("#tabBar .nav-pill").forEach(b => b.onclick = () => {
+document.querySelectorAll("#tabBar .nav-pill, #homeOverviewBtn").forEach(b => b.onclick = () => {
   if (!hasPerm(b.dataset.perm)) return;
   st.tab = b.dataset.tab; st.dept = "ALL"; st.page = 1; render();
 });
