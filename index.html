@@ -118,25 +118,27 @@
     text-align: center; font-size: 11px; color: #64748b;
   }
 
-  /* ===== MAIN SHELL (ĐIỆN LỰC BÌNH LỤC) ===== */
+  /* ===== MAIN SHELL (CLEAN EXECUTIVE LAYOUT) ===== */
   #appScreen { display: none; }
   .top-header {
-    background: var(--evn); color: #fff; padding: 11px 22px;
+    background: linear-gradient(135deg, #0a4c95 0%, #0b63b8 100%);
+    color: #fff; padding: 10px 24px;
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
   }
-  .top-header h1 { font-size: 15.5px; font-weight: 700; letter-spacing: 0.2px; }
-  .top-header p { font-size: 12px; color: #dbeafe; margin-top: 1px; }
-  .top-actions { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  .top-header h1 { font-size: 15px; font-weight: 800; letter-spacing: 0.2px; }
+  .top-header p { font-size: 11.5px; color: rgba(219,234,254,0.88); margin-top: 1px; }
+  .top-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .user-chip {
-    background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28);
-    padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(255,255,255,0.13); border: 1px solid rgba(255,255,255,0.22);
+    padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #f8fafc;
   }
   .top-btn {
-    border: 1px solid rgba(255,255,255,0.32); background: rgba(255,255,255,0.14);
-    color: #fff; padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    border: 1px solid rgba(255,255,255,0.24); background: rgba(255,255,255,0.1);
+    color: #fff; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: background 0.14s;
   }
-  .top-btn:hover { background: rgba(255,255,255,0.26); }
-  .top-btn-sync { background: #10b981; border-color: #6ee7b7; color: #fff; }
+  .top-btn:hover { background: rgba(255,255,255,0.22); }
+  .top-btn-sync { background: #10b981; border-color: #34d399; color: #fff; }
   .top-btn-sync:hover { background: #059669; }
   .sync-tabs { display: flex; gap: 6px; border-bottom: 1.5px solid #e2e8f0; margin-bottom: 13px; flex-wrap: wrap; }
   .sync-tab {
@@ -156,94 +158,112 @@
     font-size: 12px; max-height: 150px; overflow-y: auto; line-height: 1.5; margin-top: 8px; display: none;
   }
   .sync-log.show { display: block; }
-  .top-btn-lock { background: rgba(220,38,38,0.34); border-color: rgba(254,202,202,0.55); }
-  .top-btn-lock:hover { background: rgba(220,38,38,0.55); }
+  .top-btn-lock { background: rgba(15,23,42,0.22); border-color: rgba(255,255,255,0.24); }
+  .top-btn-lock:hover { background: rgba(220,38,38,0.65); border-color: rgba(254,202,202,0.5); }
 
+  /* Unified Clean Navigation Surface */
   .scope-bar-wrap {
-    background: #eaf2fc;
-    border-bottom: 1px solid #c7dbf4;
-    padding: 8px 18px;
+    background: #ffffff;
+    border-bottom: 1px solid #edf2f7;
+    padding: 8px 24px;
   }
   .scope-bar {
-    max-width: 1460px; margin: 0 auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    max-width: 1360px; margin: 0 auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
   }
-  .scope-lbl { font-size: 12px; font-weight: 700; color: #084d91; text-transform: uppercase; margin-right: 4px; }
+  .scope-lbl { font-size: 11.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
+  .scope-seg {
+    display: inline-flex; gap: 3px; background: #f1f5f9; padding: 3px; border-radius: 10px; flex-wrap: wrap;
+  }
   .scope-btn {
-    display: inline-flex; align-items: center; gap: 7px; padding: 7px 15px; border-radius: 9px;
-    border: 1.5px solid #93c5fd; background: #fff; color: #0b63b8; font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 7px;
+    border: none; background: transparent; color: #475569; font-size: 12.5px; font-weight: 700;
     cursor: pointer; transition: all 0.14s;
   }
-  .scope-btn:hover { background: #dbeafe; }
-  .scope-btn.active { background: #0b63b8; color: #fff; border-color: #0b63b8; box-shadow: 0 2px 8px rgba(11,99,184,0.24); }
-  .scope-btn.evn-btn { border-color: #c4b5fd; color: #5b21b6; }
-  .scope-btn.evn-btn:hover { background: #ede9fe; }
-  .scope-btn.evn-btn.active { background: #6d28d9; color: #fff; border-color: #6d28d9; box-shadow: 0 2px 8px rgba(109,40,217,0.28); }
-  .scope-btn.dlbl-btn { border-color: #6ee7b7; color: #065f46; }
-  .scope-btn.dlbl-btn:hover { background: #d1fae5; }
-  .scope-btn.dlbl-btn.active { background: #0a8f5b; color: #fff; border-color: #0a8f5b; box-shadow: 0 2px 8px rgba(10,143,91,0.26); }
+  .scope-btn:hover { background: rgba(255,255,255,0.75); color: #0f172a; }
+  .scope-btn.active { background: #0b63b8; color: #fff; box-shadow: 0 1px 4px rgba(11,99,184,0.25); }
+  .scope-btn.evn-btn.active { background: #6d28d9; color: #fff; box-shadow: 0 1px 4px rgba(109,40,217,0.25); }
+  .scope-btn.dlbl-btn.active { background: #0a8f5b; color: #fff; box-shadow: 0 1px 4px rgba(10,143,91,0.25); }
+  .scope-btn.all-btn.active { background: #1e293b; color: #fff; box-shadow: 0 1px 4px rgba(15,23,42,0.22); }
   .scope-btn.hidden { display: none; }
-  .scope-cnt { font-size: 11.5px; padding: 1px 7px; border-radius: 999px; background: rgba(15,23,42,0.08); }
-  .scope-btn.active .scope-cnt { background: rgba(255,255,255,0.24); color: #fff; }
+  .scope-cnt { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: rgba(15,23,42,0.08); color: #334155; font-weight: 700; }
+  .scope-btn.active .scope-cnt { background: rgba(255,255,255,0.22); color: #fff; }
   .b-grp-evn { background: #6d28d9; color: #fff; }
   .b-grp-pcnb { background: #0b63b8; color: #fff; }
   .b-grp-dlbl { background: #0a8f5b; color: #fff; }
 
+  /* Single-Row Crisp Underline Tab Bar */
   .tab-bar-wrap {
-    background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 9px 18px;
-    position: sticky; top: 0; z-index: 90;
+    background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 0 24px;
+    position: sticky; top: 0; z-index: 90; box-shadow: 0 2px 6px rgba(15,23,42,0.03);
   }
   .tab-bar {
-    max-width: 1460px; margin: 0 auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+    max-width: 1360px; margin: 0 auto; display: flex; gap: 2px; align-items: stretch;
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
   }
+  .tab-bar::-webkit-scrollbar { display: none; }
   .nav-pill {
-    display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 8px;
-    border: 1px solid #d7e2ee; background: #fff; color: #334155; font-size: 12.5px; font-weight: 600;
-    cursor: pointer; white-space: nowrap; transition: all 0.14s;
+    display: inline-flex; align-items: center; gap: 5px; padding: 10px 11px; border-radius: 0;
+    border: none; border-bottom: 2.5px solid transparent; background: transparent;
+    color: #475569; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: color 0.14s, border-color 0.14s, background 0.14s;
   }
-  .nav-pill:hover { background: var(--evn-soft); border-color: #93c5fd; }
-  .nav-pill.active { background: var(--evn-soft); border-color: #93c5fd; color: var(--evn); box-shadow: 0 1px 4px rgba(11,99,184,0.12); }
+  .nav-pill:hover { color: #0b63b8; background: #f8fafc; }
+  .nav-pill.active { color: #0b63b8; border-bottom-color: #0b63b8; font-weight: 700; background: transparent; }
   .nav-pill.hidden { display: none; }
-  .t-cnt { font-size: 11px; background: #edf2f7; color: #475569; padding: 1px 6px; border-radius: 999px; font-weight: 700; }
-  .nav-pill.active .t-cnt { background: var(--evn); color: #fff; }
-  .t-cnt-red { background: #dc2626 !important; color: #fff !important; }
-  .c-blue { color: #0b63b8; } .c-green { color: #15803d; } .c-red { color: #dc2626; } .c-purple { color: #7e22ce; } .c-amber { color: #b45309; }
+  .t-cnt { font-size: 10.5px; background: #f1f5f9; color: #475569; padding: 1px 6px; border-radius: 999px; font-weight: 700; }
+  .nav-pill.active .t-cnt { background: #dbeafe; color: #0b63b8; }
+  .t-cnt-red { background: #ef4444 !important; color: #fff !important; }
+  .c-blue, .c-green, .c-red, .c-purple, .c-amber { color: #475569; }
+  .nav-pill.c-red:hover, .nav-pill.c-red.active { color: #dc2626; border-bottom-color: #dc2626; }
 
-  .page-wrap { max-width: 1460px; margin: 16px auto 40px; padding: 0 18px; }
+  .page-wrap { max-width: 1360px; margin: 18px auto 44px; padding: 0 24px; }
 
-  /* ===== OVERVIEW PANELS ===== */
+  /* ===== OVERVIEW PANELS (CALM WHITE EXECUTIVE CARDS) ===== */
   .evn-panel {
-    background: #fff; border: 1.5px solid var(--evn-border); border-radius: 14px;
-    padding: 16px 18px 18px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(11,99,184,0.06);
+    background: transparent; border: none; border-radius: 0;
+    padding: 0; margin-bottom: 18px; box-shadow: none;
   }
-  .evn-panel-title { text-align: center; font-size: 15px; font-weight: 700; color: var(--evn); margin-bottom: 14px; }
+  .evn-panel-title {
+    text-align: left; font-size: 13px; font-weight: 700; color: #475569;
+    letter-spacing: 0.3px; margin-bottom: 10px;
+  }
   .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
   @media (max-width: 1080px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 600px) { .kpi-grid { grid-template-columns: 1fr; } }
   .kpi-card {
-    background: linear-gradient(180deg, #0c6bc6 0%, #0959a8 100%); color: #fff;
-    border-radius: 12px; padding: 14px 14px 12px; text-align: center; cursor: pointer;
-    transition: transform 0.14s, box-shadow 0.14s;
+    background: #ffffff; color: #0f172a;
+    border: 1px solid #e2e8f0; border-top: 3.5px solid #0b63b8;
+    border-radius: 12px; padding: 15px 17px 14px; text-align: left; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    transition: transform 0.14s, box-shadow 0.14s, border-color 0.14s;
   }
-  .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(11,99,184,0.28); }
-  .kpi-lbl { font-size: 11.5px; font-weight: 600; opacity: 0.92; text-transform: uppercase; }
-  .kpi-val { font-size: 28px; font-weight: 800; margin: 3px 0 9px; }
-  .kpi-pill { background: #fff; border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 700; margin-top: 5px; }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(15,23,42,0.09); border-color: #cbd5e1; }
+  .kpi-card.kpi-purple { border-top-color: #7c3aed; }
+  .kpi-card.kpi-green { border-top-color: #059669; }
+  .kpi-card.kpi-red { border-top-color: #dc2626; }
+  .kpi-lbl { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.35px; }
+  .kpi-val { font-size: 30px; font-weight: 800; margin: 5px 0 6px; color: #0f172a; line-height: 1.1; }
+  .kpi-card.kpi-red .kpi-val { color: #dc2626; }
+  .kpi-meta { font-size: 12px; color: #64748b; font-weight: 500; line-height: 1.45; }
+  .kpi-meta b { color: #1e293b; font-weight: 700; }
+  .kpi-pill { background: #f8fafc; border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 600; margin-top: 5px; display: inline-block; }
   .kp-green { color: #15803d; } .kp-red { color: #b91c1c; } .kp-blue { color: var(--evn); }
 
   .sec-panel {
-    background: #fff; border: 1px solid var(--border); border-top: 3.5px solid var(--evn);
-    border-radius: 13px; padding: 16px 18px; margin-bottom: 16px;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+    padding: 18px 20px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(15,23,42,0.03);
   }
   .sec-head {
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
-    font-size: 14px; font-weight: 700; color: var(--evn); text-transform: uppercase; margin-bottom: 12px;
+    font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 12px;
   }
-  .big-search { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-  .big-search input { flex: 1; min-width: 240px; padding: 10px 14px; border: 1.5px solid #93c5fd; border-radius: 10px; font-size: 14.5px; outline: none; }
-  .big-search button { padding: 10px 18px; border: none; border-radius: 10px; background: var(--evn); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .big-search { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .big-search input { flex: 1; min-width: 240px; padding: 10px 14px; border: 1.5px solid #cbd5e1; border-radius: 9px; font-size: 14px; outline: none; transition: border-color 0.14s, box-shadow 0.14s; }
+  .big-search input:focus { border-color: #0b63b8; box-shadow: 0 0 0 3px rgba(11,99,184,0.1); }
+  .big-search button { padding: 10px 18px; border: none; border-radius: 9px; background: var(--evn); color: #fff; font-size: 13.5px; font-weight: 700; cursor: pointer; }
   .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .qchip { background: #f1f5f9; border: 1px solid #cbd5e1; color: #1e293b; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; }
-  .qchip:hover { background: var(--evn-soft); border-color: var(--evn-border); color: var(--evn); }
+  .qchip { background: #f8fafc; border: 1px solid #e2e8f0; color: #475569; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.12s; }
+  .qchip:hover { background: var(--evn-soft); border-color: #93c5fd; color: var(--evn); }
 
   .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   @media (max-width: 900px) { .split-2 { grid-template-columns: 1fr; } }
@@ -302,45 +322,51 @@
   .ft-snip-src { font-weight: 500; color: #475569; font-size: 11px; }
   .ft-snip-bd { line-height: 1.5; color: #1e293b; }
 
-  /* Top Deadline Alert Banner */
+  /* Top Deadline Alert Banner (Slim & Calm) */
   .dl-banner {
-    max-width: 1460px; margin: 12px auto 0; padding: 0 18px; display: none;
+    max-width: 1360px; margin: 12px auto 0; padding: 0 24px; display: none;
   }
   .dl-banner.show { display: block; }
   .dl-banner-in {
-    background: linear-gradient(90deg, #fef2f2 0%, #fff7ed 60%, #fffbeb 100%);
-    border: 1.5px solid #fca5a5; border-left: 5px solid #dc2626;
-    border-radius: 11px; padding: 10px 15px;
-    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
-    box-shadow: 0 2px 10px rgba(220,38,38,0.08);
+    background: #fff5f5;
+    border: 1px solid #fecaca; border-left: 4px solid #dc2626;
+    border-radius: 9px; padding: 8px 14px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
   }
-  .dl-banner-in.warn-only { border-color: #fdba74; border-left-color: #ea580c; background: linear-gradient(90deg, #fff7ed, #fffbeb); }
-  .dl-banner-txt { font-size: 13px; color: #7f1d1d; line-height: 1.45; }
+  .dl-banner-in.warn-only { border-color: #fed7aa; border-left-color: #ea580c; background: #fff7ed; }
+  .dl-banner-txt { font-size: 12.5px; color: #7f1d1d; line-height: 1.4; }
   .dl-banner-txt strong { color: #991b1b; }
-  .dl-banner-acts { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  .dl-banner-acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
-  /* Deadline KPI Cards */
+  /* Deadline KPI Cards (Clean White Accent Style) */
   .dl-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
   @media (max-width: 960px) { .dl-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 560px) { .dl-kpi-grid { grid-template-columns: 1fr; } }
   .dl-kpi {
-    border-radius: 12px; padding: 13px 15px; color: #fff; cursor: pointer; transition: transform 0.14s, box-shadow 0.14s, opacity 0.14s;
-    display: flex; flex-direction: column; justify-content: space-between; position: relative; border: 3px solid transparent;
+    border-radius: 11px; padding: 13px 15px; background: #fff; color: #0f172a; cursor: pointer;
+    transition: transform 0.14s, box-shadow 0.14s, opacity 0.14s;
+    display: flex; flex-direction: column; justify-content: space-between; position: relative;
+    border: 1.5px solid #e2e8f0; border-top-width: 3.5px;
+    box-shadow: 0 2px 6px rgba(15,23,42,0.04);
   }
-  .dl-kpi:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15,23,42,0.18); opacity: 1; }
-  .dl-kpi.active { border-color: #0f172a; box-shadow: 0 0 0 3px rgba(15,23,42,0.18), 0 10px 22px rgba(15,23,42,0.28); transform: translateY(-2px); opacity: 1; }
-  .dl-kpi.dimmed { opacity: 0.56; }
+  .dl-kpi:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(15,23,42,0.09); opacity: 1; }
+  .dl-kpi.active { border-color: #0b63b8; box-shadow: 0 0 0 2px rgba(11,99,184,0.18), 0 6px 16px rgba(15,23,42,0.1); transform: translateY(-1px); opacity: 1; }
+  .dl-kpi.dimmed { opacity: 0.55; }
   .dl-kpi .dk-tag {
-    position: absolute; top: 9px; right: 10px; background: rgba(15,23,42,0.85); color: #fff;
-    font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    position: absolute; top: 9px; right: 10px; background: #0b63b8; color: #fff;
+    font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
   }
-  .dl-kpi.k-over { background: linear-gradient(135deg, #dc2626, #b91c1c); }
-  .dl-kpi.k-urg { background: linear-gradient(135deg, #ea580c, #c2410c); }
-  .dl-kpi.k-soon { background: linear-gradient(135deg, #d97706, #b45309); }
-  .dl-kpi.k-ok { background: linear-gradient(135deg, #0b63b8, #084d91); }
-  .dl-kpi .dk-lbl { font-size: 11.5px; font-weight: 700; opacity: 0.92; text-transform: uppercase; }
+  .dl-kpi.k-over { border-top-color: #dc2626; }
+  .dl-kpi.k-over .dk-val { color: #dc2626; }
+  .dl-kpi.k-urg { border-top-color: #ea580c; }
+  .dl-kpi.k-urg .dk-val { color: #ea580c; }
+  .dl-kpi.k-soon { border-top-color: #d97706; }
+  .dl-kpi.k-soon .dk-val { color: #d97706; }
+  .dl-kpi.k-ok { border-top-color: #0b63b8; }
+  .dl-kpi.k-ok .dk-val { color: #0b63b8; }
+  .dl-kpi .dk-lbl { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; }
   .dl-kpi .dk-val { font-size: 28px; font-weight: 800; margin: 4px 0 2px; }
-  .dl-kpi .dk-sub { font-size: 11.5px; opacity: 0.9; }
+  .dl-kpi .dk-sub { font-size: 11.5px; color: #64748b; }
 
   .task-card {
     background: #fff; border: 1px solid var(--border); border-left: 5px solid var(--evn);
@@ -605,7 +631,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>08/12/2026 11:29</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>08/12/2026 11:36</strong>
     </div>
   </div>
 </div>
@@ -627,30 +653,32 @@
     </div>
   </div>
 
-  <!-- Thanh chọn 3 mục đơn vị lớn: EVNNPC, PCNB và ĐLBL -->
+  <!-- Thanh chọn 3 khối đơn vị lớn: EVNNPC, PCNB và ĐLBL -->
   <div class="scope-bar-wrap">
     <div class="scope-bar" id="scopeBar">
-      <span class="scope-lbl">📂 Kho văn bản:</span>
-      <button class="scope-btn evn-btn" data-scope="EVNNPC" data-perm="scope_evnnpc">🌐 Văn bản EVNNPC <span class="scope-cnt" id="sc-evnnpc">0</span></button>
-      <button class="scope-btn active" data-scope="PCNB" data-perm="scope_pcnb">🏛️ Văn bản PCNB <span class="scope-cnt" id="sc-pcnb">0</span></button>
-      <button class="scope-btn dlbl-btn" data-scope="DLBL" data-perm="scope_dlbl">⚡ Văn bản ĐLBL (Điện lực &amp; Đội QLĐLKV) <span class="scope-cnt" id="sc-dlbl">0</span></button>
-      <button class="scope-btn" data-scope="ALL" id="scAllBtn">📚 Tất cả <span class="scope-cnt" id="sc-all">0</span></button>
+      <span class="scope-lbl">Kho văn bản</span>
+      <div class="scope-seg">
+        <button class="scope-btn evn-btn" data-scope="EVNNPC" data-perm="scope_evnnpc">🌐 EVNNPC <span class="scope-cnt" id="sc-evnnpc">0</span></button>
+        <button class="scope-btn active" data-scope="PCNB" data-perm="scope_pcnb">🏛️ PCNB <span class="scope-cnt" id="sc-pcnb">0</span></button>
+        <button class="scope-btn dlbl-btn" data-scope="DLBL" data-perm="scope_dlbl">⚡ ĐLBL <span class="scope-cnt" id="sc-dlbl">0</span></button>
+        <button class="scope-btn all-btn" data-scope="ALL" id="scAllBtn">Tất cả <span class="scope-cnt" id="sc-all">0</span></button>
+      </div>
     </div>
   </div>
 
   <div class="tab-bar-wrap">
     <div class="tab-bar" id="tabBar">
       <button class="nav-pill" data-tab="overview" data-perm="overview">Tổng quan</button>
-      <button class="nav-pill c-red" data-tab="deadlines" data-perm="deadlines">⏰ Cảnh báo Hạn xử lý <span class="t-cnt t-cnt-red" id="cnt-dl" style="display:none;">0</span></button>
+      <button class="nav-pill c-red" data-tab="deadlines" data-perm="deadlines">⏰ Hạn xử lý <span class="t-cnt t-cnt-red" id="cnt-dl" style="display:none;">0</span></button>
       <button class="nav-pill c-blue" data-tab="reqs" data-perm="deadlines"><span id="lbl-reqs">📋 Yêu cầu PCNB</span> <span class="t-cnt" id="cnt-reqs">0</span></button>
-      <button class="nav-pill" data-tab="all" data-perm="all">🔍 Tra cứu tất cả <span class="t-cnt" id="cnt-all">0</span></button>
-      <button class="nav-pill c-purple" data-tab="qd" data-perm="qd">📜 Quyết định <span class="t-cnt" id="cnt-qd">0</span></button>
-      <button class="nav-pill c-blue" data-tab="cv" data-perm="cv"><span id="lbl-cv">📨 Công văn Phòng ban</span> <span class="t-cnt" id="cnt-cv">0</span></button>
-      <button class="nav-pill c-green" data-tab="tb" data-perm="tb">📢 Thông báo <span class="t-cnt" id="cnt-tb">0</span></button>
-      <button class="nav-pill c-red" data-tab="kh" data-perm="kh">⚡ Kế hoạch · BC · TTr · LSX <span class="t-cnt" id="cnt-kh">0</span></button>
-      <button class="nav-pill c-purple" data-tab="org" data-perm="org">🏛️ Đảng ủy · Công đoàn <span class="t-cnt" id="cnt-org">0</span></button>
-      <button class="nav-pill c-amber" data-tab="key" data-perm="key">⭐ VB Trọng tâm &amp; Biểu mẫu <span class="t-cnt" id="cnt-key">0</span></button>
-      <button class="nav-pill c-red hidden" data-tab="admin" data-perm="admin">🛡️ Quản trị &amp; Phân quyền <span class="t-cnt t-cnt-red" id="cnt-pnd" style="display:none;">0</span></button>
+      <button class="nav-pill" data-tab="all" data-perm="all">🔍 Tất cả <span class="t-cnt" id="cnt-all">0</span></button>
+      <button class="nav-pill c-purple" data-tab="qd" data-perm="qd">Quyết định <span class="t-cnt" id="cnt-qd">0</span></button>
+      <button class="nav-pill c-blue" data-tab="cv" data-perm="cv"><span id="lbl-cv">Công văn</span> <span class="t-cnt" id="cnt-cv">0</span></button>
+      <button class="nav-pill c-green" data-tab="tb" data-perm="tb">Thông báo <span class="t-cnt" id="cnt-tb">0</span></button>
+      <button class="nav-pill c-red" data-tab="kh" data-perm="kh">KH · BC · TTr <span class="t-cnt" id="cnt-kh">0</span></button>
+      <button class="nav-pill c-purple" data-tab="org" data-perm="org">ĐU · CĐ <span class="t-cnt" id="cnt-org">0</span></button>
+      <button class="nav-pill c-amber" data-tab="key" data-perm="key">⭐ Trọng tâm <span class="t-cnt" id="cnt-key">0</span></button>
+      <button class="nav-pill c-red hidden" data-tab="admin" data-perm="admin">🛡️ Quản trị <span class="t-cnt t-cnt-red" id="cnt-pnd" style="display:none;">0</span></button>
     </div>
   </div>
 
@@ -1031,7 +1059,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261208112951";
+const ENC_URL = "./data.enc?v=20261208113636";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -2022,15 +2050,14 @@ function updateDeadlineAlertsUI() {
   const overByDept = {};
   over.forEach(t => { const dp = t.dept || "Khác"; overByDept[dp] = (overByDept[dp] || 0) + 1; });
   const overBreakdown = Object.entries(overByDept).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<b>${esc(k)}</b> (${v})`).join(" · ");
-  const topPreview = topTask ? `<div style="font-size:12px;color:#475569;margin-top:2px;">${overBreakdown ? `Quá hạn theo đơn vị: ${overBreakdown} · ` : ''}Ưu tiên nhất: <b>${esc(topTask.skh || "VB")}</b> — ${esc(topTask.title.slice(0, 75))}${topTask.title.length > 75 ? "…" : ""} (<b>${topTask._info.label}</b> · ${esc(topTask.owner || topTask.dept || "")})</div>` : "";
+  const topPreview = topTask ? ` · Ưu tiên: <b>${esc(topTask.skh || "VB")}</b> (${topTask._info.label})` : "";
   banner.innerHTML = `<div class="dl-banner-in ${over.length ? '' : 'warn-only'}">
     <div class="dl-banner-txt">
-      <div>⚠️ <strong>${bannerHdr}:</strong> ${parts.join(" · ")} (tổng ${todoAll.length} VB ${scName} chưa hoàn thành)</div>
-      ${topPreview}
+      ⚠️ <strong>${bannerHdr}:</strong> ${parts.join(" · ")} <span style="color:#64748b;">(tổng ${todoAll.length} chưa xong)</span>${topPreview}
     </div>
     <div class="dl-banner-acts">
-      <button type="button" class="btn btn-red" id="bnJumpDl">⏰ Xem cảnh báo ${scName} →</button>
-      <button type="button" class="btn btn-g" id="bnDismiss" title="Ẩn tạm thông báo trong phiên này">✕</button>
+      <button type="button" class="btn btn-red" id="bnJumpDl" style="padding:4px 10px;font-size:11.5px;">Xem ngay →</button>
+      <button type="button" class="btn btn-g" id="bnDismiss" style="padding:4px 8px;font-size:11.5px;" title="Ẩn tạm">✕</button>
     </div>
   </div>`;
   banner.classList.add("show");
@@ -2296,7 +2323,7 @@ function updateTabCounts() {
   const keyCnt = scoped.filter(d => docInTab(d, "key")).length;
   document.getElementById("cnt-org").textContent = orgCnt;
   document.getElementById("cnt-key").textContent = keyCnt;
-  document.getElementById("lbl-cv").textContent = st.scope === "DLBL" ? "📨 Công văn & Nội bộ Tổ" : (st.scope === "EVNNPC" ? "📨 Công văn các Ban" : (st.scope === "ALL" ? "📨 Công văn Ban/Phòng/Tổ" : "📨 Công văn Phòng ban"));
+  document.getElementById("lbl-cv").textContent = st.scope === "DLBL" ? "Công văn & Nội bộ" : (st.scope === "EVNNPC" ? "Công văn các Ban" : "Công văn");
 
   const orgTab = document.querySelector('[data-tab="org"]');
   const keyTab = document.querySelector('[data-tab="key"]');
@@ -2457,20 +2484,36 @@ function renderOverview() {
     <div class="evn-panel">
       <div class="evn-panel-title">${panelTitle}</div>
       <div class="kpi-grid">
-        <div class="kpi-card" data-jump="all"><div class="kpi-lbl">TỔNG SỐ VĂN BẢN (${st.scope === "ALL" ? "EVNNPC + PCNB + ĐLBL" : scName})</div><div class="kpi-val">${all.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${y26.toLocaleString("vi-VN")} văn bản năm 2026</div><div class="kpi-pill kp-blue">📄 ${ftCount} VB đã trích xuất toàn văn</div></div>
-        <div class="kpi-card" data-jump="qd"><div class="kpi-lbl">${qdLbl}</div><div class="kpi-val">${qd.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${qd.filter(d=>d.year==="2026").length} QĐ năm 2026</div><div class="kpi-pill kp-blue">● ${qd.filter(d=>d.year==="2025").length} QĐ năm 2025</div></div>
-        <div class="kpi-card" data-jump="cv"><div class="kpi-lbl">${cvLbl}</div><div class="kpi-val">${cv.length.toLocaleString("vi-VN")}</div><div class="kpi-pill kp-green">▲ ${cv.filter(d=>d.year==="2026").length} VB năm 2026</div><div class="kpi-pill kp-red">${cvSub}</div></div>
-        <div class="kpi-card" data-jump="deadlines" style="background:linear-gradient(180deg,#dc2626 0%,#b91c1c 100%);"><div class="kpi-lbl">⏰ THEO DÕI HẠN XỬ LÝ (${scName})</div><div class="kpi-val">${todoTasksCnt}</div><div class="kpi-pill kp-red">🔴 Hạn xử lý riêng khối ${scName}</div><div class="kpi-pill kp-blue">● Đồng bộ từ QLCV.02 D-Office</div></div>
+        <div class="kpi-card" data-jump="all">
+          <div class="kpi-lbl">Tổng văn bản (${st.scope === "ALL" ? "Tất cả" : scName})</div>
+          <div class="kpi-val">${all.length.toLocaleString("vi-VN")}</div>
+          <div class="kpi-meta">Năm 2026: <b>${y26.toLocaleString("vi-VN")}</b> · 2025: <b>${y25.toLocaleString("vi-VN")}</b> · Toàn văn: <b>${ftCount}</b></div>
+        </div>
+        <div class="kpi-card kpi-purple" data-jump="qd">
+          <div class="kpi-lbl">${qdLbl}</div>
+          <div class="kpi-val">${qd.length.toLocaleString("vi-VN")}</div>
+          <div class="kpi-meta">Năm 2026: <b>${qd.filter(d=>d.year==="2026").length}</b> · Năm 2025: <b>${qd.filter(d=>d.year==="2025").length}</b></div>
+        </div>
+        <div class="kpi-card kpi-green" data-jump="cv">
+          <div class="kpi-lbl">${cvLbl}</div>
+          <div class="kpi-val">${cv.length.toLocaleString("vi-VN")}</div>
+          <div class="kpi-meta">Năm 2026: <b>${cv.filter(d=>d.year==="2026").length}</b> · ${cvSub.replace(/^[^\s]+\s/, "")}</div>
+        </div>
+        <div class="kpi-card kpi-red" data-jump="deadlines">
+          <div class="kpi-lbl">⏰ Hạn xử lý (${scName})</div>
+          <div class="kpi-val">${todoTasksCnt}</div>
+          <div class="kpi-meta">Đang theo dõi riêng khối <b>${scName}</b> · QLCV.02</div>
+        </div>
       </div>
     </div>
     <div class="sec-panel">
-      <div class="sec-head"><span>🎯 TRA CỨU NHANH TOÀN VĂN &amp; TRÍCH YẾU (${st.scope === "ALL" ? "EVNNPC · PCNB · ĐLBL" : st.scope})</span><span style="font-size:12px;font-weight:500;color:#475569;text-transform:none;">Tìm xuyên suốt cả tiêu đề lẫn <strong>nội dung bên trong văn bản</strong> (VD: Noja, 300mm2, 80 trieu, Pinpost...)</span></div>
+      <div class="sec-head"><span>🔍 Tra cứu nhanh toàn văn &amp; trích yếu (${st.scope === "ALL" ? "Tất cả" : scName})</span><span style="font-size:12px;font-weight:500;color:#64748b;">Gõ nhiều từ khóa cách nhau bằng dấu <b>+</b> (VD: <i>SCL + TBA</i>, <i>Noja</i>, <i>5147</i>)</span></div>
       <form class="big-search" id="ovSearchForm">
-        <input id="ovQInput" type="text" placeholder="Nhập 1 hoặc nhiều từ khóa cách nhau dấu + (có dấu hoặc không dấu), VD: SCL + TBA, nghiem thu + dong dien, man hinh + dell...">
-        <button type="submit">🔍 Tìm kiếm ngay</button>
+        <input id="ovQInput" type="text" placeholder="Nhập số ký hiệu, trích yếu hoặc từ khóa bên trong văn bản...">
+        <button type="submit">🔍 Tìm kiếm</button>
       </form>
       <div class="quick-chips">
-        ${["Noja","300mm2","80 triệu","Pinpost","Nghiệm thu","Đóng điện","Sửa chữa lớn","SCTX","ĐTXD","Quyết toán","Đơn giá","Phân cấp","Kiểm định","Vật tư","CCDC","Sự cố","Tổn thất","An toàn","Đầu cáp","Chống sét van"].map(k => `<button class="qchip" data-q="${k}">${k}</button>`).join("")}
+        ${["Noja","Recloser","Nghiệm thu","Sửa chữa lớn","ĐTXD","Quyết toán","Đơn giá","Tổn thất","An toàn","Sự cố"].map(k => `<button class="qchip" data-q="${k}">${k}</button>`).join("")}
       </div>
     </div>
     <div class="split-2">
