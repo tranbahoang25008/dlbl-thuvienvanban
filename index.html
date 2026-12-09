@@ -733,7 +733,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>09/12/2026 13:46</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>09/12/2026 14:10</strong>
     </div>
   </div>
 </div>
@@ -1157,7 +1157,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261209134625";
+const ENC_URL = "./data.enc?v=20261209141003";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -2869,8 +2869,8 @@ function requestDocPdfFromDoffice(opts) {
     const reqId = "pdf_" + Date.now() + "_" + Math.random().toString(36).slice(2);
     const timer = setTimeout(() => {
       window.removeEventListener("message", onMsg);
-      resolve({ ok: false, error: "Hết thời gian chờ phản hồi từ Tiện ích D-Office (45 giây). Hãy kiểm tra tab D-Office đang mở hoặc bấm F5 tải lại cả 2 tab!" });
-    }, 45000);
+      resolve({ ok: false, error: "Hết thời gian chờ phản hồi từ Tiện ích D-Office (28 giây). Nếu anh vừa bấm ↻ cập nhật tiện ích, hãy bấm F5 tải lại CẢ 2 TAB (tab Thư viện & tab D-Office) rồi bấm 🔄 Tải PDF gốc!" });
+    }, 28000);
     function onMsg(ev) {
       if (ev.source !== window || !ev.data || ev.data.type !== "DLBL_DOC_PDF_RESULT" || ev.data.reqId !== reqId) return;
       clearTimeout(timer);
@@ -3758,7 +3758,7 @@ function requestSinglePcnbBatch(opts) {
 async function scanPcnbReqsFromDoffice() {
   if (_reqScanRunning) return;
   if (!EXT_READY) {
-    toast(`⚠️ Cần bật Tiện ích cầu nối D-Office (bản 1.5.5) và mở tab D-Office để quét tự động ruột PDF ${scopeShortName(st.scope)}!`);
+    toast(`⚠️ Cần bật Tiện ích cầu nối D-Office (bản 1.5.6) và mở tab D-Office để quét tự động ruột PDF ${scopeShortName(st.scope)}!`);
     openSyncModal("sp-online");
     return;
   }
@@ -3850,10 +3850,10 @@ async function scanPcnbReqsFromDoffice() {
     }
 
     const diagNotes = [];
-    if (seenExtVer && seenExtVer !== "1.5.5") {
-      diagNotes.push(`⚠️ Tiện ích đang ở bản cũ (${esc(seenExtVer)}) — vào chrome://extensions bấm ↻ để lên bản 1.5.5 rồi F5 lại cả 2 tab`);
+    if (seenExtVer && seenExtVer !== "1.5.6") {
+      diagNotes.push(`⚠️ Tiện ích đang ở bản cũ (${esc(seenExtVer)}) — vào chrome://extensions bấm ↻ để lên bản 1.5.6 rồi F5 lại cả 2 tab`);
     } else if (!seenExtVer && missingQueue.length > totalFtOk) {
-      diagNotes.push(`⚠️ Hãy vào chrome://extensions bấm ↻ cập nhật tiện ích lên bản 1.5.5 rồi F5 lại cả 2 tab`);
+      diagNotes.push(`⚠️ Hãy vào chrome://extensions bấm ↻ cập nhật tiện ích lên bản 1.5.6 rồi F5 lại cả 2 tab`);
     }
     if (allNotFound.length) {
       diagNotes.push(`🔎 Không thấy trên D-Office (${allNotFound.length} VB: ${esc(allNotFound.slice(0, 8).join(", "))}${allNotFound.length > 8 ? ", …" : ""})`);
