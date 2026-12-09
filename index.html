@@ -733,7 +733,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>08/12/2026 13:00</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>09/12/2026 13:46</strong>
     </div>
   </div>
 </div>
@@ -1157,7 +1157,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261208130021";
+const ENC_URL = "./data.enc?v=20261209134625";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -2176,6 +2176,7 @@ function getScopedDocs() { return LIB.docs.filter(d => docInScope(d, st.scope));
 
 function indexDocFulltext(d) {
   const cm = findDocCustom(d);
+  if (cm && cm.id_vb && !d.id_vb) d.id_vb = cm.id_vb;
   const parts = [];
   if (cm && cm.fulltext) {
     d._cmFt = cm.fulltext;
@@ -3100,6 +3101,7 @@ async function loadDocPdfIntoViewer(d, opts) {
       ty: d.ty || "",
       group: d.group || "",
       year: d.year,
+      date_iso: d.date_iso || "",
       id_vb: d.id_vb || null,
       duong_dan: fileObj ? fileObj.dd : null,
       loai_vb: fileObj ? fileObj.loai : 0,
@@ -3111,7 +3113,15 @@ async function loadDocPdfIntoViewer(d, opts) {
       revokeCurPdfBlob();
       _curPdfState.blobUrl = URL.createObjectURL(blob);
       _curPdfState.fileName = res.fileName || (d.skh + ".pdf");
-      if (res.id_vb && !d.id_vb) d.id_vb = res.id_vb;
+      if (res.id_vb && !d.id_vb) {
+        d.id_vb = res.id_vb;
+        try {
+          const cmap = getDocCustomMap();
+          const ck = docCustomKey(d);
+          cmap[ck] = { ...(cmap[ck] || {}), id_vb: res.id_vb };
+          saveDocCustomMap(cmap);
+        } catch {}
+      }
       if (Array.isArray(res.files) && res.files.length) _curPdfState.files = res.files;
       _curPdfState.activeDd = res.duong_dan || (fileObj && fileObj.dd) || (_curPdfState.files[0] ? _curPdfState.files[0].dd : "");
       await pdfCachePut({
@@ -3748,7 +3758,7 @@ function requestSinglePcnbBatch(opts) {
 async function scanPcnbReqsFromDoffice() {
   if (_reqScanRunning) return;
   if (!EXT_READY) {
-    toast(`⚠️ Cần bật Tiện ích cầu nối D-Office (bản 1.5.4) và mở tab D-Office để quét tự động ruột PDF ${scopeShortName(st.scope)}!`);
+    toast(`⚠️ Cần bật Tiện ích cầu nối D-Office (bản 1.5.5) và mở tab D-Office để quét tự động ruột PDF ${scopeShortName(st.scope)}!`);
     openSyncModal("sp-online");
     return;
   }
@@ -3840,10 +3850,10 @@ async function scanPcnbReqsFromDoffice() {
     }
 
     const diagNotes = [];
-    if (seenExtVer && seenExtVer !== "1.5.4") {
-      diagNotes.push(`⚠️ Tiện ích đang ở bản cũ (${esc(seenExtVer)}) — vào chrome://extensions bấm ↻ để lên bản 1.5.4 rồi F5 lại cả 2 tab`);
+    if (seenExtVer && seenExtVer !== "1.5.5") {
+      diagNotes.push(`⚠️ Tiện ích đang ở bản cũ (${esc(seenExtVer)}) — vào chrome://extensions bấm ↻ để lên bản 1.5.5 rồi F5 lại cả 2 tab`);
     } else if (!seenExtVer && missingQueue.length > totalFtOk) {
-      diagNotes.push(`⚠️ Hãy vào chrome://extensions bấm ↻ cập nhật tiện ích lên bản 1.5.4 rồi F5 lại cả 2 tab`);
+      diagNotes.push(`⚠️ Hãy vào chrome://extensions bấm ↻ cập nhật tiện ích lên bản 1.5.5 rồi F5 lại cả 2 tab`);
     }
     if (allNotFound.length) {
       diagNotes.push(`🔎 Không thấy trên D-Office (${allNotFound.length} VB: ${esc(allNotFound.slice(0, 8).join(", "))}${allNotFound.length > 8 ? ", …" : ""})`);
@@ -5425,7 +5435,11 @@ function mergeOnlineDofficePayload(res, logEl, extraOpts) {
     const exMatch = (dkeyExact && existingByDate.get(dkeyExact)) || existingMap.get(dkey);
     if (exMatch) {
       const exDoc = exMatch;
-      if (item.id_vb && !exDoc.id_vb) exDoc.id_vb = item.id_vb;
+      if (item.id_vb && !exDoc.id_vb) {
+        exDoc.id_vb = item.id_vb;
+        const ckId = docCustomKey(exDoc);
+        cmap[ckId] = { ...(cmap[ckId] || {}), id_vb: item.id_vb };
+      }
       // Even if doc already exists from Excel metadata, UPGRADE it with newly extracted PDF full-text!
       if (incomingFt) {
         const joinedFt = incomingFt.map(c => c.t || "").join("\n").trim().slice(0, 4800);
@@ -5918,6 +5932,7 @@ document.getElementById("cpdfStartBtn").onclick = async () => {
           ty: d.ty || "",
           group: d.group || "",
           year: d.year,
+          date_iso: d.date_iso || "",
           id_vb: d.id_vb || null,
         });
         if (!res || !res.ok || !res.pdfBase64) {
