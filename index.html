@@ -805,7 +805,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 14:59</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 15:09</strong>
     </div>
   </div>
 </div>
@@ -1229,7 +1229,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261210145903";
+const ENC_URL = "./data.enc?v=20261210150948";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -4609,15 +4609,25 @@ function extractPcnbReqAndDue(d) {
     const isProposalCv = !isTtr && /(?:đề nghị\s+xin|xin\s+tăng|xin\s+phê duyệt|xin\s+chấp thuận|kính trình\s+(?:ông\s+)?giám đốc|trình\s+(?:công ty|pcnb)\s+phê duyệt|đề nghị\s+(?:công ty|pcnb)\s+(?:xem xét|phê duyệt|cấp|tăng|chấp thuận))/i.test(tyAndHead);
     const isBc = !isTtr && !isProposalCv && (d.type === "Báo cáo" || /\/BC-ĐLBL/i.test(d.skh || "") || /\bbáo cáo\b/i.test((d.ty || "") + " " + t.slice(0, 320)));
 
+    const isMonthlyBc = isBc && /(?:định kỳ\s+tháng|trong\s+tháng\s+\d{1,2}|tháng\s+\d{1,2}\s*(?:\/|năm)\s*20\d{2})/i.test(d.ty || "");
+    const isWeeklyBc = isBc && !isMonthlyBc && /\btuần\s+\d{1,2}\b/i.test(d.ty || "");
+    const isQuarterlyBc = isBc && !isMonthlyBc && !isWeeklyBc && /\bquý\s+(?:[1-4]|[IVX]+)\b/i.test(d.ty || "");
+
     let mainDoneTxt = "";
     if (isTtr) {
-      mainDoneTxt = `Đã lập tờ trình trình PCNB xem xét, phê duyệt${hasPhuLuc ? " (kèm hồ sơ/phụ lục)" : ""} và lưu hồ sơ theo dõi.`;
+      mainDoneTxt = `Đã lập tờ trình trình PCNB xem xét, phê duyệt${hasPhuLuc ? " (kèm hồ sơ/phụ lục)" : ""}.`;
     } else if (isProposalCv) {
-      mainDoneTxt = `Đã làm công văn trình PCNB phê duyệt${hasPhuLuc ? " (kèm phụ lục)" : ""} và lưu hồ sơ theo dõi.`;
+      mainDoneTxt = `Đã làm công văn trình PCNB phê duyệt${hasPhuLuc ? " (kèm phụ lục)" : ""}.`;
+    } else if (isMonthlyBc) {
+      mainDoneTxt = `Đã phát hành báo cáo tháng gửi PCNB${hasPhuLuc ? " (kèm phụ lục)" : ""}.`;
+    } else if (isWeeklyBc) {
+      mainDoneTxt = `Đã phát hành báo cáo tuần gửi PCNB${hasPhuLuc ? " (kèm phụ lục)" : ""}.`;
+    } else if (isQuarterlyBc) {
+      mainDoneTxt = `Đã phát hành báo cáo quý gửi PCNB${hasPhuLuc ? " (kèm phụ lục)" : ""}.`;
     } else if (isBc) {
-      mainDoneTxt = `Đã phát hành báo cáo gửi PCNB${hasPhuLuc ? " (kèm phụ lục)" : ""} và lưu hồ sơ theo dõi.`;
+      mainDoneTxt = `Đã phát hành báo cáo gửi PCNB${hasPhuLuc ? " (kèm phụ lục)" : ""}.`;
     } else {
-      mainDoneTxt = `Đã phát hành công văn gửi PCNB${hasPhuLuc ? " (kèm phụ lục)" : ""} và lưu hồ sơ theo dõi.`;
+      mainDoneTxt = `Đã phát hành công văn gửi PCNB${hasPhuLuc ? " (kèm phụ lục)" : ""}.`;
     }
 
     actionItems.push({
@@ -5197,8 +5207,28 @@ function renderReqsTab() {
     const pEx = extractPcnbReqAndDue(p);
     const pNeedsReport = (pEx.actionTypes || []).includes("report");
     const siblings = xref.responsesByParentId.get(p.id) || [];
+    const selfRec = siblings.find(r => r.doc.id === d.id);
+    const isSelfReport = !!(selfRec && selfRec.kind === "report_to_pcnb");
     const reports = siblings.filter(r => r.kind === "report_to_pcnb");
     const deploys = siblings.filter(r => r.kind === "deploy_internal");
+
+    // If THIS ĐLBL row is already a sent report/proposal to PCNB (e.g. 808/BC-ĐLBL, 816/BC-ĐLBL):
+    // never clutter it with "Đã báo cáo / gửi Công ty: 723/BC-ĐLBL; 808/BC-ĐLBL" (especially for periodic reports citing old standing rules!)
+    if (isSelfReport) {
+      const pYr = String(p.date_iso || "").slice(0, 4);
+      const dYr = String(d.date_iso || "").slice(0, 4);
+      const isOldStandingRule = (pYr && dYr && pYr < dYr) || /định kỳ\s+tháng|tháng\s+\d{1,2}\s*(?:\/|năm)/i.test(d.ty || "");
+      if (isOldStandingRule) {
+        return { boxHtml: "", deploys, reports, csvNote: `Theo ${p.skh}` };
+      }
+      return {
+        boxHtml: `<div class="req-xref-box parent"><div class="req-xref-row">🔗 <b>Báo cáo / phản hồi cho ${esc(p.group || "PCNB")}:</b> <a href="#" class="req-xref-link req-open-pdf" data-id="${p.id}">${esc(p.skh)}</a> (${esc(p.date)}${p.dept ? " · " + esc(p.dept) : ""})</div></div>`,
+        deploys,
+        reports,
+        csvNote: `Phản hồi ${p.skh}`,
+      };
+    }
+
     const missingReport = pNeedsReport && !reports.length;
     const rowsHtml = [];
     const csvParts = [];
@@ -5215,10 +5245,7 @@ function renderReqsTab() {
       csvParts.push("Đã triển khai: " + deploys.map(r => `${r.dept} (${r.skh})`).join(", "));
     }
     if (reports.length) {
-      const links = reports.map(r => r.doc.id === d.id
-        ? `<span class="req-xref-dept">${esc(r.dept)}</span> đã phát hành <b>${esc(r.skh)}</b> (${esc(r.date)})`
-        : `<span class="req-xref-dept">${esc(r.dept)}</span> đã phát hành <a href="#" class="req-xref-link req-open-pdf" data-id="${r.doc.id}">${esc(r.skh)}</a> (${esc(r.date)})`
-      ).join("; ");
+      const links = reports.map(r => `<span class="req-xref-dept">${esc(r.dept)}</span> đã phát hành <a href="#" class="req-xref-link req-open-pdf" data-id="${r.doc.id}">${esc(r.skh)}</a> (${esc(r.date)})`).join("; ");
       rowsHtml.push(`<div class="req-xref-row">✅ <b>Đã báo cáo / gửi Công ty:</b> ${links}.</div>`);
       csvParts.push("Đã báo cáo PCNB: " + reports.map(r => `${r.dept} (${r.skh})`).join(", "));
     }
