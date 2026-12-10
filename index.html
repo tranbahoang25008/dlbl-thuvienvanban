@@ -441,11 +441,12 @@
   .dl-banner-acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
   /* Deadline KPI Cards (Clean White Accent Style) */
-  .dl-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
-  @media (max-width: 960px) { .dl-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 560px) { .dl-kpi-grid { grid-template-columns: 1fr; } }
+  .dl-kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 11px; margin-bottom: 14px; }
+  @media (max-width: 1120px) { .dl-kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 720px) { .dl-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) { .dl-kpi-grid { grid-template-columns: 1fr; } }
   .dl-kpi {
-    border-radius: 11px; padding: 13px 15px; background: #fff; color: #0f172a; cursor: pointer;
+    border-radius: 11px; padding: 13px 14px; background: #fff; color: #0f172a; cursor: pointer;
     transition: transform 0.14s, box-shadow 0.14s, opacity 0.14s;
     display: flex; flex-direction: column; justify-content: space-between; position: relative;
     border: 1.5px solid #e2e8f0; border-top-width: 3.5px;
@@ -460,6 +461,8 @@
   }
   .dl-kpi.k-over { border-top-color: #dc2626; }
   .dl-kpi.k-over .dk-val { color: #dc2626; }
+  .dl-kpi.k-lhscv { border-top-color: #7c3aed; background: #faf5ff; border-color: #ddd6fe; }
+  .dl-kpi.k-lhscv .dk-val { color: #7c3aed; }
   .dl-kpi.k-urg { border-top-color: #ea580c; }
   .dl-kpi.k-urg .dk-val { color: #ea580c; }
   .dl-kpi.k-soon { border-top-color: #d97706; }
@@ -470,11 +473,25 @@
   .dl-kpi .dk-val { font-size: 28px; font-weight: 800; margin: 4px 0 2px; }
   .dl-kpi .dk-sub { font-size: 11.5px; color: #64748b; }
 
+  .lhscv-banner {
+    background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
+    border: 1.5px solid #c4b5fd; border-left: 5px solid #7c3aed;
+    border-radius: 10px; padding: 11px 14px; margin-bottom: 12px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .lhscv-warn-box {
+    background: #faf5ff; border: 1px solid #d8b4fe; border-left: 3.5px solid #7c3aed;
+    color: #581c87; padding: 6px 10px; border-radius: 7px; font-size: 12px; margin-top: 6px; line-height: 1.5;
+  }
+  .b-lhscv { background: #f3e8ff; color: #6d28d9; border: 1px solid #c4b5fd; font-weight: 700; }
+  .btn-purple { background: #7c3aed; color: #fff; } .btn-purple:hover { background: #6d28d9; }
+
   .task-card {
     background: #fff; border: 1px solid var(--border); border-left: 5px solid var(--evn);
     border-radius: 10px; padding: 12px 15px; margin-bottom: 9px;
   }
   .task-card.sev-overdue { border-left-color: #dc2626; background: #fffafa; }
+  .task-card.sev-lhscv { border-left-color: #7c3aed; background: #fdfaff; }
   .task-card.sev-urgent { border-left-color: #ea580c; background: #fffaf5; }
   .task-card.sev-soon { border-left-color: #eab308; background: #fefdf5; }
   .task-card.sev-done { border-left-color: #16a34a; opacity: 0.85; }
@@ -788,7 +805,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 14:43</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 14:59</strong>
     </div>
   </div>
 </div>
@@ -1212,7 +1229,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261210144333";
+const ENC_URL = "./data.enc?v=20261210145903";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -2203,21 +2220,81 @@ function scopeShortName(sc) {
   return sc === "DLBL" ? "ĐLBL" : (sc === "EVNNPC" ? "EVNNPC" : (sc === "ALL" ? "Tất cả" : "PCNB"));
 }
 
+function detectMissingLhscvInfo(t, xref) {
+  if (!t || t.lhscvDone || t.qlcvConfirmedDone || t.src !== "qlcv") return null;
+  const rawState = String(t._rawQlcvState || t.state || "");
+  if (!rawState.startsWith("todo")) return null;
+
+  const skh = String(t.skh || "").trim();
+  const title = String(t.title || "").trim();
+  const owner = t.owner ? `Đ/c ${t.owner}` : "Người chủ trì";
+
+  // Signal 1: ONLY if manually marked done on Web (_manualDone) while live D-Office QLCV.02 has NOT closed it yet!
+  if (t._info && t._info.sev === "done") {
+    if (!t._manualDone) return null; // Already closed by live QLCV.02 sync on D-Office -> no warning!
+    return {
+      code: "done_not_filed",
+      tag: "📂 Đã kết thúc — CHƯA LẬP HSCV",
+      reason: `Văn bản đã được đánh dấu hoàn thành/kết thúc xử lý nhưng trên QLCV.02 D-Office vẫn treo "Chưa thực hiện" do chưa đưa vào mục Lập hồ sơ công việc (LHSCV) — ${owner} cần đưa vào LHSCV trên D-Office để cuối tháng không bị tính quá hạn!`,
+    };
+  }
+
+  // Signal 2: ĐLBL outgoing document already issued/signed (has ĐLBL/KVBL number) yet still hanging open in QLCV.02!
+  if (t.group === "DLBL" || /(?:ĐLBL|DLBL|KVBL)/i.test(skh)) {
+    return {
+      code: "dlbl_issued_no_lhscv",
+      tag: "📂 Đã phát hành — CHƯA LẬP HSCV",
+      reason: `Văn bản ĐLBL (${skh}) đã ký ban hành/kết thúc phát hành nhưng vẫn treo "Chưa thực hiện" trên QLCV.02 vì ${owner} chưa đưa vào mục Lập hồ sơ công việc (LHSCV) trên D-Office — cuối tháng vẫn sẽ bị tính quá hạn!`,
+    };
+  }
+
+  // Signal 3: PCNB/EVNNPC doc already has a ĐLBL response/report doc OR non-empty reply column in QLCV.02!
+  const matchedResps = (xref && t.doc_id) ? (xref.responsesByParentId.get(t.doc_id) || []) : [];
+  if (matchedResps.length) {
+    const respStr = matchedResps.map(r => `${r.skh} (${r.dept})`).join(", ");
+    return {
+      code: "replied_no_lhscv",
+      tag: "📂 Đã có VB xử lý — CHƯA LẬP HSCV",
+      reason: `ĐLBL đã phát hành văn bản xử lý/trả lời (${respStr}) nhưng trên QLCV.02 vẫn treo "Chưa thực hiện" — ${owner} cần bấm Kết thúc và đưa vào mục Lập hồ sơ công việc (LHSCV) trên D-Office!`,
+    };
+  }
+  if (t.reply && String(t.reply).replace(/[,;\s]/g, "").length >= 3) {
+    return {
+      code: "reply_col_no_lhscv",
+      tag: "📂 Đã liên kết VB — CHƯA LẬP HSCV",
+      reason: `Trên QLCV.02 đã ghi nhận số VB liên quan (${t.reply}) nhưng trạng thái vẫn treo "Chưa thực hiện" do chưa hoàn tất bước đưa vào mục Lập hồ sơ công việc (LHSCV) trên D-Office — ${owner} cần kiểm tra và lập HSCV ngay!`,
+    };
+  }
+
+  // Signal 4: Informational notice / weekly safety inspection report / budget notice (no reverse report required, only read -> close -> file into LHSCV!)
+  if (/(?:thông báo tên,\s*địa chỉ,\s*mẫu con dấu|báo cáo kế hoạch kiểm tra kiểm soát an toàn lao động|thông báo cấp chi phí|v\/v thông báo cấp chi phí|thông báo lịch trực)/i.test(title)) {
+    return {
+      code: "info_not_closed_lhscv",
+      tag: "📂 VB để biết — CHƯA LẬP HSCV",
+      reason: `Đây là văn bản thông báo / báo cáo để biết (không phát sinh công văn báo cáo ngược), nhưng vẫn treo trên QLCV.02 vì ${owner} chưa bấm Kết thúc và đưa vào mục Lập hồ sơ công việc (LHSCV) trên D-Office!`,
+    };
+  }
+  return null;
+}
+
 function getMergedTasks() {
   const store = getTaskStore();
   const ovs = store.overrides || {};
   const list = [];
   const seenKeys = new Set();
   const todayIso = new Date().toISOString().slice(0, 10);
+  const xref = (typeof buildReqCrossRefIndex === "function" && LIB && LIB.docs) ? buildReqCrossRefIndex() : null;
 
   (LIB.tasks || []).forEach(t => {
     const ov = getTaskOverride(ovs, t) || {};
     if (ov._deleted) return;
     // Ignore expired historical auto_text PDF tasks so QLCV alerts stay accurate (historical PDF deadlines live in tab Yêu cầu!)
     if (t.src === "auto_text" && t.due_iso && t.due_iso < todayIso && !ov.state) return;
-    const merged = { ...t, ...ov, group: inferTaskGroup({ ...t, ...ov }) };
+    const rawQlcvState = t.state || "todo_active";
+    const merged = { ...t, ...ov, _rawQlcvState: rawQlcvState, group: inferTaskGroup({ ...t, ...ov }) };
     if (merged.due_iso) merged.due = isoToVn(merged.due_iso);
     merged._info = calcDeadlineInfo(merged.due_iso, merged.state);
+    merged._lhscvWarn = detectMissingLhscvInfo(merged, xref);
     list.push(merged);
     if (merged.doc_id) seenKeys.add("doc:" + merged.doc_id);
   });
@@ -2226,9 +2303,10 @@ function getMergedTasks() {
   (store.custom || []).forEach(t => {
     const ov = getTaskOverride(ovs, t) || {};
     if (ov._deleted) return;
-    const merged = { ...t, ...ov, group: inferTaskGroup({ ...t, ...ov }) };
+    const merged = { ...t, ...ov, _rawQlcvState: t.state || "todo_active", group: inferTaskGroup({ ...t, ...ov }) };
     if (merged.due_iso) merged.due = isoToVn(merged.due_iso);
     merged._info = calcDeadlineInfo(merged.due_iso, merged.state);
+    merged._lhscvWarn = null;
     list.push(merged);
   });
 
@@ -2246,6 +2324,7 @@ function getMergedTasks() {
         if (cm.state) ex.state = cm.state;
         if (cm.note) ex.reply = cm.note;
         ex._info = calcDeadlineInfo(ex.due_iso, ex.state);
+        ex._lhscvWarn = detectMissingLhscvInfo(ex, xref);
         return;
       }
     }
@@ -2258,6 +2337,7 @@ function getMergedTasks() {
       reply: cm.note || "", src: "custom", group: doc.group || "PCNB", doc_id: doc.id,
     };
     tObj._info = calcDeadlineInfo(tObj.due_iso, tObj.state);
+    tObj._lhscvWarn = null;
     list.push(tObj);
   });
 
@@ -2273,6 +2353,7 @@ function updateDeadlineAlertsUI() {
   if (!LIB) return;
   const tasks = getScopedTasks();
   const over = tasks.filter(t => t._info.sev === "overdue");
+  const noLhscv = tasks.filter(t => !!t._lhscvWarn);
   const urg = tasks.filter(t => t._info.sev === "urgent");
   const soon = tasks.filter(t => t._info.sev === "soon");
   const todoAll = tasks.filter(t => t._info.sev !== "done");
@@ -2280,9 +2361,10 @@ function updateDeadlineAlertsUI() {
 
   const badge = document.getElementById("cnt-dl");
   if (badge) {
-    badge.textContent = over.length > 0 ? over.length : (alertCnt > 0 ? alertCnt : todoAll.length);
-    badge.style.display = (over.length > 0 || alertCnt > 0 || todoAll.length > 0) ? "" : "none";
-    badge.title = `${over.length} quá hạn · ${urg.length} khẩn cấp · ${soon.length} sắp hạn (tổng ${todoAll.length} chưa xong)`;
+    const showNum = over.length > 0 ? over.length : (noLhscv.length > 0 ? noLhscv.length : (alertCnt > 0 ? alertCnt : todoAll.length));
+    badge.textContent = showNum;
+    badge.style.display = (showNum > 0) ? "" : "none";
+    badge.title = `${over.length} quá hạn · ${noLhscv.length} đã kết thúc nhưng chưa lập HSCV · ${urg.length} khẩn cấp · ${soon.length} sắp hạn (tổng ${todoAll.length} chưa xong)`;
   }
 
   // Keep layout clean: red "🚨 Cảnh báo VB quá hạn" button on toolbar replaces the cluttered top alert box
@@ -3440,6 +3522,9 @@ function renderDeadlinesTab() {
   const todoAll = allTasks.filter(t => t._info.sev !== "done");
   const scopedBase = allTasks.filter(t => dlSt.dept === "ALL" || (t.dept || "") === dlSt.dept);
   const overCnt = scopedBase.filter(t => t._info.sev === "overdue").length;
+  const noLhscvAll = scopedBase.filter(t => !!t._lhscvWarn);
+  const noLhscvCnt = noLhscvAll.length;
+  const noLhscvOverCnt = noLhscvAll.filter(t => t._info.sev === "overdue").length;
   const urgCnt = scopedBase.filter(t => t._info.sev === "urgent").length;
   const soonCnt = scopedBase.filter(t => t._info.sev === "soon").length;
   const okCnt = scopedBase.filter(t => t._info.sev === "normal").length;
@@ -3453,8 +3538,9 @@ function renderDeadlinesTab() {
   const qNorm = norm(dlSt.q);
 
   const filtered = allTasks.filter(t => {
-    if (dlSt.status === "todo" && t._info.sev === "done") return false;
+    if (dlSt.status === "todo" && t._info.sev === "done" && !t._lhscvWarn) return false;
     if (dlSt.status === "overdue" && t._info.sev !== "overdue") return false;
+    if (dlSt.status === "no_lhscv" && !t._lhscvWarn) return false;
     if (dlSt.status === "urgent" && t._info.sev !== "urgent") return false;
     if (dlSt.status === "soon7" && !["overdue", "urgent", "soon"].includes(t._info.sev)) return false;
     if (dlSt.status === "soon" && t._info.sev !== "soon") return false;
@@ -3464,25 +3550,47 @@ function renderDeadlinesTab() {
     if (dlSt.mineOnly && myBaseName && !norm(t.owner).includes(myBaseName)) return false;
     if (!dlSt.mineOnly && dlSt.owner !== "ALL" && t.owner !== dlSt.owner) return false;
     if (qNorm) {
-      const hay = norm([t.skh, t.title, t.owner, t.dept, t.due, t.reply].join(" "));
+      const hay = norm([t.skh, t.title, t.owner, t.dept, t.due, t.reply, (t._lhscvWarn && t._lhscvWarn.reason) || ""].join(" "));
       const dq = parseQGroups(dlSt.q);
       if (dq.groups.length && !dq.groups.every(g => testGroup(hay, g))) return false;
     }
     return true;
   });
 
-  const kpiBucketActive = ["overdue", "urgent", "soon", "normal"].includes(dlSt.status);
+  const kpiBucketActive = ["overdue", "no_lhscv", "urgent", "soon", "normal"].includes(dlSt.status);
   const kpiCls = (code) => dlSt.status === code ? "active" : (kpiBucketActive ? "dimmed" : "");
   const kpiTag = (code) => dlSt.status === code ? `<span class="dk-tag">✓ Đang xem</span>` : "";
   const scopeLbl = dlSt.dept === "ALL" ? scName : dlSt.dept;
   const activeFilterName = {
     overdue: "🔴 Chỉ Quá hạn xử lý",
+    no_lhscv: "📂 Đã kết thúc — Chưa đưa vào Lập HSCV (LHSCV)",
     urgent: "🟠 Chỉ Khẩn cấp (≤ 3 ngày)",
     soon: "🟡 Chỉ Sắp đến hạn (4–7 ngày)",
     normal: "🔵 Chỉ Trong hạn (> 7 ngày)",
     soon7: "⚠️ Cảnh báo ≤ 7 ngày + Quá hạn",
     done: "✅ Đã hoàn thành",
   }[dlSt.status] || "";
+
+  // Group LHSCV warnings by owner for the summary alert banner
+  const lhscvByOwner = {};
+  noLhscvAll.forEach(t => { const o = t.owner || t.dept || "Chưa gán"; lhscvByOwner[o] = (lhscvByOwner[o] || 0) + 1; });
+  const lhscvOwnerSummary = Object.entries(lhscvByOwner).sort((a, b) => b[1] - a[1]).map(([o, c]) => `<b>${esc(o)}</b> (${c})`).join(" · ");
+
+  const lhscvBannerHtml = noLhscvCnt > 0 ? `
+    <div class="lhscv-banner">
+      <div style="flex:1;min-width:260px;">
+        <div style="font-size:13px;font-weight:800;color:#5b21b6;margin-bottom:4px;">
+          📂 CẢNH BÁO VĂN BẢN ĐÃ KẾT THÚC NHƯNG CHƯA ĐƯA VÀO LẬP HỒ SƠ CÔNG VIỆC (LHSCV): ${noLhscvCnt} VB${noLhscvOverCnt > 0 ? ` <span style="color:#dc2626;">(${noLhscvOverCnt} VB đang bị tính quá hạn!)</span>` : ''}
+        </div>
+        <div style="font-size:12px;color:#4c1d95;line-height:1.5;">
+          Các văn bản này đã ban hành / đã có VB trả lời / chỉ là thông báo để biết nhưng trên QLCV.02 D-Office vẫn treo <b>"Chưa thực hiện"</b> vì người dùng <b>chưa đưa vào mục Lập hồ sơ công việc (LHSCV)</b> — nếu không lập HSCV, cuối tháng vẫn sẽ bị tính <b>quá hạn chưa xử lý</b>!
+          <div style="margin-top:4px;font-size:11.5px;color:#6d28d9;">👤 Theo cá nhân cần lập HSCV ngay: ${lhscvOwnerSummary}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-purple" id="dlShowLhscvBtn" style="padding:7px 12px;font-size:12px;">${dlSt.status === 'no_lhscv' ? '🔄 Hiện tất cả VB chưa xong' : `📂 Xem ngay ${noLhscvCnt} VB chưa lập HSCV`}</button>
+      </div>
+    </div>` : "";
 
   const deptChipsHtml = `<div class="dept-chips" style="margin:0 0 12px;padding:0;border:none;">
     <button type="button" class="dchip dl-dchip ${dlSt.dept==='ALL'?'active':''}" data-dp="ALL">🏢 Tất cả ${scName} (${todoAll.length})</button>
@@ -3493,19 +3601,21 @@ function renderDeadlinesTab() {
   el.innerHTML = `
     <div class="sec-panel" style="border-top-color:#dc2626;">
       <div class="sec-head" style="color:#b91c1c;flex-wrap:wrap;gap:8px;">
-        <span>⏰ CẢNH BÁO QUÁ HẠN &amp; HẠN XỬ LÝ — ${esc(scFullLbl.toUpperCase())}</span>
+        <span>⏰ CẢNH BÁO QUÁ HẠN &amp; CHƯA LẬP HỒ SƠ CÔNG VIỆC — ${esc(scFullLbl.toUpperCase())}</span>
         <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:500;color:#475569;text-transform:none;">
           <span id="dlLiveStatusBadge">${renderLiveQlcvBadge()}</span>
-          <button type="button" class="btn btn-do" id="dlSyncLiveBtn" style="padding:4px 10px;font-size:11.5px;" title="Tải trực tiếp trạng thái xử lý mới nhất từ D-Office (VB vừa xử lý xong sẽ tự biến mất)">⚡ Cập nhật tiến độ D-Office</button>
+          <button type="button" class="btn btn-do" id="dlSyncLiveBtn" style="padding:4px 10px;font-size:11.5px;" title="Tải trực tiếp trạng thái xử lý mới nhất từ D-Office (VB vừa lập HSCV xong sẽ tự biến mất)">⚡ Cập nhật tiến độ D-Office</button>
         </span>
       </div>
       <div class="dl-kpi-grid">
-        <div class="dl-kpi k-over ${kpiCls('overdue')}" data-dlf="overdue">${kpiTag('overdue')}<div class="dk-lbl">🔴 Quá hạn xử lý (${esc(scopeLbl)})</div><div class="dk-val">${overCnt}</div><div class="dk-sub">Bấm để chỉ xem ${overCnt} VB quá hạn</div></div>
+        <div class="dl-kpi k-over ${kpiCls('overdue')}" data-dlf="overdue">${kpiTag('overdue')}<div class="dk-lbl">🔴 Quá hạn chưa xử lý (${esc(scopeLbl)})</div><div class="dk-val">${overCnt}</div><div class="dk-sub">Bấm để chỉ xem ${overCnt} VB quá hạn</div></div>
+        <div class="dl-kpi k-lhscv ${kpiCls('no_lhscv')}" data-dlf="no_lhscv">${kpiTag('no_lhscv')}<div class="dk-lbl">📂 Đã kết thúc — Chưa lập HSCV</div><div class="dk-val">${noLhscvCnt}</div><div class="dk-sub">${noLhscvOverCnt > 0 ? `${noLhscvOverCnt} đã bị tính quá hạn · dễ bị trừ điểm cuối tháng` : 'Chưa đưa vào mục LHSCV trên D-Office'}</div></div>
         <div class="dl-kpi k-urg ${kpiCls('urgent')}" data-dlf="urgent">${kpiTag('urgent')}<div class="dk-lbl">🟠 Khẩn cấp (≤ 3 ngày)</div><div class="dk-val">${urgCnt}</div><div class="dk-sub">Bấm để chỉ xem ${urgCnt} VB khẩn cấp</div></div>
         <div class="dl-kpi k-soon ${kpiCls('soon')}" data-dlf="soon">${kpiTag('soon')}<div class="dk-lbl">🟡 Sắp đến hạn (4–7 ngày)</div><div class="dk-val">${soonCnt}</div><div class="dk-sub">Bấm để chỉ xem ${soonCnt} VB sắp hạn</div></div>
         <div class="dl-kpi k-ok ${kpiCls('normal')}" data-dlf="normal">${kpiTag('normal')}<div class="dk-lbl">🔵 Trong hạn (&gt; 7 ngày)</div><div class="dk-val">${okCnt}</div><div class="dk-sub">Bấm để chỉ xem ${okCnt} VB trong hạn</div></div>
       </div>
 
+      ${lhscvBannerHtml}
       ${deptChipsHtml}
 
       <div class="s-row" style="margin-bottom:12px;">
@@ -3516,6 +3626,7 @@ function renderDeadlinesTab() {
         <select id="dlStatusSel">
           <option value="todo" ${dlSt.status==='todo'?'selected':''}>⏳ Chưa hoàn thành (${todoScopedCnt})</option>
           <option value="overdue" ${dlSt.status==='overdue'?'selected':''}>🔴 Chỉ Quá hạn (${overCnt})</option>
+          <option value="no_lhscv" ${dlSt.status==='no_lhscv'?'selected':''}>📂 Đã kết thúc — Chưa đưa vào LHSCV (${noLhscvCnt})</option>
           <option value="urgent" ${dlSt.status==='urgent'?'selected':''}>🟠 Khẩn cấp ≤3 ngày (${urgCnt})</option>
           <option value="soon" ${dlSt.status==='soon'?'selected':''}>🟡 Sắp đến hạn 4–7 ngày (${soonCnt})</option>
           <option value="soon7" ${dlSt.status==='soon7'?'selected':''}>⚠️ Cảnh báo ≤7 ngày + Quá hạn (${overCnt+urgCnt+soonCnt})</option>
@@ -3537,15 +3648,18 @@ function renderDeadlinesTab() {
       </div>
 
       <div class="result-bar">
-        <span>Đang hiển thị <strong>${filtered.length}</strong> văn bản / công việc${activeFilterName ? ` · <b style="color:#b91c1c;">${activeFilterName}</b>` : ''}</span>
+        <span>Đang hiển thị <strong>${filtered.length}</strong> văn bản / công việc${activeFilterName ? ` · <b style="color:${dlSt.status==='no_lhscv'?'#7c3aed':'#b91c1c'};">${activeFilterName}</b>` : ''}</span>
         ${(dlSt.status !== "todo" || dlSt.dept !== "ALL" || dlSt.owner !== "ALL" || dlSt.mineOnly || dlSt.q) ? `<button type="button" class="btn btn-g" id="dlResetFilterBtn" style="padding:3px 10px;font-size:11.5px;">🔄 Hiện lại tất cả ${todoAll.length} VB chưa xong</button>` : ''}
       </div>
       ${!filtered.length ? `<div class="empty"><h3>✅ Không có văn bản nào trong mục này</h3><p style="margin-top:5px;">Bấm <b>🔄 Hiện lại tất cả ${todoAll.length} VB chưa xong</b> hoặc chọn ô khác phía trên.</p></div>` : filtered.map(t => {
         const info = t._info;
         const isDone = info.sev === "done";
-        return `<div class="task-card sev-${info.sev}">
+        const lw = t._lhscvWarn;
+        const cardSevCls = (lw && info.sev !== "overdue") ? "sev-lhscv" : `sev-${info.sev}`;
+        return `<div class="task-card ${cardSevCls}">
           <div class="badges">
             <span class="b ${info.cls}">${info.label}</span>
+            ${lw ? `<span class="b b-lhscv">${esc(lw.tag)}</span>` : ''}
             <span class="b b-dt">📅 Hạn: <strong>${esc(t.due || isoToVn(t.due_iso))}</strong></span>
             ${t.skh ? `<span class="b b-num">${esc(t.skh)}</span>` : ''}
             ${grpBadgeHtml(t.group)}
@@ -3554,12 +3668,14 @@ function renderDeadlinesTab() {
             <span class="b b-dm">${t.src==='qlcv'?'📊 QLCV.02 D-Office':(t.src==='auto_text'?'🤖 Tự nhận diện':'✏️ Tự cài đặt')}</span>
           </div>
           <div class="d-title" style="color:#0f172a;font-size:14px;">${esc(t.title)}</div>
+          ${lw ? `<div class="lhscv-warn-box">⚠️ <b>Cảnh báo quên Lập HSCV (LHSCV):</b> ${esc(lw.reason)}</div>` : ''}
           ${t.reply ? `<div class="d-note" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534;margin-top:5px;">📎 Ghi chú / VB trả lời: ${esc(t.reply)}</div>` : ''}
           <div class="d-act" style="margin-top:7px;">
+            ${lw ? `<button type="button" class="btn btn-purple tk-lhscv" data-tid="${esc(t.tid)}">📂 Xác nhận đã đưa vào LHSCV</button>` : ''}
             <button type="button" class="btn ${isDone?'btn-g':'btn-green'} tk-tog" data-tid="${esc(t.tid)}">${isDone?'↩️ Mở lại chưa xong':'✅ Đánh dấu Hoàn thành'}</button>
             <button type="button" class="btn btn-g tk-edit" data-tid="${esc(t.tid)}">✏️ Sửa hạn</button>
             ${t.skh ? `<button type="button" class="btn btn-green tk-pdf" data-tid="${esc(t.tid)}">📄 Xem file PDF</button>` : ''}
-            ${t.skh ? `<a class="btn btn-do" href="${doUrl(t.skh)}" target="_blank" rel="noopener">🌐 Mở D-Office</a>` : ''}
+            ${t.skh ? `<a class="btn btn-do" href="${doUrl(t.skh)}" target="_blank" rel="noopener">🌐 Mở D-Office${lw ? ' lập HSCV' : ''}</a>` : ''}
             ${t.doc_id ? `<button type="button" class="btn btn-g tk-jump" data-skh="${esc(t.skh)}" data-grp="${esc(t.group||'PCNB')}">🔎 Xem trong thư viện</button>` : ''}
           </div>
         </div>`;
@@ -3576,6 +3692,12 @@ function renderDeadlinesTab() {
     dlSt.mineOnly = false;
     renderDeadlinesTab();
   });
+  const showLhscvBtn = document.getElementById("dlShowLhscvBtn");
+  if (showLhscvBtn) showLhscvBtn.onclick = () => {
+    dlSt.status = (dlSt.status === "no_lhscv") ? "todo" : "no_lhscv";
+    dlSt.q = "";
+    renderDeadlinesTab();
+  };
   const rstBtn = document.getElementById("dlResetFilterBtn");
   if (rstBtn) rstBtn.onclick = () => {
     dlSt = { q: "", status: "todo", dept: "ALL", owner: "ALL", mineOnly: false };
@@ -3623,14 +3745,28 @@ function renderDeadlinesTab() {
   });
   document.getElementById("dlExpBtn").onclick = () => {
     const ce = v => '"' + String(v || "").replace(/"/g, '""') + '"';
-    const hdr = ["STT","Mức cảnh báo","Hạn giải quyết","Số ký hiệu","Khối","Nội dung công việc","Cá nhân chủ trì","Đơn vị","Trạng thái","VB trả lời / Ghi chú"];
+    const hdr = ["STT","Mức cảnh báo","Cảnh báo Lập HSCV (LHSCV)","Hạn giải quyết","Số ký hiệu","Khối","Nội dung công việc","Cá nhân chủ trì","Đơn vị","Trạng thái","VB trả lời / Ghi chú"];
     const lines = [hdr.map(ce).join(",")];
-    filtered.forEach((t, i) => lines.push([i+1, t._info.label, t.due, t.skh, t.group, t.title, t.owner, t.dept, t._info.sev==='done'?'Đã hoàn thành':'Chưa hoàn thành', t.reply].map(ce).join(",")));
+    filtered.forEach((t, i) => lines.push([i+1, t._info.label, t._lhscvWarn ? `${t._lhscvWarn.tag}: ${t._lhscvWarn.reason}` : "", t.due, t.skh, t.group, t.title, t.owner, t.dept, t._info.sev==='done'?'Đã hoàn thành':'Chưa hoàn thành', t.reply].map(ce).join(",")));
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" }));
-    a.download = `CanhBao_HanXuLy_VanBan_DLBL.csv`; a.click();
-    toast(`Đã xuất ${filtered.length} hạn xử lý ra file Excel (CSV)!`);
+    a.download = `CanhBao_HanXuLy_LHSCV_DLBL.csv`; a.click();
+    toast(`Đã xuất ${filtered.length} hạn xử lý & cảnh báo LHSCV ra file Excel (CSV)!`);
   };
+
+  el.querySelectorAll(".tk-lhscv").forEach(b => b.onclick = () => {
+    const tid = b.dataset.tid;
+    const t = allTasks.find(x => x.tid === tid);
+    if (!t) return;
+    const store = getTaskStore();
+    const sk = taskStableKey(t);
+    store.overrides[sk] = { ...(store.overrides[sk] || store.overrides[tid] || {}), lhscvDone: true, state: "done_ontime" };
+    saveTaskStore(store);
+    updateSyncPendingBadge();
+    updateDeadlineAlertsUI();
+    renderDeadlinesTab();
+    autoSyncDataEncSilently("Da lap HSCV " + (t.skh || ""), `📂 Đã xác nhận đưa ${t.skh || "văn bản"} vào Lập hồ sơ công việc (LHSCV) & đồng bộ đám mây!`);
+  });
 
   el.querySelectorAll(".tk-tog").forEach(b => b.onclick = () => {
     const tid = b.dataset.tid;
@@ -3649,7 +3785,11 @@ function renderDeadlinesTab() {
     } else {
       const store = getTaskStore();
       const sk = taskStableKey(t);
-      store.overrides[sk] = { ...(store.overrides[sk] || store.overrides[tid] || {}), state: nextState };
+      store.overrides[sk] = {
+        ...(store.overrides[sk] || store.overrides[tid] || {}),
+        state: nextState,
+        _manualDone: nextState === "done_ontime" && t.src === "qlcv" && !t.qlcvConfirmedDone,
+      };
       saveTaskStore(store);
     }
     updateSyncPendingBadge();
@@ -4134,12 +4274,17 @@ function extractPcnbReqAndDue(d) {
 
   const t = cleanPdfSpacingForReq(raw);
   const isDlblDoc = (d.group === "DLBL");
+  const head650Dlbl = t.slice(0, 650);
+  const isDlblToPcnbHeader = isDlblDoc &&
+    /Kính gửi\s*:[^.]{0,160}(?:Công ty Điện lực|Giám đốc Công ty|Ông Giám đốc|Phòng\s+[A-ZĐ])/i.test(head650Dlbl) &&
+    !/Kính gửi\s*:[^.]{0,120}(?:Các Đơn vị trực thuộc Điện lực|Các Tổ|Toàn thể CBCNV)/i.test(head650Dlbl);
   const isDlblOutgoingReport = isDlblDoc && (
     d.type === "Báo cáo" ||
     d.type === "Tờ trình" ||
+    /\/(?:BC|TTr)-ĐLBL/i.test(d.skh || "") ||
     /^(?:báo cáo|tờ trình|v\/v đề nghị xin)|đề nghị xin\b|xin tăng\b/i.test(d.ty || "") ||
-    /\/TTr-ĐLBL/i.test(d.skh || "") ||
-    /(điện lực bình lục\s+(?:xin|trân trọng)\s+(?:báo cáo|kính trình|đề nghị)|điện lực bình lục đã\s+(?:thực hiện\s+)?(?:rà soát|hoàn thành|tổ chức|triển khai))/i.test(t)
+    isDlblToPcnbHeader ||
+    /(điện lực bình lục\s+(?:xin|trân trọng)\s+(?:được\s+)?(?:báo cáo|kính trình|đề nghị)|điện lực bình lục đã\s+(?:thực hiện\s+)?(?:rà soát|hoàn thành|tổ chức|triển khai))/i.test(t)
   );
 
   const dues = [];
@@ -4455,16 +4600,49 @@ function extractPcnbReqAndDue(d) {
   const actionItems = [];
 
   if (isDlblOutgoingReport) {
-    const mSummary = /(?:điện lực bình lục đã|kết quả thực hiện\s*:|nội dung\s*:|đã hoàn thành)[^.]{15,240}\.?/i.exec(body);
-    if (mSummary) {
-      actionItems.push({
-        type: "dlbl_done",
-        label: REQ_ACTION_META.dlbl_done.itemLbl,
-        cls: REQ_ACTION_META.dlbl_done.cls,
-        owner: d.dept || "Điện lực Bình Lục",
-        text: mSummary[0].trim().slice(0, 260),
-        hasDue: false,
-      });
+    // ĐLBL outgoing Báo cáo / Tờ trình / Công văn trình PCNB: ALWAYS use crisp, accurate administrative wording
+    // NEVER dump raw "Căn cứ...", broken preamble fragments ("K T của Công ty..."), or redundant red "Làm CV / Báo cáo"!
+    const outOwner = d.dept || "Điện lực Bình Lục";
+    const tyAndHead = (d.ty || "") + " " + t.slice(0, 750);
+    const hasPhuLuc = /có phụ lục|phụ lục kèm theo|phụ lục đính kèm|biểu mẫu kèm theo/i.test(body);
+    const isTtr = d.type === "Tờ trình" || /\/TTr-ĐLBL/i.test(d.skh || "") || /^tờ trình\b/i.test(d.ty || "");
+    const isProposalCv = !isTtr && /(?:đề nghị\s+xin|xin\s+tăng|xin\s+phê duyệt|xin\s+chấp thuận|kính trình\s+(?:ông\s+)?giám đốc|trình\s+(?:công ty|pcnb)\s+phê duyệt|đề nghị\s+(?:công ty|pcnb)\s+(?:xem xét|phê duyệt|cấp|tăng|chấp thuận))/i.test(tyAndHead);
+    const isBc = !isTtr && !isProposalCv && (d.type === "Báo cáo" || /\/BC-ĐLBL/i.test(d.skh || "") || /\bbáo cáo\b/i.test((d.ty || "") + " " + t.slice(0, 320)));
+
+    let mainDoneTxt = "";
+    if (isTtr) {
+      mainDoneTxt = `Đã lập tờ trình trình PCNB xem xét, phê duyệt${hasPhuLuc ? " (kèm hồ sơ/phụ lục)" : ""} và lưu hồ sơ theo dõi.`;
+    } else if (isProposalCv) {
+      mainDoneTxt = `Đã làm công văn trình PCNB phê duyệt${hasPhuLuc ? " (kèm phụ lục)" : ""} và lưu hồ sơ theo dõi.`;
+    } else if (isBc) {
+      mainDoneTxt = `Đã phát hành báo cáo gửi PCNB${hasPhuLuc ? " (kèm phụ lục)" : ""} và lưu hồ sơ theo dõi.`;
+    } else {
+      mainDoneTxt = `Đã phát hành công văn gửi PCNB${hasPhuLuc ? " (kèm phụ lục)" : ""} và lưu hồ sơ theo dõi.`;
+    }
+
+    actionItems.push({
+      type: "dlbl_done",
+      label: REQ_ACTION_META.dlbl_done.itemLbl,
+      cls: REQ_ACTION_META.dlbl_done.cls,
+      owner: outOwner,
+      text: mainDoneTxt,
+      hasDue: false,
+    });
+
+    // Optionally add 1 clean factual outcome sentence (ONLY real completed outcome, never "Căn cứ...", "xin được báo cáo...", or broken preamble!)
+    const mFact = /(?:Đánh giá kết quả thực hiện\s*:[^.]{20,240}\.|Điện lực Bình Lục đã\s+(?:thực hiện\s+)?(?:rà soát|kiểm tra|hoàn thành|tổ chức|triển khai)[^.]{15,220}\.)/i.exec(body);
+    if (mFact) {
+      const factTxt = mFact[0].trim();
+      if (!/căn cứ|thực hiện văn bản|xin được báo cáo|như sau\s*:/i.test(factTxt)) {
+        actionItems.push({
+          type: "dlbl_done",
+          label: REQ_ACTION_META.dlbl_done.itemLbl,
+          cls: REQ_ACTION_META.dlbl_done.cls,
+          owner: outOwner,
+          text: factTxt.slice(0, 260),
+          hasDue: false,
+        });
+      }
     }
   } else if (isHqOnlyDoc) {
     const hqNames = [...new Set(candidates.map(c => c.owner).filter(Boolean))].slice(0, 3).join(", ");
@@ -4478,20 +4656,21 @@ function extractPcnbReqAndDue(d) {
     });
   }
 
-  for (const p of picked) {
-    if (isDlblOutgoingReport && actionItems.length >= 3) break;
-    const pNormHead = norm(p.text).slice(0, 48);
-    if (actionItems.some(a => (!p.owner || !a.owner || a.owner === p.owner) && (norm(a.text).includes(pNormHead) || pNormHead.includes(norm(a.text).slice(0, 48))))) continue;
-    const finalType = classifyReqBulletType(p.text);
-    const m = REQ_ACTION_META[finalType] || REQ_ACTION_META.info;
-    actionItems.push({
-      type: finalType,
-      label: m.itemLbl,
-      cls: m.cls,
-      owner: p.owner || "",
-      text: p.text,
-      hasDue: p.hasDue,
-    });
+  if (!isDlblOutgoingReport) {
+    for (const p of picked) {
+      const pNormHead = norm(p.text).slice(0, 48);
+      if (actionItems.some(a => (!p.owner || !a.owner || a.owner === p.owner) && (norm(a.text).includes(pNormHead) || pNormHead.includes(norm(a.text).slice(0, 48))))) continue;
+      const finalType = classifyReqBulletType(p.text);
+      const m = REQ_ACTION_META[finalType] || REQ_ACTION_META.info;
+      actionItems.push({
+        type: finalType,
+        label: m.itemLbl,
+        cls: m.cls,
+        owner: p.owner || "",
+        text: p.text,
+        hasDue: p.hasDue,
+      });
+    }
   }
 
   // Guarantee at least 1 accurate, tag-consistent bullet for every read PDF
@@ -4739,7 +4918,13 @@ function coreRefSkh(skh) {
   return m ? `${m[1]}/${m[2]}` : c;
 }
 
-function buildReqCrossRefIndex() {
+let _xrefCache = null;
+let _xrefCacheTs = 0;
+function buildReqCrossRefIndex(force) {
+  const now = Date.now();
+  if (!force && _xrefCache && (now - _xrefCacheTs) < 4000 && _xrefCache._docCnt === (LIB.docs || []).length) {
+    return _xrefCache;
+  }
   const allDocs = LIB.docs || [];
   const parentByExact = new Map();
   const parentByCore = new Map();
@@ -4845,7 +5030,9 @@ function buildReqCrossRefIndex() {
 
   // Sort each parent's ĐLBL responses chronologically
   responsesByParentId.forEach(arr => arr.sort((a, b) => (a.date_iso || "").localeCompare(b.date_iso || "")));
-  return { responsesByParentId, parentsByDlblId };
+  _xrefCache = { responsesByParentId, parentsByDlblId, _docCnt: allDocs.length };
+  _xrefCacheTs = now;
+  return _xrefCache;
 }
 
 function renderReqsTab() {
@@ -6791,14 +6978,14 @@ async function applyLiveQlcvRows(rows, fetchedAt) {
         const nowDone = live.state.startsWith("done");
         t.state = live.state;
         if (live.reply) t.reply = live.reply;
-        store.overrides[sk] = { ...(store.overrides[sk] || {}), state: live.state, reply: t.reply || "" };
+        store.overrides[sk] = { ...(store.overrides[sk] || {}), state: live.state, reply: t.reply || "", qlcvConfirmedDone: nowDone, lhscvDone: nowDone || !!(store.overrides[sk] && store.overrides[sk].lhscvDone), _manualDone: false };
         if (wasTodo && nowDone) autoDoneCnt++;
         else if (!wasTodo && !nowDone) autoReopenCnt++;
       }
     } else if (curEffState.startsWith("todo") && parsedRows >= 100 && (t.due_iso || "") >= curYrPrefix && ck && !liveUnfinishedSkh.has(ck)) {
       // Task is no longer unfinished anywhere in D-Office's live full-year QLCV.02 -> auto-mark completed!
       t.state = "done_ontime";
-      store.overrides[sk] = { ...(store.overrides[sk] || {}), state: "done_ontime" };
+      store.overrides[sk] = { ...(store.overrides[sk] || {}), state: "done_ontime", qlcvConfirmedDone: true, lhscvDone: true, _manualDone: false };
       autoDoneCnt++;
     }
   }
