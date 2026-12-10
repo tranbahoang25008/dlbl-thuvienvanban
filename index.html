@@ -761,7 +761,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 14:06</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 14:10</strong>
     </div>
   </div>
 </div>
@@ -1185,7 +1185,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261210140634";
+const ENC_URL = "./data.enc?v=20261210141030";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -3707,7 +3707,7 @@ function cleanPdfSpacingForReq(txt) {
     .replace(/(\d)\s*\/\s*([A-ZĐ])/g, "$1/$2")
     .replace(/\b20\s*2\s*(\d)\b/g, "202$1")
     .replace(/\b0\s+(\d)\b/g, "0$1")
-    .replace(/(\d)\s+(\d)\/(\d)/g, "$1$2/$3")
+    .replace(/(?<!Thứ\s+)\b([0-3])\s+(\d)\/(\d)/gi, "$1$2/$3")
     .replace(/\/(\d)\s+(\d)\//g, "/$1$2/")
     .replace(/(\d)\s*\.\s*(\d)\s*\./g, "$1.$2.")
     .replace(/\s+([,.;:])/g, "$1");
@@ -3746,17 +3746,18 @@ function cleanPdfSpacingForReq(txt) {
   }
 
   // Strip repeated mid-document page 2+ formal headers & normalize acronyms & split numbers/years/dates/times
+  // IMPORTANT: (?<!Thứ\s+) prevents merging weekday digit with day-of-month ("Thứ 7 5 / 1 2" -> "Thứ 7 5/12", NOT "Thứ 75/12"!)
   s = s
     .replace(/\b2\s*0\s*2\s*([4-9])\b/g, "202$1")
-    .replace(/\b(\d)\s+(\d)\s*\/\s*(\d)\s+(\d)\s*\/\s*(202\d)\b/g, "$1$2/$3$4/$5")
-    .replace(/\b(\d{1,2})\s*\/\s*(\d)\s+(\d)\s*\/\s*(202\d)\b/g, "$1/$2$3/$4")
-    .replace(/\b(\d)\s+(\d)\s*\/\s*(\d{1,2})\s*\/\s*(202\d)\b/g, "$1$2/$3/$4")
+    .replace(/(?<!Thứ\s+)\b([0-3])\s+(\d)\s*\/\s*([01])\s+(\d)\s*\/\s*(202\d)\b/gi, "$1$2/$3$4/$5")
+    .replace(/\b(\d{1,2})\s*\/\s*([01])\s+(\d)\s*\/\s*(202\d)\b/g, "$1/$2$3/$4")
+    .replace(/(?<!Thứ\s+)\b([0-3])\s+(\d)\s*\/\s*(\d{1,2})\s*\/\s*(202\d)\b/gi, "$1$2/$3/$4")
     .replace(/\b(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(202\d)\b/g, "$1/$2/$3")
-    .replace(/\b(\d)\s+(\d)\s*\/\s*(\d)\s+(\d)\b/g, "$1$2/$3$4")
-    .replace(/\b(\d{1,2})\s*\/\s*(\d)\s+(\d)\b/g, "$1/$2$3")
-    .replace(/\b(\d)\s+(\d)\s*\/\s*(\d{1,2})\b/g, "$1$2/$3")
+    .replace(/(?<!Thứ\s+)\b([0-3])\s+(\d)\s*\/\s*([01])\s+(\d)\b/gi, "$1$2/$3$4")
+    .replace(/\b(\d{1,2})\s*\/\s*([01])\s+(\d)\b/g, "$1/$2$3")
+    .replace(/(?<!Thứ\s+)\b([0-3])\s+(\d)\s*\/\s*(\d{1,2})\b/gi, "$1$2/$3")
     .replace(/\b(\d{1,2})\s*\/\s*(\d{1,2})\b/g, "$1/$2")
-    .replace(/\b(\d)\s+(\d)\s*h\s*(\d)\s*(\d)\b/gi, "$1$2h$3$4")
+    .replace(/\b([0-2])\s+(\d)\s*h\s*(\d)\s*(\d)\b/gi, "$1$2h$3$4")
     .replace(/\b(\d{1,2})\s*h\s*(\d)\s+(\d)\b/gi, "$1h$2$3")
     .replace(/\b(\d{1,2})\s*h\s*(\d{2})\b/gi, "$1h$2")
     .replace(/\b(ngày|tháng|Tuần|tuần)\s+(\d)\s+(\d)\b/g, "$1 $2$3")
@@ -3822,7 +3823,7 @@ function detectAssigneeHeading(cl) {
     return null;
   }
 
-  const dlOwnerRx = /(?:chủ tịch công đoàn|phó chủ tịch công đoàn|ủy viên\s+(?:ban\s+)?(?:ch|bch)\s+công đoàn|ban chấp hành công đoàn|trưởng điện lực|phó trưởng điện lực|giám đốc điện lực|phó giám đốc điện lực|tổ trưởng|tổ phó|tổ\s+(?:tổng hợp|khktat|kh-kt-at|kế hoạch|kinh doanh|quản lý tổng hợp|qlth|qlvh|tvh|trực vận hành|an toàn|vận hành|sửa chữa|thí nghiệm|cntt)|đội\s+(?:qlđlkv|qlvh|quản lý|sửa chữa)|các\s+(?:tổ|đội|điện lực|đơn vị trực thuộc|đơn vị|chi bộ)|điện lực\s+bình lục|điện lực\s+trực thuộc|bí thư\s+đoàn|đoàn thanh niên(?!\s+công ty)|ban tổ chức|ban nữ công|toàn thể\s+cbcnv|\bcbcnv\b|người lao động|kỹ thuật viên\s+an\s+toàn|cbat\.?ct|giảng viên(?:\s+nội bộ)?|thành viên\s+tiểu ban)/i;
+  const dlOwnerRx = /(?:chủ tịch công đoàn|phó chủ tịch công đoàn|ủy viên\s+(?:ban\s+)?(?:ch|bch)\s+công đoàn|ban chấp hành công đoàn|trưởng điện lực|phó trưởng điện lực|giám đốc điện lực|phó giám đốc điện lực|tổ trưởng|tổ phó|tổ\s+(?:tổng hợp|khktat|kh-kt-at|kế hoạch|kinh doanh|quản lý tổng hợp|qlth|qlvh|tvh|trực vận hành|an toàn|vận hành|sửa chữa|thí nghiệm|cntt)|đội\s+(?:qlđlkv|qlvh|quản lý|sửa chữa)|các\s+(?:tổ|đội|điện lực|đơn vị trực thuộc|đơn vị|chi bộ)|điện lực\s+bình lục|điện lực\s+trực thuộc|bí thư\s+đoàn|đoàn thanh niên(?!\s+công ty)|ban tổ chức|ban nữ công|toàn thể\s+cbcnv|\bcbcnv\b|người lao động|kỹ thuật viên\s+an\s+toàn|cán bộ\s+an\s+toàn|cbat\.?ct|giảng viên(?:\s+nội bộ)?|thành viên\s+tiểu ban)/i;
   const hqOwnerRx = /(?:(?:phòng|ban|trưởng phòng|phó phòng)\s+(?:kỹ thuật|kinh doanh|kế hoạch|tài chính|tổ chức|an toàn|điều độ|viễn thông|cntt|ktgsmbđ|kiểm tra|thanh tra|đầu tư|quản lý|truyền thông|vật tư)|chánh văn phòng|văn phòng\s+công ty|công đoàn\s+công ty|đoàn thanh niên\s+công ty|lãnh đạo\s+(?:tổng công ty|công ty)|trung tâm\s+(?:thí nghiệm|chăm sóc|điều khiển)|ban quản lý dự án|xí nghiệp\s+(?:lưới điện|dịch vụ)|đội\s+(?:hotline|sửa chữa nóng))/i;
 
   const isDl = dlOwnerRx.test(rawHdr);
@@ -4005,8 +4006,10 @@ function extractPcnbReqAndDue(d) {
   const isDlblDoc = (d.group === "DLBL");
   const isDlblOutgoingReport = isDlblDoc && (
     d.type === "Báo cáo" ||
-    /^báo cáo/i.test(d.ty || "") ||
-    /(điện lực bình lục\s+(?:xin|trân trọng)\s+báo cáo|điện lực bình lục đã\s+(?:thực hiện\s+)?(?:rà soát|hoàn thành|tổ chức|triển khai))/i.test(t)
+    d.type === "Tờ trình" ||
+    /^(?:báo cáo|tờ trình|v\/v đề nghị xin)|đề nghị xin\b|xin tăng\b/i.test(d.ty || "") ||
+    /\/TTr-ĐLBL/i.test(d.skh || "") ||
+    /(điện lực bình lục\s+(?:xin|trân trọng)\s+(?:báo cáo|kính trình|đề nghị)|điện lực bình lục đã\s+(?:thực hiện\s+)?(?:rà soát|hoàn thành|tổ chức|triển khai))/i.test(t)
   );
 
   const dues = [];
@@ -4141,6 +4144,11 @@ function extractPcnbReqAndDue(d) {
     let cl = rawClauses[i].trim();
     if (!cl) continue;
 
+    // Reset single-item inline owner (like "- Giảng viên nội bộ: Lớp 1...") once the next bullet/directive starts
+    if (curOwner && /giảng viên/i.test(curOwner) && /^(?:-\s+|\+\s+|yêu cầu|đề nghị|tổ\s+|văn bản này)/i.test(cl)) {
+      curOwner = "";
+      curUnitSection = "general";
+    }
     // Detect explicit unit / Tổ / Phòng / Cán bộ assignee heading
     const heading = detectAssigneeHeading(cl);
     if (heading) {
