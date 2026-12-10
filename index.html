@@ -733,7 +733,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>09/12/2026 14:10</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 13:20</strong>
     </div>
   </div>
 </div>
@@ -1157,7 +1157,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261209141003";
+const ENC_URL = "./data.enc?v=20261210132042";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1200,14 +1200,57 @@ let CLOUD_USERS = [];
 let CLOUD_PENDING = [];
 
 /*__CLOUD_START__*/const CLOUD_SYNC_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzIBACybgic3lyr0CrlFCG9fGDkYNKNtBFpXpiXW8lrx8TQ6StXrS4gCHKEwLTcHVs_/exec";/*__CLOUD_END__*/
-window.__GAS_CODE_TEMPLATE__ = "// =========================================================================\n// GOOGLE APPS SCRIPT — ĐỒNG BỘ TÀI KHOẢN & PHÊ DUYỆT TỰ ĐỘNG (THƯ VIỆN VB ĐLBL)\n// Cách cài (chỉ làm 1 lần — 1 phút):\n// 1. Mở Google Sheets mới (https://sheets.new), đặt tên: \"QL_TaiKhoan_ThuVienVB_DLBL\"\n// 2. Chọn menu: Tiện ích mở rộng (Extensions) -> Apps Script\n// 3. Xóa hết nội dung cũ, dán toàn bộ đoạn mã này vào rồi bấm Lưu (Ctrl+S)\n// 4. Chọn: Triển khai (Deploy) -> Tùy chọn triển khai mới (New deployment)\n//    - Chọn loại: Ứng dụng web (Web app)\n//    - Thực thi với tư cách: Tôi (Me)\n//    - Ai có quyền truy cập: Bất kỳ ai (Anyone)\n//    -> Bấm Triển khai -> Cấp quyền -> Copy link dạng https://script.google.com/macros/s/.../exec\n// 5. Dán link đó vào mục Quản trị & Phân quyền trên web (hoặc gửi để gắn mặc định vào web)!\n// =========================================================================\n\nconst SH_USERS = \"Users\";\nconst SH_PENDING = \"Pending\";\nconst SH_SHARED = \"Shared\";\nconst SH_PDFS = \"PdfIndex\";\nconst PROP_ADMIN_HASH = \"DLBL_TVVB_ADMIN_PROOF_HASH\";\nconst PROP_PDF_FOLDER = \"DLBL_TVVB_PDF_FOLDER_ID\";\nconst PDF_FOLDER_NAME = \"DLBL_ThuVien_PDF_Cache\";\n\nfunction getOrCreatePdfFolder_() {\n  const props = PropertiesService.getScriptProperties();\n  const savedId = props.getProperty(PROP_PDF_FOLDER) || \"\";\n  if (savedId) {\n    try {\n      const f = DriveApp.getFolderById(savedId);\n      if (f && !f.isTrashed()) return f;\n    } catch (e) {}\n  }\n  const it = DriveApp.getFoldersByName(PDF_FOLDER_NAME);\n  let folder = it.hasNext() ? it.next() : DriveApp.createFolder(PDF_FOLDER_NAME);\n  props.setProperty(PROP_PDF_FOLDER, folder.getId());\n  return folder;\n}\n\nfunction sha256Hex_(str) {\n  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(str || \"\"), Utilities.Charset.UTF_8);\n  return bytes.map(function (b) {\n    const v = b < 0 ? b + 256 : b;\n    return (v < 16 ? \"0\" : \"\") + v.toString(16);\n  }).join(\"\");\n}\n\nfunction getOrCreateSheet_(name, headers) {\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  let sh = ss.getSheetByName(name);\n  if (!sh) {\n    sh = ss.insertSheet(name);\n    sh.appendRow(headers);\n    sh.getRange(1, 1, 1, headers.length).setFontWeight(\"bold\");\n  }\n  return sh;\n}\n\nfunction readJsonMap_(sheetName) {\n  const sh = getOrCreateSheet_(sheetName, [\"Key\", \"Updated\", \"JsonData\"]);\n  const last = sh.getLastRow();\n  const map = {};\n  if (last < 2) return map;\n  const vals = sh.getRange(2, 1, last - 1, 3).getValues();\n  for (let i = 0; i < vals.length; i++) {\n    const k = String(vals[i][0] || \"\").trim().toLowerCase();\n    const raw = String(vals[i][2] || \"\").trim();\n    if (!k || !raw) continue;\n    try { map[k] = JSON.parse(raw); } catch (e) {}\n  }\n  return map;\n}\n\nfunction upsertJsonRow_(sheetName, key, obj) {\n  const sh = getOrCreateSheet_(sheetName, [\"Key\", \"Updated\", \"JsonData\"]);\n  const kLow = String(key || \"\").trim().toLowerCase();\n  const nowStr = Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm:ss\");\n  const jsonStr = JSON.stringify(obj);\n  const last = sh.getLastRow();\n  if (last >= 2) {\n    const keys = sh.getRange(2, 1, last - 1, 1).getValues();\n    for (let i = 0; i < keys.length; i++) {\n      if (String(keys[i][0] || \"\").trim().toLowerCase() === kLow) {\n        sh.getRange(i + 2, 1, 1, 3).setValues([[kLow, nowStr, jsonStr]]);\n        return;\n      }\n    }\n  }\n  sh.appendRow([kLow, nowStr, jsonStr]);\n}\n\nfunction deleteJsonRow_(sheetName, key) {\n  const sh = getOrCreateSheet_(sheetName, [\"Key\", \"Updated\", \"JsonData\"]);\n  const kLow = String(key || \"\").trim().toLowerCase();\n  const last = sh.getLastRow();\n  if (last < 2) return;\n  const keys = sh.getRange(2, 1, last - 1, 1).getValues();\n  for (let i = keys.length - 1; i >= 0; i--) {\n    if (String(keys[i][0] || \"\").trim().toLowerCase() === kLow) {\n      sh.deleteRow(i + 2);\n    }\n  }\n}\n\nfunction jsonOut_(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction verifyProof_(proof, userNorm, requireAdmin) {\n  if (!proof || !userNorm) return { ok: false, error: \"Thiếu thông tin xác thực.\" };\n  const props = PropertiesService.getScriptProperties();\n  const savedHash = props.getProperty(PROP_ADMIN_HASH) || \"\";\n  const gotHash = sha256Hex_(proof);\n  const uLow = String(userNorm || \"\").trim().toLowerCase();\n\n  // Tự động gắn khóa xác thực Admin trong lần kết nối đầu tiên của npc\\HoangTB\n  if (!savedHash) {\n    if (uLow === \"npc\\\\hoangtb\") {\n      props.setProperty(PROP_ADMIN_HASH, gotHash);\n    } else {\n      return { ok: false, error: \"Admin (npc\\\\HoangTB) cần bấm 'Lưu & Kiểm tra' 1 lần đầu tiên để kích hoạt Google Sheets.\" };\n    }\n  } else if (gotHash !== savedHash) {\n    return { ok: false, error: \"Xác thực không hợp lệ (mã bảo mật không khớp phiên bản data.enc hiện tại).\" };\n  }\n\n  if (requireAdmin) {\n    if (uLow === \"npc\\\\hoangtb\") return { ok: true, uNorm: uLow, isAdmin: true };\n    const users = readJsonMap_(SH_USERS);\n    const rec = users[uLow];\n    if (rec && rec.role === \"admin\" && rec.status !== \"blocked\") {\n      return { ok: true, uNorm: uLow, isAdmin: true };\n    }\n    return { ok: false, error: \"Chỉ Quản trị viên (Admin) mới được thực hiện thao tác này.\" };\n  }\n  return { ok: true, uNorm: uLow };\n}\n\nfunction doGet(e) {\n  try {\n    const p = (e && e.parameter) || {};\n    const action = String(p.action || \"status\").trim();\n\n    if (action === \"status\") {\n      return jsonOut_({ ok: true, configured: true, backend: \"google_sheets\", pdfEnabled: true, ts: new Date().toISOString() });\n    }\n\n    if (action === \"auth_lookup\" || action === \"lookup_user\") {\n      const uNorm = String(p.u || \"\").trim().toLowerCase();\n      if (!uNorm) return jsonOut_({ ok: false, error: \"Thiếu tên tài khoản.\" });\n      const users = readJsonMap_(SH_USERS);\n      if (users[uNorm]) return jsonOut_({ ok: true, found: true, pending: false, user: users[uNorm] });\n      const pends = readJsonMap_(SH_PENDING);\n      if (pends[uNorm]) return jsonOut_({ ok: true, found: false, pending: true });\n      return jsonOut_({ ok: true, found: false, pending: false });\n    }\n\n    if (action === \"admin_list\") {\n      const auth = verifyProof_(p.proof, p.user, true);\n      if (!auth.ok) return jsonOut_({ ok: false, error: auth.error });\n      const usersMap = readJsonMap_(SH_USERS);\n      const pendsMap = readJsonMap_(SH_PENDING);\n      return jsonOut_({\n        ok: true,\n        users: Object.keys(usersMap).map(function (k) { return usersMap[k]; }),\n        pending: Object.keys(pendsMap).map(function (k) { return pendsMap[k]; }),\n      });\n    }\n\n    if (action === \"shared\") {\n      const auth = verifyProof_(p.proof, p.user, false);\n      if (!auth.ok) return jsonOut_({ ok: false, error: auth.error });\n      const sharedMap = readJsonMap_(SH_SHARED);\n      const cur = sharedMap[\"shared_state\"];\n      if (!cur || !cur.enc) return jsonOut_({ ok: true, empty: true });\n      return jsonOut_({ ok: true, empty: false, enc: cur.enc, updated: cur.updated || \"\" });\n    }\n\n    if (action === \"pdf_keys\") {\n      const auth = verifyProof_(p.proof, p.user, false);\n      if (!auth.ok) return jsonOut_({ ok: false, error: auth.error });\n      const pdfMap = readJsonMap_(SH_PDFS);\n      const keys = Object.keys(pdfMap);\n      return jsonOut_({ ok: true, count: keys.length, keys: keys });\n    }\n\n    if (action === \"get_pdf\") {\n      const auth = verifyProof_(p.proof, p.user, false);\n      if (!auth.ok) return jsonOut_({ ok: false, error: auth.error });\n      const k = String(p.key || \"\").trim().toLowerCase();\n      if (!k) return jsonOut_({ ok: false, error: \"Thiếu khóa văn bản.\" });\n      const pdfMap = readJsonMap_(SH_PDFS);\n      const rec = pdfMap[k];\n      if (!rec || !rec.fileId) return jsonOut_({ ok: true, found: false });\n      try {\n        const file = DriveApp.getFileById(rec.fileId);\n        if (!file || file.isTrashed()) return jsonOut_({ ok: true, found: false });\n        const bytes = file.getBlob().getBytes();\n        return jsonOut_({\n          ok: true,\n          found: true,\n          fileName: rec.name || file.getName() || \"vanban.pdf\",\n          size: bytes.length,\n          pdfBase64: Utilities.base64Encode(bytes),\n        });\n      } catch (fe) {\n        return jsonOut_({ ok: true, found: false, note: String(fe && fe.message ? fe.message : fe) });\n      }\n    }\n\n    return jsonOut_({ ok: false, error: \"Không hỗ trợ action: \" + action });\n  } catch (err) {\n    return jsonOut_({ ok: false, error: String(err && err.message ? err.message : err) });\n  }\n}\n\nfunction doPost(e) {\n  const lock = LockService.getScriptLock();\n  try {\n    lock.waitLock(12000);\n    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : \"{}\";\n    const body = JSON.parse(raw);\n    const action = String(body.action || \"\").trim();\n\n    if (action === \"register\") {\n      const req = body.reqObj || {};\n      const u = String(req.u || \"\").trim();\n      const uNorm = u.toLowerCase();\n      const name = String(req.name || \"\").trim();\n      if (!u || /\\s/.test(u) || !name || !req.pubJwk || !req.encPriv) {\n        return jsonOut_({ ok: false, error: \"Thông tin đăng ký không hợp lệ.\" });\n      }\n      if (uNorm === \"npc\\\\hoangtb\") {\n        return jsonOut_({ ok: false, error: \"Tên tài khoản này đã được sử dụng.\" });\n      }\n      const users = readJsonMap_(SH_USERS);\n      if (users[uNorm] && users[uNorm].status === \"active\") {\n        return jsonOut_({ ok: false, error: \"Tài khoản này đã tồn tại và đang hoạt động.\" });\n      }\n      upsertJsonRow_(SH_PENDING, uNorm, {\n        u: u,\n        u_norm: uNorm,\n        name: name,\n        pubJwk: req.pubJwk,\n        encPriv: req.encPriv,\n        ts: req.ts || Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\"),\n        status: \"pending\",\n      });\n      return jsonOut_({ ok: true, message: \"Đã gửi yêu cầu đăng ký tự động tới Quản trị viên!\" });\n    }\n\n    const auth = verifyProof_(body.authProof, body.authUser, action.indexOf(\"admin_\") === 0 || action === \"bind_admin\");\n    if (!auth.ok) return jsonOut_({ ok: false, error: auth.error });\n\n    if (action === \"bind_admin\") {\n      // Cho phép Admin cập nhật lại khóa xác thực khi đóng gói lại data.enc\n      if (auth.uNorm === \"npc\\\\hoangtb\") {\n        PropertiesService.getScriptProperties().setProperty(PROP_ADMIN_HASH, sha256Hex_(body.authProof));\n      }\n      return jsonOut_({ ok: true, bound: true });\n    }\n\n    if (action === \"admin_approve\") {\n      const rec = body.userRec || {};\n      const uNorm = String(rec.u_norm || \"\").trim().toLowerCase();\n      if (!uNorm) return jsonOut_({ ok: false, error: \"Thiếu thông tin tài khoản phê duyệt.\" });\n      const pends = readJsonMap_(SH_PENDING);\n      const pend = pends[uNorm] || {};\n      const merged = Object.assign({}, rec, {\n        u_norm: uNorm,\n        encPriv: rec.encPriv || pend.encPriv || null,\n        pubJwk: rec.pubJwk || pend.pubJwk || null,\n        status: rec.status || \"active\",\n        approvedBy: auth.uNorm,\n        approvedAt: Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\"),\n      });\n      upsertJsonRow_(SH_USERS, uNorm, merged);\n      deleteJsonRow_(SH_PENDING, uNorm);\n      const uM = readJsonMap_(SH_USERS), pM = readJsonMap_(SH_PENDING);\n      return jsonOut_({ ok: true, user: merged, users: Object.keys(uM).map(function (k) { return uM[k]; }), pending: Object.keys(pM).map(function (k) { return pM[k]; }) });\n    }\n\n    if (action === \"admin_reject\") {\n      const uNorm = String(body.u_norm || \"\").trim().toLowerCase();\n      deleteJsonRow_(SH_PENDING, uNorm);\n      const uM = readJsonMap_(SH_USERS), pM = readJsonMap_(SH_PENDING);\n      return jsonOut_({ ok: true, users: Object.keys(uM).map(function (k) { return uM[k]; }), pending: Object.keys(pM).map(function (k) { return pM[k]; }) });\n    }\n\n    if (action === \"admin_upsert_user\") {\n      const rec = body.userRec || {};\n      const uNorm = String(rec.u_norm || \"\").trim().toLowerCase();\n      if (!uNorm) return jsonOut_({ ok: false, error: \"Thiếu u_norm.\" });\n      const users = readJsonMap_(SH_USERS);\n      const prev = users[uNorm] || {};\n      const merged = Object.assign({}, prev, rec, {\n        u_norm: uNorm,\n        updated: Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\"),\n      });\n      if (uNorm === \"npc\\\\hoangtb\") { merged.role = \"admin\"; merged.status = \"active\"; }\n      upsertJsonRow_(SH_USERS, uNorm, merged);\n      deleteJsonRow_(SH_PENDING, uNorm);\n      const uM = readJsonMap_(SH_USERS), pM = readJsonMap_(SH_PENDING);\n      return jsonOut_({ ok: true, user: merged, users: Object.keys(uM).map(function (k) { return uM[k]; }), pending: Object.keys(pM).map(function (k) { return pM[k]; }) });\n    }\n\n    if (action === \"admin_delete_user\") {\n      const uNorm = String(body.u_norm || \"\").trim().toLowerCase();\n      if (!uNorm || uNorm === \"npc\\\\hoangtb\") return jsonOut_({ ok: false, error: \"Không thể xóa Admin gốc.\" });\n      deleteJsonRow_(SH_USERS, uNorm);\n      const uM = readJsonMap_(SH_USERS), pM = readJsonMap_(SH_PENDING);\n      return jsonOut_({ ok: true, users: Object.keys(uM).map(function (k) { return uM[k]; }), pending: Object.keys(pM).map(function (k) { return pM[k]; }) });\n    }\n\n    if (action === \"self_change_pw\" || action === \"update_self\") {\n      const upd = body.userRec || {};\n      if (String(upd.u_norm || \"\").trim().toLowerCase() !== auth.uNorm) {\n        return jsonOut_({ ok: false, error: \"Chỉ được đổi mật khẩu của chính bạn.\" });\n      }\n      const users = readJsonMap_(SH_USERS);\n      const prev = users[auth.uNorm] || {};\n      const merged = Object.assign({}, prev, {\n        u: upd.u || prev.u || auth.uNorm,\n        u_norm: auth.uNorm,\n        name: prev.name || upd.name || auth.uNorm,\n        role: prev.role || upd.role || \"user\",\n        status: prev.status || \"active\",\n        perms: prev.perms || upd.perms || [],\n        mode: \"direct\",\n        salt: upd.salt,\n        iv: upd.iv,\n        wdek: upd.wdek,\n        iters: upd.iters || 200000,\n        updated: Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\"),\n      });\n      upsertJsonRow_(SH_USERS, auth.uNorm, merged);\n      return jsonOut_({ ok: true });\n    }\n\n    if (action === \"save_shared\") {\n      if (!body.enc || !body.enc.iv || !body.enc.ct) return jsonOut_({ ok: false, error: \"Thiếu dữ liệu mã hóa.\" });\n      upsertJsonRow_(SH_SHARED, \"shared_state\", {\n        enc: body.enc,\n        updated: Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\"),\n        by: auth.uNorm,\n      });\n      return jsonOut_({ ok: true });\n    }\n\n    if (action === \"upload_pdf\") {\n      const k = String(body.key || \"\").trim().toLowerCase();\n      const b64 = String(body.pdfBase64 || \"\").replace(/\\s+/g, \"\");\n      if (!k || b64.length < 80) return jsonOut_({ ok: false, error: \"Thiếu dữ liệu PDF.\" });\n      if (b64.length > 24000000) return jsonOut_({ ok: false, error: \"File PDF vượt giới hạn 18MB.\" });\n      const pdfMap = readJsonMap_(SH_PDFS);\n      if (pdfMap[k] && pdfMap[k].fileId && !body.overwrite) {\n        try {\n          const ex = DriveApp.getFileById(pdfMap[k].fileId);\n          if (ex && !ex.isTrashed()) return jsonOut_({ ok: true, existed: true, fileId: pdfMap[k].fileId });\n        } catch (e) {}\n      }\n      const bytes = Utilities.base64Decode(b64);\n      const safeName = String(body.fileName || (body.skh || k) + \".pdf\").replace(/[\\\\/:*?\"<>|]+/g, \"_\").slice(0, 120);\n      const blob = Utilities.newBlob(bytes, \"application/pdf\", safeName);\n      const folder = getOrCreatePdfFolder_();\n      const created = folder.createFile(blob);\n      upsertJsonRow_(SH_PDFS, k, {\n        fileId: created.getId(),\n        name: safeName,\n        size: bytes.length,\n        skh: String(body.skh || \"\"),\n        year: String(body.year || \"\"),\n        by: auth.uNorm,\n        updated: Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\"),\n      });\n      return jsonOut_({ ok: true, existed: false, fileId: created.getId(), size: bytes.length });\n    }\n\n    return jsonOut_({ ok: false, error: \"Không hỗ trợ action: \" + action });\n  } catch (err) {\n    return jsonOut_({ ok: false, error: String(err && err.message ? err.message : err) });\n  } finally {\n    try { lock.releaseLock(); } catch (e) {}\n  }\n}\n\nfunction resetAdminKey() {\n  PropertiesService.getScriptProperties().deleteProperty(PROP_ADMIN_HASH);\n}\n";
+window.__GAS_CODE_TEMPLATE__ = "// =========================================================================\n// GOOGLE APPS SCRIPT — ĐỒNG BỘ TÀI KHOẢN & PHÊ DUYỆT TỰ ĐỘNG (THƯ VIỆN VB ĐLBL)\n// Cách cài (chỉ làm 1 lần — 1 phút):\n// 1. Mở Google Sheets mới (https://sheets.new), đặt tên: \"QL_TaiKhoan_ThuVienVB_DLBL\"\n// 2. Chọn menu: Tiện ích mở rộng (Extensions) -> Apps Script\n// 3. Xóa hết nội dung cũ, dán toàn bộ đoạn mã này vào rồi bấm Lưu (Ctrl+S)\n// 4. Chọn: Triển khai (Deploy) -> Tùy chọn triển khai mới (New deployment)\n//    - Chọn loại: Ứng dụng web (Web app)\n//    - Thực thi với tư cách: Tôi (Me)\n//    - Ai có quyền truy cập: Bất kỳ ai (Anyone)\n//    -> Bấm Triển khai -> Cấp quyền -> Copy link dạng https://script.google.com/macros/s/.../exec\n// 5. Dán link đó vào mục Quản trị & Phân quyền trên web (hoặc gửi để gắn mặc định vào web)!\n// =========================================================================\n\nconst SH_USERS = \"Users\";\nconst SH_PENDING = \"Pending\";\nconst SH_SHARED = \"Shared\";\nconst SH_PDFS = \"PdfIndex\";\nconst PROP_ADMIN_HASH = \"DLBL_TVVB_ADMIN_PROOF_HASH\";\nconst PROP_PDF_FOLDER = \"DLBL_TVVB_PDF_FOLDER_ID\";\nconst PDF_FOLDER_NAME = \"DLBL_ThuVien_PDF_Cache\";\n\nfunction getOrCreatePdfFolder_() {\n  const props = PropertiesService.getScriptProperties();\n  const savedId = props.getProperty(PROP_PDF_FOLDER) || \"\";\n  if (savedId) {\n    try {\n      const f = DriveApp.getFolderById(savedId);\n      if (f && !f.isTrashed()) return f;\n    } catch (e) {}\n  }\n  const it = DriveApp.getFoldersByName(PDF_FOLDER_NAME);\n  let folder = it.hasNext() ? it.next() : DriveApp.createFolder(PDF_FOLDER_NAME);\n  props.setProperty(PROP_PDF_FOLDER, folder.getId());\n  return folder;\n}\n\nfunction sha256Hex_(str) {\n  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(str || \"\"), Utilities.Charset.UTF_8);\n  return bytes.map(function (b) {\n    const v = b < 0 ? b + 256 : b;\n    return (v < 16 ? \"0\" : \"\") + v.toString(16);\n  }).join(\"\");\n}\n\nfunction getOrCreateSheet_(name, headers) {\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  let sh = ss.getSheetByName(name);\n  if (!sh) {\n    sh = ss.insertSheet(name);\n    sh.appendRow(headers);\n    sh.getRange(1, 1, 1, headers.length).setFontWeight(\"bold\");\n  }\n  return sh;\n}\n\nfunction readJsonMap_(sheetName) {\n  const sh = getOrCreateSheet_(sheetName, [\"Key\", \"Updated\", \"JsonData\"]);\n  const last = sh.getLastRow();\n  const map = {};\n  if (last < 2) return map;\n  const vals = sh.getRange(2, 1, last - 1, 3).getValues();\n  for (let i = 0; i < vals.length; i++) {\n    const k = String(vals[i][0] || \"\").trim().toLowerCase();\n    const raw = String(vals[i][2] || \"\").trim();\n    if (!k || !raw) continue;\n    try { map[k] = JSON.parse(raw); } catch (e) {}\n  }\n  return map;\n}\n\nfunction upsertJsonRow_(sheetName, key, obj) {\n  const sh = getOrCreateSheet_(sheetName, [\"Key\", \"Updated\", \"JsonData\"]);\n  const kLow = String(key || \"\").trim().toLowerCase();\n  const nowStr = Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm:ss\");\n  const jsonStr = JSON.stringify(obj);\n  const last = sh.getLastRow();\n  if (last >= 2) {\n    const keys = sh.getRange(2, 1, last - 1, 1).getValues();\n    for (let i = 0; i < keys.length; i++) {\n      if (String(keys[i][0] || \"\").trim().toLowerCase() === kLow) {\n        sh.getRange(i + 2, 1, 1, 3).setValues([[kLow, nowStr, jsonStr]]);\n        return;\n      }\n    }\n  }\n  sh.appendRow([kLow, nowStr, jsonStr]);\n}\n\nfunction deleteJsonRow_(sheetName, key) {\n  const sh = getOrCreateSheet_(sheetName, [\"Key\", \"Updated\", \"JsonData\"]);\n  const kLow = String(key || \"\").trim().toLowerCase();\n  const last = sh.getLastRow();\n  if (last < 2) return;\n  const keys = sh.getRange(2, 1, last - 1, 1).getValues();\n  for (let i = keys.length - 1; i >= 0; i--) {\n    if (String(keys[i][0] || \"\").trim().toLowerCase() === kLow) {\n      sh.deleteRow(i + 2);\n    }\n  }\n}\n\nfunction jsonOut_(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction verifyProof_(proof, userNorm, requireAdmin) {\n  if (!proof || !userNorm) return { ok: false, error: \"Thiếu thông tin xác thực.\" };\n  const props = PropertiesService.getScriptProperties();\n  const savedHash = props.getProperty(PROP_ADMIN_HASH) || \"\";\n  const gotHash = sha256Hex_(proof);\n  const uLow = String(userNorm || \"\").trim().toLowerCase();\n\n  // Tự động gắn khóa xác thực Admin trong lần kết nối đầu tiên của npc\\HoangTB\n  if (!savedHash) {\n    if (uLow === \"npc\\\\hoangtb\") {\n      props.setProperty(PROP_ADMIN_HASH, gotHash);\n    } else {\n      return { ok: false, error: \"Admin (npc\\\\HoangTB) cần bấm 'Lưu & Kiểm tra' 1 lần đầu tiên để kích hoạt Google Sheets.\" };\n    }\n  } else if (gotHash !== savedHash) {\n    return { ok: false, error: \"Xác thực không hợp lệ (mã bảo mật không khớp phiên bản data.enc hiện tại).\" };\n  }\n\n  if (requireAdmin) {\n    if (uLow === \"npc\\\\hoangtb\") return { ok: true, uNorm: uLow, isAdmin: true };\n    const users = readJsonMap_(SH_USERS);\n    const rec = users[uLow];\n    if (rec && rec.role === \"admin\" && rec.status !== \"blocked\") {\n      return { ok: true, uNorm: uLow, isAdmin: true };\n    }\n    return { ok: false, error: \"Chỉ Quản trị viên (Admin) mới được thực hiện thao tác này.\" };\n  }\n  return { ok: true, uNorm: uLow };\n}\n\nfunction doGet(e) {\n  try {\n    const p = (e && e.parameter) || {};\n    const action = String(p.action || \"status\").trim();\n\n    if (action === \"status\") {\n      return jsonOut_({ ok: true, configured: true, backend: \"google_sheets\", pdfEnabled: true, chunkShared: true, ts: new Date().toISOString() });\n    }\n\n    if (action === \"auth_lookup\" || action === \"lookup_user\") {\n      const uNorm = String(p.u || \"\").trim().toLowerCase();\n      if (!uNorm) return jsonOut_({ ok: false, error: \"Thiếu tên tài khoản.\" });\n      const users = readJsonMap_(SH_USERS);\n      if (users[uNorm]) return jsonOut_({ ok: true, found: true, pending: false, user: users[uNorm] });\n      const pends = readJsonMap_(SH_PENDING);\n      if (pends[uNorm]) return jsonOut_({ ok: true, found: false, pending: true });\n      return jsonOut_({ ok: true, found: false, pending: false });\n    }\n\n    if (action === \"admin_list\") {\n      const auth = verifyProof_(p.proof, p.user, true);\n      if (!auth.ok) return jsonOut_({ ok: false, error: auth.error });\n      const usersMap = readJsonMap_(SH_USERS);\n      const pendsMap = readJsonMap_(SH_PENDING);\n      return jsonOut_({\n        ok: true,\n        users: Object.keys(usersMap).map(function (k) { return usersMap[k]; }),\n        pending: Object.keys(pendsMap).map(function (k) { return pendsMap[k]; }),\n      });\n    }\n\n    if (action === \"shared\") {\n      const auth = verifyProof_(p.proof, p.user, false);\n      if (!auth.ok) return jsonOut_({ ok: false, error: auth.error });\n      const sh = getOrCreateSheet_(SH_SHARED, [\"Key\", \"Updated\", \"JsonData\"]);\n      const last = sh.getLastRow();\n      if (last < 2) return jsonOut_({ ok: true, empty: true });\n      const vals = sh.getRange(2, 1, last - 1, 3).getValues();\n      const rawMap = {};\n      for (let i = 0; i < vals.length; i++) {\n        const k = String(vals[i][0] || \"\").trim().toLowerCase();\n        if (k) rawMap[k] = String(vals[i][2] || \"\");\n      }\n      if (!rawMap[\"shared_state\"]) return jsonOut_({ ok: true, empty: true });\n      let cur = null;\n      try { cur = JSON.parse(rawMap[\"shared_state\"]); } catch (e) { return jsonOut_({ ok: true, empty: true }); }\n      if (cur && cur.chunked && cur.chunks > 0) {\n        let ct = \"\";\n        for (let ci = 0; ci < cur.chunks; ci++) {\n          const part = rawMap[\"shared_state__\" + ci];\n          if (part === undefined) return jsonOut_({ ok: false, error: \"Thiếu mảnh dữ liệu Shared #\" + ci });\n          ct += part;\n        }\n        return jsonOut_({\n          ok: true,\n          empty: false,\n          enc: { iv: cur.iv, ct: ct, gz: cur.gz || 0 },\n          updated: cur.updated || \"\",\n        });\n      }\n      if (!cur || !cur.enc) return jsonOut_({ ok: true, empty: true });\n      return jsonOut_({ ok: true, empty: false, enc: cur.enc, updated: cur.updated || \"\" });\n    }\n\n    if (action === \"pdf_keys\") {\n      const auth = verifyProof_(p.proof, p.user, false);\n      if (!auth.ok) return jsonOut_({ ok: false, error: auth.error });\n      const pdfMap = readJsonMap_(SH_PDFS);\n      const keys = Object.keys(pdfMap);\n      return jsonOut_({ ok: true, count: keys.length, keys: keys });\n    }\n\n    if (action === \"get_pdf\") {\n      const auth = verifyProof_(p.proof, p.user, false);\n      if (!auth.ok) return jsonOut_({ ok: false, error: auth.error });\n      const k = String(p.key || \"\").trim().toLowerCase();\n      if (!k) return jsonOut_({ ok: false, error: \"Thiếu khóa văn bản.\" });\n      const pdfMap = readJsonMap_(SH_PDFS);\n      const rec = pdfMap[k];\n      if (!rec || !rec.fileId) return jsonOut_({ ok: true, found: false });\n      try {\n        const file = DriveApp.getFileById(rec.fileId);\n        if (!file || file.isTrashed()) return jsonOut_({ ok: true, found: false });\n        const bytes = file.getBlob().getBytes();\n        return jsonOut_({\n          ok: true,\n          found: true,\n          fileName: rec.name || file.getName() || \"vanban.pdf\",\n          size: bytes.length,\n          pdfBase64: Utilities.base64Encode(bytes),\n        });\n      } catch (fe) {\n        return jsonOut_({ ok: true, found: false, note: String(fe && fe.message ? fe.message : fe) });\n      }\n    }\n\n    return jsonOut_({ ok: false, error: \"Không hỗ trợ action: \" + action });\n  } catch (err) {\n    return jsonOut_({ ok: false, error: String(err && err.message ? err.message : err) });\n  }\n}\n\nfunction doPost(e) {\n  const lock = LockService.getScriptLock();\n  try {\n    lock.waitLock(12000);\n    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : \"{}\";\n    const body = JSON.parse(raw);\n    const action = String(body.action || \"\").trim();\n\n    if (action === \"register\") {\n      const req = body.reqObj || {};\n      const u = String(req.u || \"\").trim();\n      const uNorm = u.toLowerCase();\n      const name = String(req.name || \"\").trim();\n      if (!u || /\\s/.test(u) || !name || !req.pubJwk || !req.encPriv) {\n        return jsonOut_({ ok: false, error: \"Thông tin đăng ký không hợp lệ.\" });\n      }\n      if (uNorm === \"npc\\\\hoangtb\") {\n        return jsonOut_({ ok: false, error: \"Tên tài khoản này đã được sử dụng.\" });\n      }\n      const users = readJsonMap_(SH_USERS);\n      if (users[uNorm] && users[uNorm].status === \"active\") {\n        return jsonOut_({ ok: false, error: \"Tài khoản này đã tồn tại và đang hoạt động.\" });\n      }\n      upsertJsonRow_(SH_PENDING, uNorm, {\n        u: u,\n        u_norm: uNorm,\n        name: name,\n        pubJwk: req.pubJwk,\n        encPriv: req.encPriv,\n        ts: req.ts || Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\"),\n        status: \"pending\",\n      });\n      return jsonOut_({ ok: true, message: \"Đã gửi yêu cầu đăng ký tự động tới Quản trị viên!\" });\n    }\n\n    const auth = verifyProof_(body.authProof, body.authUser, action.indexOf(\"admin_\") === 0 || action === \"bind_admin\");\n    if (!auth.ok) return jsonOut_({ ok: false, error: auth.error });\n\n    if (action === \"bind_admin\") {\n      // Cho phép Admin cập nhật lại khóa xác thực khi đóng gói lại data.enc\n      if (auth.uNorm === \"npc\\\\hoangtb\") {\n        PropertiesService.getScriptProperties().setProperty(PROP_ADMIN_HASH, sha256Hex_(body.authProof));\n      }\n      return jsonOut_({ ok: true, bound: true });\n    }\n\n    if (action === \"admin_approve\") {\n      const rec = body.userRec || {};\n      const uNorm = String(rec.u_norm || \"\").trim().toLowerCase();\n      if (!uNorm) return jsonOut_({ ok: false, error: \"Thiếu thông tin tài khoản phê duyệt.\" });\n      const pends = readJsonMap_(SH_PENDING);\n      const pend = pends[uNorm] || {};\n      const merged = Object.assign({}, rec, {\n        u_norm: uNorm,\n        encPriv: rec.encPriv || pend.encPriv || null,\n        pubJwk: rec.pubJwk || pend.pubJwk || null,\n        status: rec.status || \"active\",\n        approvedBy: auth.uNorm,\n        approvedAt: Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\"),\n      });\n      upsertJsonRow_(SH_USERS, uNorm, merged);\n      deleteJsonRow_(SH_PENDING, uNorm);\n      const uM = readJsonMap_(SH_USERS), pM = readJsonMap_(SH_PENDING);\n      return jsonOut_({ ok: true, user: merged, users: Object.keys(uM).map(function (k) { return uM[k]; }), pending: Object.keys(pM).map(function (k) { return pM[k]; }) });\n    }\n\n    if (action === \"admin_reject\") {\n      const uNorm = String(body.u_norm || \"\").trim().toLowerCase();\n      deleteJsonRow_(SH_PENDING, uNorm);\n      const uM = readJsonMap_(SH_USERS), pM = readJsonMap_(SH_PENDING);\n      return jsonOut_({ ok: true, users: Object.keys(uM).map(function (k) { return uM[k]; }), pending: Object.keys(pM).map(function (k) { return pM[k]; }) });\n    }\n\n    if (action === \"admin_upsert_user\") {\n      const rec = body.userRec || {};\n      const uNorm = String(rec.u_norm || \"\").trim().toLowerCase();\n      if (!uNorm) return jsonOut_({ ok: false, error: \"Thiếu u_norm.\" });\n      const users = readJsonMap_(SH_USERS);\n      const prev = users[uNorm] || {};\n      const merged = Object.assign({}, prev, rec, {\n        u_norm: uNorm,\n        updated: Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\"),\n      });\n      if (uNorm === \"npc\\\\hoangtb\") { merged.role = \"admin\"; merged.status = \"active\"; }\n      upsertJsonRow_(SH_USERS, uNorm, merged);\n      deleteJsonRow_(SH_PENDING, uNorm);\n      const uM = readJsonMap_(SH_USERS), pM = readJsonMap_(SH_PENDING);\n      return jsonOut_({ ok: true, user: merged, users: Object.keys(uM).map(function (k) { return uM[k]; }), pending: Object.keys(pM).map(function (k) { return pM[k]; }) });\n    }\n\n    if (action === \"admin_delete_user\") {\n      const uNorm = String(body.u_norm || \"\").trim().toLowerCase();\n      if (!uNorm || uNorm === \"npc\\\\hoangtb\") return jsonOut_({ ok: false, error: \"Không thể xóa Admin gốc.\" });\n      deleteJsonRow_(SH_USERS, uNorm);\n      const uM = readJsonMap_(SH_USERS), pM = readJsonMap_(SH_PENDING);\n      return jsonOut_({ ok: true, users: Object.keys(uM).map(function (k) { return uM[k]; }), pending: Object.keys(pM).map(function (k) { return pM[k]; }) });\n    }\n\n    if (action === \"self_change_pw\" || action === \"update_self\") {\n      const upd = body.userRec || {};\n      if (String(upd.u_norm || \"\").trim().toLowerCase() !== auth.uNorm) {\n        return jsonOut_({ ok: false, error: \"Chỉ được đổi mật khẩu của chính bạn.\" });\n      }\n      const users = readJsonMap_(SH_USERS);\n      const prev = users[auth.uNorm] || {};\n      const merged = Object.assign({}, prev, {\n        u: upd.u || prev.u || auth.uNorm,\n        u_norm: auth.uNorm,\n        name: prev.name || upd.name || auth.uNorm,\n        role: prev.role || upd.role || \"user\",\n        status: prev.status || \"active\",\n        perms: prev.perms || upd.perms || [],\n        mode: \"direct\",\n        salt: upd.salt,\n        iv: upd.iv,\n        wdek: upd.wdek,\n        iters: upd.iters || 200000,\n        updated: Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\"),\n      });\n      upsertJsonRow_(SH_USERS, auth.uNorm, merged);\n      return jsonOut_({ ok: true });\n    }\n\n    if (action === \"save_shared\") {\n      if (!body.enc || !body.enc.iv || !body.enc.ct) return jsonOut_({ ok: false, error: \"Thiếu dữ liệu mã hóa.\" });\n      const sh = getOrCreateSheet_(SH_SHARED, [\"Key\", \"Updated\", \"JsonData\"]);\n      const nowFull = Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm:ss\");\n      const nowShort = Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\");\n      const ct = String(body.enc.ct || \"\");\n      const CHUNK_LEN = 40000; // Strictly under Google Sheets 50,000-char cell limit\n      const rows = [[\"Key\", \"Updated\", \"JsonData\"]];\n      if (ct.length <= CHUNK_LEN) {\n        rows.push([\"shared_state\", nowFull, JSON.stringify({ enc: body.enc, updated: nowShort, by: auth.uNorm })]);\n      } else {\n        const nChunks = Math.ceil(ct.length / CHUNK_LEN);\n        rows.push([\"shared_state\", nowFull, JSON.stringify({ chunked: true, chunks: nChunks, iv: body.enc.iv, gz: body.enc.gz || 0, updated: nowShort, by: auth.uNorm })]);\n        for (let ci = 0; ci < nChunks; ci++) {\n          rows.push([\"shared_state__\" + ci, nowFull, ct.slice(ci * CHUNK_LEN, (ci + 1) * CHUNK_LEN)]);\n        }\n      }\n      sh.clearContents();\n      sh.getRange(1, 1, rows.length, 3).setValues(rows);\n      sh.getRange(1, 1, 1, 3).setFontWeight(\"bold\");\n      return jsonOut_({ ok: true, chunks: Math.max(1, rows.length - 2), bytes: ct.length });\n    }\n\n    if (action === \"upload_pdf\") {\n      const k = String(body.key || \"\").trim().toLowerCase();\n      const b64 = String(body.pdfBase64 || \"\").replace(/\\s+/g, \"\");\n      if (!k || b64.length < 80) return jsonOut_({ ok: false, error: \"Thiếu dữ liệu PDF.\" });\n      if (b64.length > 24000000) return jsonOut_({ ok: false, error: \"File PDF vượt giới hạn 18MB.\" });\n      const pdfMap = readJsonMap_(SH_PDFS);\n      if (pdfMap[k] && pdfMap[k].fileId && !body.overwrite) {\n        try {\n          const ex = DriveApp.getFileById(pdfMap[k].fileId);\n          if (ex && !ex.isTrashed()) return jsonOut_({ ok: true, existed: true, fileId: pdfMap[k].fileId });\n        } catch (e) {}\n      }\n      const bytes = Utilities.base64Decode(b64);\n      const safeName = String(body.fileName || (body.skh || k) + \".pdf\").replace(/[\\\\/:*?\"<>|]+/g, \"_\").slice(0, 120);\n      const blob = Utilities.newBlob(bytes, \"application/pdf\", safeName);\n      const folder = getOrCreatePdfFolder_();\n      const created = folder.createFile(blob);\n      upsertJsonRow_(SH_PDFS, k, {\n        fileId: created.getId(),\n        name: safeName,\n        size: bytes.length,\n        skh: String(body.skh || \"\"),\n        year: String(body.year || \"\"),\n        by: auth.uNorm,\n        updated: Utilities.formatDate(new Date(), \"Asia/Ho_Chi_Minh\", \"dd/MM/yyyy HH:mm\"),\n      });\n      return jsonOut_({ ok: true, existed: false, fileId: created.getId(), size: bytes.length });\n    }\n\n    return jsonOut_({ ok: false, error: \"Không hỗ trợ action: \" + action });\n  } catch (err) {\n    return jsonOut_({ ok: false, error: String(err && err.message ? err.message : err) });\n  } finally {\n    try { lock.releaseLock(); } catch (e) {}\n  }\n}\n\nfunction resetAdminKey() {\n  PropertiesService.getScriptProperties().deleteProperty(PROP_ADMIN_HASH);\n}\n";
 const LS_GAS_URL = "dlbl_tv_gas_url_v1";
 const API_STATE_URL = "./api/state";
 let CLOUD_BACKEND = "";
 let CLOUD_PDF_ENABLED = false;
+let CLOUD_CHUNK_SHARED = false;
 let CLOUD_PDF_KEYS = new Set();
 let CLOUD_LAST_OK = "";
 let CLOUD_LAST_ERR = "";
+
+// Quota-safe localStorage writer: automatically compacts cached PDF fulltext if Chrome's 5MB limit is reached
+function safeLsSet(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (e) {
+    try {
+      const rawCm = localStorage.getItem(LS_DOC_CUSTOM);
+      if (rawCm) {
+        const parsed = JSON.parse(rawCm);
+        const compact = {};
+        Object.entries(parsed || {}).forEach(([k, v]) => {
+          if (!v) return;
+          compact[k] = v.fulltext && v.fulltext.length > 1800 ? { ...v, fulltext: v.fulltext.slice(0, 1800) } : v;
+        });
+        localStorage.setItem(LS_DOC_CUSTOM, JSON.stringify(compact));
+      }
+      localStorage.setItem(key, value);
+      return true;
+    } catch (e2) {
+      try {
+        // Last resort: trim fulltexts to 800 chars while preserving all id_vb, due_iso, and notes
+        const rawCm2 = localStorage.getItem(LS_DOC_CUSTOM);
+        if (rawCm2 && key !== LS_DOC_CUSTOM) {
+          const parsed2 = JSON.parse(rawCm2);
+          const tiny = {};
+          Object.entries(parsed2 || {}).forEach(([k, v]) => {
+            if (!v) return;
+            tiny[k] = v.fulltext && v.fulltext.length > 800 ? { ...v, fulltext: v.fulltext.slice(0, 800) } : v;
+          });
+          localStorage.setItem(LS_DOC_CUSTOM, JSON.stringify(tiny));
+        }
+        localStorage.setItem(key, value);
+        return true;
+      } catch (e3) {
+        console.warn("safeLsSet failed for", key, e3);
+        return false;
+      }
+    }
+  }
+}
 
 function getGasUrl() {
   const saved = String(localStorage.getItem(LS_GAS_URL) || "").trim();
@@ -1216,8 +1259,8 @@ function getGasUrl() {
 }
 function setGasUrl(u) {
   const clean = String(u || "").trim();
-  if (clean) localStorage.setItem(LS_GAS_URL, clean);
-  else localStorage.removeItem(LS_GAS_URL);
+  if (clean) safeLsSet(LS_GAS_URL, clean);
+  else try { localStorage.removeItem(LS_GAS_URL); } catch {}
 }
 
 async function sha256HexJs(str) {
@@ -1244,18 +1287,22 @@ function updateLoginCloudUi() {
   }
 }
 async function checkCloudStatus() {
-  // 1. Prefer Google Sheets Apps Script URL (exact same approach as dlbl-theodoitonthat!)
+  // 1. Prefer Google Sheets Apps Script URL (with 10s timeout so startup never hangs)
   const gasUrl = getGasUrl();
   if (gasUrl) {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const tm = ctrl ? setTimeout(() => ctrl.abort(), 10000) : null;
     try {
       const sep = gasUrl.includes("?") ? "&" : "?";
-      const r = await fetch(`${gasUrl}${sep}action=status&t=${Date.now()}`, { cache: "no-store" });
+      const r = await fetch(`${gasUrl}${sep}action=status&t=${Date.now()}`, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
+      if (tm) clearTimeout(tm);
       if (r.ok) {
         const j = await r.json();
         if (j && j.ok) {
           CLOUD_ENABLED = true;
           CLOUD_BACKEND = "sheets";
           CLOUD_PDF_ENABLED = !!j.pdfEnabled;
+          CLOUD_CHUNK_SHARED = !!j.chunkShared;
           CLOUD_LAST_OK = new Date().toLocaleTimeString("vi-VN");
           CLOUD_LAST_ERR = "";
           updateLoginCloudUi();
@@ -1264,12 +1311,16 @@ async function checkCloudStatus() {
       }
       CLOUD_LAST_ERR = "Google Sheets phản hồi lỗi HTTP " + r.status;
     } catch (e) {
-      CLOUD_LAST_ERR = String((e && e.message) || e);
+      if (tm) clearTimeout(tm);
+      CLOUD_LAST_ERR = (e && e.name === "AbortError") ? "Google Sheets phản hồi chậm (>10 giây)" : String((e && e.message) || e);
     }
   }
   // 2. Fallback to Vercel Serverless /api/state if configured
   try {
-    const r = await fetch(API_STATE_URL + "?action=status&t=" + Date.now(), { cache: "no-store" });
+    const ctrl2 = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const tm2 = ctrl2 ? setTimeout(() => ctrl2.abort(), 6000) : null;
+    const r = await fetch(API_STATE_URL + "?action=status&t=" + Date.now(), { cache: "no-store", signal: ctrl2 ? ctrl2.signal : undefined });
+    if (tm2) clearTimeout(tm2);
     if (!r.ok) { CLOUD_ENABLED = false; CLOUD_BACKEND = ""; updateLoginCloudUi(); return false; }
     const j = await r.json();
     CLOUD_ENABLED = !!(j && j.ok && j.configured);
@@ -1293,11 +1344,22 @@ async function cloudGet(action, qs) {
       params += `&proof=${encodeURIComponent(ACTIVE_PROOF)}&user=${encodeURIComponent(CURRENT_USER.u_norm)}`;
     }
     params += `&t=${Date.now()}`;
-    const r = await fetch(`${gasUrl}${sep}${params}`, { cache: "no-store" });
-    const j = await r.json().catch(() => ({ ok: false, error: "HTTP " + r.status }));
-    if (!r.ok || !j.ok) { CLOUD_LAST_ERR = j.error || ("HTTP " + r.status); throw new Error(CLOUD_LAST_ERR); }
-    CLOUD_LAST_OK = new Date().toLocaleTimeString("vi-VN"); CLOUD_LAST_ERR = "";
-    return j;
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const getTimeoutMs = action === "get_pdf" ? 40000 : 18000;
+    const tm = ctrl ? setTimeout(() => ctrl.abort(), getTimeoutMs) : null;
+    try {
+      const r = await fetch(`${gasUrl}${sep}${params}`, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
+      if (tm) clearTimeout(tm);
+      const j = await r.json().catch(() => ({ ok: false, error: "HTTP " + r.status }));
+      if (!r.ok || !j.ok) { CLOUD_LAST_ERR = j.error || ("HTTP " + r.status); throw new Error(CLOUD_LAST_ERR); }
+      CLOUD_LAST_OK = new Date().toLocaleTimeString("vi-VN"); CLOUD_LAST_ERR = "";
+      return j;
+    } catch (e) {
+      if (tm) clearTimeout(tm);
+      const em = (e && e.name === "AbortError") ? `Google Sheets phản hồi quá ${Math.round(getTimeoutMs / 1000)} giây` : String((e && e.message) || e);
+      CLOUD_LAST_ERR = em;
+      throw new Error(em);
+    }
   }
   const hdrs = {};
   if (ACTIVE_PROOF && CURRENT_USER) {
@@ -1391,13 +1453,8 @@ async function pullCloudSharedUpdates() {
 }
 async function pushCloudSharedUpdates(note, okToastMsg) {
   if (!CLOUD_ENABLED || !ACTIVE_DEK || !ACTIVE_PROOF) return false;
-  try {
-    const payload = {
-      taskStore: getTaskStore(),
-      docCustom: getDocCustomMap(),
-      syncStore: getSyncStore(),
-    };
-    const rawBytes = new TextEncoder().encode(JSON.stringify(payload));
+  const buildEnc = async (payloadObj) => {
+    const rawBytes = new TextEncoder().encode(JSON.stringify(payloadObj));
     let plainBytes = rawBytes, isGz = 0;
     if (typeof CompressionStream !== "undefined") {
       try {
@@ -1408,7 +1465,32 @@ async function pushCloudSharedUpdates(note, okToastMsg) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const dekKey = await crypto.subtle.importKey("raw", ACTIVE_DEK, { name: "AES-GCM" }, false, ["encrypt"]);
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, dekKey, plainBytes));
-    await cloudPost("save_shared", { enc: { iv: bytesToB64(iv), ct: bytesToB64Fast(ct), gz: isGz }, note: note || "Cap nhat" });
+    return { iv: bytesToB64(iv), ct: bytesToB64Fast(ct), gz: isGz };
+  };
+  try {
+    let docCustomObj = getDocCustomMap();
+    const syncStoreObj = getSyncStore();
+    const taskStoreObj = getTaskStore();
+    let enc = await buildEnc({ taskStore: taskStoreObj, docCustom: docCustomObj, syncStore: syncStoreObj });
+
+    // If Google Apps Script hasn't been redeployed with multi-row chunking yet, stay strictly under Sheets 50,000-char cell limit
+    if (CLOUD_BACKEND === "sheets" && !CLOUD_CHUNK_SHARED && enc.ct.length > 44000) {
+      for (const maxFtLen of [1400, 700, 280, 0]) {
+        const trimmed = {};
+        Object.entries(docCustomObj || {}).forEach(([k, v]) => {
+          if (!v) return;
+          if (maxFtLen === 0) {
+            const { fulltext, ...rest } = v;
+            if (Object.keys(rest).length) trimmed[k] = rest;
+          } else {
+            trimmed[k] = v.fulltext && v.fulltext.length > maxFtLen ? { ...v, fulltext: v.fulltext.slice(0, maxFtLen) } : v;
+          }
+        });
+        enc = await buildEnc({ taskStore: taskStoreObj, docCustom: trimmed, syncStore: syncStoreObj });
+        if (enc.ct.length <= 44000) break;
+      }
+    }
+    await cloudPost("save_shared", { enc, note: note || "Cap nhat" });
     if (okToastMsg) toast(okToastMsg);
     return true;
   } catch (e) {
@@ -1544,11 +1626,11 @@ async function reloadFreshDataFromServer() {
 function getLocalUsers() {
   try { return JSON.parse(localStorage.getItem(LS_USERS) || "[]"); } catch { return []; }
 }
-function saveLocalUsers(list) { localStorage.setItem(LS_USERS, JSON.stringify(list)); }
+function saveLocalUsers(list) { safeLsSet(LS_USERS, JSON.stringify(list)); }
 function getPendingReqs() {
   try { return JSON.parse(localStorage.getItem(LS_PENDING) || "[]"); } catch { return []; }
 }
-function savePendingReqs(list) { localStorage.setItem(LS_PENDING, JSON.stringify(list)); }
+function savePendingReqs(list) { safeLsSet(LS_PENDING, JSON.stringify(list)); }
 
 function getMergedUsers(bakedUsers) {
   const map = new Map();
@@ -1679,7 +1761,7 @@ async function registerAccount() {
     // 2. LOCAL FALLBACK MODE (when GITHUB_TOKEN not yet configured on Vercel)
     const myRegs = JSON.parse(localStorage.getItem(LS_MY_REG) || "{}");
     myRegs[uNorm] = { u, u_norm: uNorm, name, salt: encPriv.salt, iv: encPriv.iv, encPriv: encPriv.ct, iters: 150000 };
-    localStorage.setItem(LS_MY_REG, JSON.stringify(myRegs));
+    safeLsSet(LS_MY_REG, JSON.stringify(myRegs));
 
     const reqObj = { u, u_norm: uNorm, name, pubJwk, encPriv, ts };
     const reqCode = "PCNB-REQ1:" + utf8ToB64(JSON.stringify(reqObj));
@@ -1896,21 +1978,7 @@ function getDocCustomMap() {
 }
 function saveDocCustomMap(m) {
   _docCustomCache = null; _docCustomBySkh = null;
-  try {
-    localStorage.setItem(LS_DOC_CUSTOM, JSON.stringify(m));
-  } catch (e) {
-    // Auto-compact older fulltext entries if approaching browser 5MB quota
-    try {
-      const compact = {};
-      Object.entries(m || {}).forEach(([k, v]) => {
-        if (!v) return;
-        compact[k] = v.fulltext && v.fulltext.length > 3000
-          ? { ...v, fulltext: v.fulltext.slice(0, 3000) }
-          : v;
-      });
-      localStorage.setItem(LS_DOC_CUSTOM, JSON.stringify(compact));
-    } catch (e2) { console.warn("LS_DOC_CUSTOM quota:", e2); }
-  }
+  safeLsSet(LS_DOC_CUSTOM, JSON.stringify(m));
 }
 function findDocCustom(d) {
   const m = getDocCustomMap();
@@ -1923,7 +1991,7 @@ function getTaskStore() {
   try { return JSON.parse(localStorage.getItem(LS_TASK_STORE) || '{"overrides":{},"custom":[]}'); }
   catch { return { overrides: {}, custom: [] }; }
 }
-function saveTaskStore(s) { localStorage.setItem(LS_TASK_STORE, JSON.stringify(s)); }
+function saveTaskStore(s) { safeLsSet(LS_TASK_STORE, JSON.stringify(s)); }
 function docCustomKey(d) { return String(d.id) + "|" + (d.skh || "").trim().toUpperCase(); }
 
 // ===== IN-BROWSER PURE-JS .DOCX / .TXT TEXT EXTRACTOR =====
@@ -3144,7 +3212,7 @@ async function loadDocPdfIntoViewer(d, opts) {
   } else {
     _curPdfState.lastErr = CLOUD_PDF_ENABLED
       ? "Văn bản này chưa được đẩy bản xem PDF lên Google Drive. Quản trị viên có thể mở 1 lần trên máy có D-Office (hoặc bấm Đồng bộ bản xem PDF lên Drive) để mọi máy cùng xem ngay!"
-      : "Trình duyệt này chưa bật Tiện ích cầu nối D-Office (bản 1.5.2) để xem trực tiếp PDF gốc — đang hiển thị bản trình bày trang giấy A4.";
+      : "Trình duyệt này chưa bật Tiện ích cầu nối D-Office (bản 2.0.0) để xem trực tiếp PDF gốc — đang hiển thị bản trình bày trang giấy A4.";
   }
 
   renderPdfModalView();
@@ -3758,7 +3826,7 @@ function requestSinglePcnbBatch(opts) {
 async function scanPcnbReqsFromDoffice() {
   if (_reqScanRunning) return;
   if (!EXT_READY) {
-    toast(`⚠️ Cần bật Tiện ích cầu nối D-Office (bản 1.5.6) và mở tab D-Office để quét tự động ruột PDF ${scopeShortName(st.scope)}!`);
+    toast(`⚠️ Cần bật Tiện ích cầu nối D-Office (bản 2.0.0) và mở tab D-Office để quét tự động ruột PDF ${scopeShortName(st.scope)}!`);
     openSyncModal("sp-online");
     return;
   }
@@ -3849,11 +3917,20 @@ async function scanPcnbReqsFromDoffice() {
       }
     }
 
+    const isVerOlder = (v, minV) => {
+      const a = String(v || "").split(".").map(n => parseInt(n, 10) || 0);
+      const b = String(minV || "").split(".").map(n => parseInt(n, 10) || 0);
+      for (let i = 0; i < 3; i++) {
+        if ((a[i] || 0) < (b[i] || 0)) return true;
+        if ((a[i] || 0) > (b[i] || 0)) return false;
+      }
+      return false;
+    };
     const diagNotes = [];
-    if (seenExtVer && seenExtVer !== "1.5.6") {
-      diagNotes.push(`⚠️ Tiện ích đang ở bản cũ (${esc(seenExtVer)}) — vào chrome://extensions bấm ↻ để lên bản 1.5.6 rồi F5 lại cả 2 tab`);
+    if (seenExtVer && isVerOlder(seenExtVer, "2.0.0")) {
+      diagNotes.push(`⚠️ Tiện ích đang ở bản cũ (${esc(seenExtVer)}) — vào chrome://extensions bấm ↻ để lên bản 2.0.0 rồi F5 lại cả 2 tab`);
     } else if (!seenExtVer && missingQueue.length > totalFtOk) {
-      diagNotes.push(`⚠️ Hãy vào chrome://extensions bấm ↻ cập nhật tiện ích lên bản 1.5.6 rồi F5 lại cả 2 tab`);
+      diagNotes.push(`⚠️ Hãy vào chrome://extensions bấm ↻ cập nhật tiện ích lên bản 2.0.0 rồi F5 lại cả 2 tab`);
     }
     if (allNotFound.length) {
       diagNotes.push(`🔎 Không thấy trên D-Office (${allNotFound.length} VB: ${esc(allNotFound.slice(0, 8).join(", "))}${allNotFound.length > 8 ? ", …" : ""})`);
@@ -3861,7 +3938,7 @@ async function scanPcnbReqsFromDoffice() {
     if (allFailed.length) {
       diagNotes.push(`⚠️ Lỗi tải PDF (${allFailed.length} VB: ${esc(allFailed.slice(0, 6).join(", "))}${allFailed.length > 6 ? ", …" : ""})`);
     }
-    if (!diagNotes.length && lastDiag && totalFtOk === 0) {
+    if (!diagNotes.length && lastDiag && totalFtOk === 0 && missingQueue.length > 0) {
       diagNotes.push(`ℹ️ Chi tiết: ${esc(lastDiag)}`);
     }
     const diagHtml = diagNotes.length ? `<div style="font-size:11.5px;color:#b45309;font-weight:600;margin-top:3px;">${diagNotes.join(" · ")}</div>` : "";
@@ -3873,10 +3950,12 @@ async function scanPcnbReqsFromDoffice() {
         await pushCloudSharedUpdates(`Quet ruot PDF ${scName} +${totalFtOk} FT`, `✅ Đã quét xong +${totalFtOk} ruột PDF ${scName} (📌 ${totalDues} hạn nộp mới) & đồng bộ lên đám mây!`);
       }
       _reqScanBanner = `✅ ${_reqScanStop ? "Đã dừng" : "Hoàn tất"}: Đã đọc thành công <b>+${totalFtOk} ruột PDF ${esc(scName)}</b>${totalNewDocs ? ` · +${totalNewDocs} VB mới` : ""}${totalDues ? ` · 📌 phát hiện ${totalDues} hạn nộp` : ""}!${diagHtml}`;
+    } else if (!missingQueue.length && !_reqScanStop) {
+      _reqScanBanner = `✅ Toàn bộ văn bản ${esc(scName)} trong kỳ đã đọc đủ 100% — chưa có văn bản mới phát sinh trên D-Office.${diagHtml}`;
     } else {
       _reqScanBanner = _reqScanStop
         ? "⏹️ Đã dừng quét."
-        : `ℹ️ Không đọc thêm được PDF chữ mới.${diagHtml || ' (Kiểm tra bản tiện ích 1.5.4 trong chrome://extensions rồi F5 lại cả 2 tab.)'}`;
+        : `ℹ️ Không đọc thêm được PDF chữ mới.${diagHtml || ' (Kiểm tra bản tiện ích 2.0.0 trong chrome://extensions rồi F5 lại cả 2 tab.)'}`;
     }
   } finally {
     _reqScanRunning = false;
@@ -4005,7 +4084,7 @@ function renderReqsTab() {
         </div>
       </td>
     </tr>`;
-  }).join("") : `<tr><td colspan="6" style="text-align:center;padding:32px;color:#64748b;">Không có văn bản PCNB nào khớp bộ lọc hiện tại.</td></tr>`;
+  }).join("") : `<tr><td colspan="6" style="text-align:center;padding:32px;color:#64748b;">Không có văn bản ${esc(scName)} nào khớp bộ lọc hiện tại.</td></tr>`;
 
   el.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
@@ -4605,7 +4684,7 @@ document.getElementById("savePwMod").onclick = async () => {
   const list = getLocalUsers().filter(x => x.u_norm !== CURRENT_USER.u_norm);
   list.push(updated); saveLocalUsers(list);
   CURRENT_USER = updated;
-  if (localStorage.getItem(LS_REMEMBER)) localStorage.setItem(LS_REMEMBER, JSON.stringify({ u: CURRENT_USER.u, p: n1 }));
+  if (localStorage.getItem(LS_REMEMBER)) safeLsSet(LS_REMEMBER, JSON.stringify({ u: CURRENT_USER.u, p: n1 }));
   msg.textContent = CLOUD_ENABLED ? "✅ Đổi mật khẩu thành công trên mọi thiết bị!" : "✅ Đổi mật khẩu thành công trên trình duyệt này!";
   msg.className = "lg-msg ok";
   setTimeout(() => document.getElementById("pwModal").classList.remove("open"), 1100);
@@ -4616,7 +4695,7 @@ function getSyncStore() {
   try { return JSON.parse(localStorage.getItem(LS_SYNC_STORE) || '{"docs":[],"tasks":[]}'); }
   catch { return { docs: [], tasks: [] }; }
 }
-function saveSyncStore(s) { try { localStorage.setItem(LS_SYNC_STORE, JSON.stringify(s)); } catch (e) { console.warn("LS_SYNC_STORE quota:", e); } }
+function saveSyncStore(s) { safeLsSet(LS_SYNC_STORE, JSON.stringify(s)); }
 function canonSkhJs(skh) {
   let s = String(skh || "").trim().toUpperCase().replace(/Ð/g, "Đ").replace(/\s+/g, "").replace(/^0+(\d)/, "$1");
   if (s.includes("-") && s.includes("+")) {
@@ -5691,7 +5770,7 @@ async function syncLiveQlcvFromDoffice(opts) {
   if (!LIB) return;
   if (LIVE_QLCV_STATE.loading) return;
   if (!EXT_READY) {
-    if (!opts.silent) toast("⚠️ Cần bật Tiện ích cầu nối D-Office (bản 1.5.1) và mở tab D-Office để tự động cập nhật tiến độ xử lý!");
+    if (!opts.silent) toast("⚠️ Cần bật Tiện ích cầu nối D-Office (bản 2.0.0) và mở tab D-Office để tự động cập nhật tiến độ xử lý!");
     return;
   }
   window._didAutoQlcvSync = true;
@@ -5808,7 +5887,7 @@ window.addEventListener("message", (ev) => {
 // Ping extension on load
 setTimeout(() => { window.postMessage({ type: "DLBL_EXT_PING" }, window.location.origin); renderExtStatus(); }, 400);
 
-document.getElementById("onSyncNowBtn").onclick = () => {
+document.getElementById("onSyncNowBtn").onclick = async () => {
   const logEl = document.getElementById("onSyncLog");
   const btn = document.getElementById("onSyncNowBtn");
   logEl.classList.add("show");
@@ -5819,48 +5898,80 @@ document.getElementById("onSyncNowBtn").onclick = () => {
   }
   const days = parseInt(document.getElementById("onDaysSel").value, 10) || 30;
   const maxPdfSel = document.getElementById("onMaxPdfSel");
-  const maxPdf = maxPdfSel ? (parseInt(maxPdfSel.value, 10) || 100) : 100;
+  const maxPdfTotal = maxPdfSel ? (parseInt(maxPdfSel.value, 10) || 100) : 100;
   const includeEvnnpc = document.getElementById("onChkEvnnpc") ? document.getElementById("onChkEvnnpc").checked : true;
   const includePcnb = document.getElementById("onChkPcnb").checked;
   const includeDlbl = document.getElementById("onChkDlbl").checked;
   const includePdfFt = document.getElementById("onChkPdfFt") ? document.getElementById("onChkPdfFt").checked : true;
 
-  // Smart skip: collect all docs that ALREADY have extracted full-text so we never re-read the same PDFs!
-  const skipSkhs = [];
-  if (LIB && Array.isArray(LIB.docs)) {
-    for (const d of LIB.docs) {
-      if ((d._cmFt && d._cmFt.length > 30) || (Array.isArray(d.ft) && d.ft.length > 0)) {
-        skipSkhs.push(canonSkhJs(d.skh).replace(/[ÐĐ]/g, "D") + "|" + String(d.year || ""));
-      }
-    }
-  }
+  const CHUNK_PDF = 15;
+  const totalChunks = includePdfFt && maxPdfTotal > 0 ? Math.max(1, Math.ceil(maxPdfTotal / CHUNK_PDF)) : 1;
 
   btn.disabled = true;
-  btn.textContent = "⏳ Đang lấy dữ liệu trực tuyến từ tab D-Office...";
-  logEl.innerHTML = `⏳ Đang kết nối trực tiếp tới phiên D-Office đang mở (lấy văn bản ${days >= 360 ? 'cả năm nay' : days + ' ngày gần nhất'}, tối đa ${maxPdf} PDF chưa có chữ, tự bỏ qua ${skipSkhs.length} VB đã có chữ)...`;
+  let sumNew = 0, sumFt = 0, sumDue = 0, fetchedLast = 0, lastErr = "";
+  try {
+    for (let c = 0; c < totalChunks; c++) {
+      const skipSkhs = [];
+      if (LIB && Array.isArray(LIB.docs)) {
+        for (const d of LIB.docs) {
+          if ((d._cmFt && d._cmFt.length > 30) || (Array.isArray(d.ft) && d.ft.length > 0)) {
+            skipSkhs.push(canonSkhJs(d.skh).replace(/[ÐĐ]/g, "D") + "|" + String(d.year || ""));
+          }
+        }
+      }
+      const thisMax = includePdfFt ? Math.min(CHUNK_PDF, maxPdfTotal - c * CHUNK_PDF) : 0;
+      btn.textContent = totalChunks > 1 ? `⏳ Đang đồng bộ đợt ${c + 1}/${totalChunks}...` : "⏳ Đang lấy dữ liệu từ D-Office...";
+      logEl.innerHTML = `⏳ Đang kết nối phiên D-Office — <b>đợt ${c + 1}/${totalChunks}</b> (${days >= 360 ? 'cả năm nay' : days + ' ngày'}, đọc ${thisMax} PDF chưa có chữ · đã có sẵn ${skipSkhs.length} VB · đợt này đã thêm +${sumNew} VB, +${sumFt} PDF)...`;
 
-  const reqId = "on_" + Date.now();
-  const waitMs = Math.min(600000, Math.max(60000, maxPdf * 1500));
-  const timer = setTimeout(() => {
-    window.removeEventListener("message", onRes);
-    btn.disabled = false; btn.textContent = "⚡ Gọi đồng bộ qua Tiện ích mở rộng";
-    logEl.innerHTML = "❌ Quá thời gian chờ phản hồi từ D-Office. Hãy kiểm tra tab D-Office đã đăng nhập chưa và thử bấm F5 tải lại tab D-Office.";
-  }, waitMs);
+      const res = await new Promise((resolve) => {
+        const reqId = "on_" + Date.now() + "_" + c;
+        const timer = setTimeout(() => {
+          window.removeEventListener("message", onRes);
+          resolve({ ok: false, error: "Quá thời gian chờ phản hồi từ D-Office (35 giây). Hãy bấm F5 tải lại tab D-Office rồi thử lại." });
+        }, 35000);
+        function onRes(ev) {
+          if (ev.origin !== window.location.origin || !ev.data || ev.data.type !== "DLBL_ONLINE_SYNC_RESULT" || ev.data.reqId !== reqId) return;
+          clearTimeout(timer);
+          window.removeEventListener("message", onRes);
+          resolve(ev.data.res || { ok: false, error: "Không nhận được phản hồi." });
+        }
+        window.addEventListener("message", onRes);
+        window.postMessage({
+          type: "DLBL_REQ_ONLINE_SYNC",
+          reqId,
+          opts: { days, includeEvnnpc, includePcnb, includeDlbl, includePdfFt, maxPdf: thisMax, skipSkhs },
+        }, window.location.origin);
+      });
 
-  function onRes(ev) {
-    if (ev.origin !== window.location.origin || !ev.data || ev.data.type !== "DLBL_ONLINE_SYNC_RESULT" || ev.data.reqId !== reqId) return;
-    clearTimeout(timer);
-    window.removeEventListener("message", onRes);
-    btn.disabled = false; btn.textContent = "⚡ Gọi đồng bộ qua Tiện ích mở rộng";
-    const res = ev.data.res;
-    if (!res || !res.ok) {
-      logEl.innerHTML = `❌ <b>Không thể đồng bộ:</b> ${esc((res && res.error) || "Lỗi không xác định.")}`;
-      return;
+      if (!res || !res.ok) {
+        lastErr = (res && res.error) || "Lỗi không xác định.";
+        if (c === 0) {
+          logEl.innerHTML = `❌ <b>Không thể đồng bộ:</b> ${esc(lastErr)}`;
+          return;
+        }
+        break;
+      }
+      fetchedLast = Array.isArray(res.docs) ? res.docs.length : fetchedLast;
+      const m = mergeOnlineDofficePayload(res, totalChunks === 1 ? logEl : null, { silent: totalChunks > 1, skipCloudPush: totalChunks > 1 });
+      sumNew += m.totalNew;
+      sumFt += m.ftUpgraded;
+      sumDue += m.pcnbDueFound;
+      // Stop early if no new PDFs were extracted in this chunk (all docs in period already have fulltext!)
+      if (!includePdfFt || ((res.stats && res.stats.ftExtracted) || 0) === 0) break;
     }
-    mergeOnlineDofficePayload(res, logEl);
+
+    if (totalChunks > 1) {
+      if ((sumNew > 0 || sumFt > 0) && CLOUD_ENABLED) {
+        logEl.innerHTML = `☁️ Đang lưu kết quả (+${sumNew} VB mới · +${sumFt} toàn văn PDF) lên Google Sheets...`;
+        await pushCloudSharedUpdates(`Dong bo Online D-Office +${sumNew} VB, +${sumFt} FT`, `✅ Đã đồng bộ +${sumNew} VB mới & +${sumFt} toàn văn PDF lên đám mây!`);
+      }
+      logEl.innerHTML = `✅ <b>Đồng bộ trực tuyến hoàn tất!</b><br>• Đọc từ D-Office: <b>${fetchedLast}</b> văn bản<br>• Thêm mới: <b style="color:#15803d;">+${sumNew} văn bản mới</b> · Bổ sung toàn văn PDF: <b style="color:#0f766e;">+${sumFt} VB</b>${sumDue ? ` · 📌 <b>+${sumDue} hạn nộp mới</b>` : ''}${lastErr ? `<br><span style="color:#b45309;">⚠️ Dừng sớm do: ${esc(lastErr)}</span>` : ''}`;
+      toast(`✅ Đồng bộ Online hoàn tất: +${sumNew} VB mới · +${sumFt} toàn văn PDF!`);
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "⚡ Gọi đồng bộ qua Tiện ích mở rộng";
   }
-  window.addEventListener("message", onRes);
-  window.postMessage({ type: "DLBL_REQ_ONLINE_SYNC", reqId, opts: { days, includeEvnnpc, includePcnb, includeDlbl, includePdfFt, maxPdf, skipSkhs } }, window.location.origin);
 };
 
 // ===== CLOUD PDF PREVIEW BATCH PUSH (Streams D-Office -> Google Drive, ZERO local download!) =====
@@ -5878,7 +5989,7 @@ document.getElementById("cpdfStartBtn").onclick = async () => {
   const logEl = document.getElementById("onSyncLog");
   if (!LIB || !LIB.docs) return;
   if (!EXT_READY) {
-    toast("⚠️ Cần bật Tiện ích cầu nối D-Office (bản 1.5.2) và mở tab D-Office để lấy luồng PDF!");
+    toast("⚠️ Cần bật Tiện ích cầu nối D-Office (bản 2.0.0) và mở tab D-Office để lấy luồng PDF!");
     return;
   }
   if (!CLOUD_ENABLED || CLOUD_BACKEND !== "sheets") {
@@ -6034,7 +6145,7 @@ document.getElementById("sqSaveBtn").onclick = () => {
 };
 
 document.getElementById("ghSaveCfgBtn").onclick = () => {
-  localStorage.setItem(LS_GH_CFG, JSON.stringify({
+  safeLsSet(LS_GH_CFG, JSON.stringify({
     repo: document.getElementById("ghRepo").value.trim(),
     branch: document.getElementById("ghBranch").value.trim() || "main",
     token: document.getElementById("ghToken").value.trim(),
@@ -6062,7 +6173,7 @@ document.getElementById("ghPushBtn").onclick = async () => {
     msg.textContent = "⚠️ Vui lòng nhập Kho GitHub và GitHub Token trước khi đẩy lên Vercel (hoặc dùng Cách B tải file data.enc).";
     msg.className = "lg-msg err"; return;
   }
-  localStorage.setItem(LS_GH_CFG, JSON.stringify({ repo, branch, token }));
+  safeLsSet(LS_GH_CFG, JSON.stringify({ repo, branch, token }));
   btn.disabled = true; msg.className = "lg-msg ok"; msg.textContent = "⏳ Đang nén & mã hóa AES-256-GCM gói dữ liệu data.enc mới...";
   try {
     const encBytes = await buildNewDataEncBytes();
@@ -6179,7 +6290,7 @@ async function handleLogin(u, p, rem) {
   msg.className = "lg-msg"; btn.disabled = true; btn.textContent = "⏳ Đang xác thực...";
   try {
     const data = await authenticate(u, p);
-    if (rem) localStorage.setItem(LS_REMEMBER, JSON.stringify({ u: CURRENT_USER.u, p }));
+    if (rem) safeLsSet(LS_REMEMBER, JSON.stringify({ u: CURRENT_USER.u, p }));
     else localStorage.removeItem(LS_REMEMBER);
     initApp(data);
   } catch (e) {
