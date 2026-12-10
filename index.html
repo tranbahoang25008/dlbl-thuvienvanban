@@ -687,6 +687,11 @@
     display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px;
     border-radius: 4px; margin-right: 6px; vertical-align: 1px;
   }
+  .req-owner-tag {
+    display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px;
+    border-radius: 4px; margin-right: 6px; vertical-align: 1px;
+    background: #e0e7ff; color: #1e3a8a; border: 1px solid #c7d2fe;
+  }
 </style>
 </head>
 <body>
@@ -756,7 +761,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 13:45</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 13:51</strong>
     </div>
   </div>
 </div>
@@ -1180,7 +1185,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261210134534";
+const ENC_URL = "./data.enc?v=20261210135153";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -3714,7 +3719,7 @@ function cleanPdfSpacingForReq(txt) {
   const V_ACC_LOW = "àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộờớởỡợùúủũụưừứửữựỳýỷỹỵ";
   const V_ACC_UPP = "ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ";
   const V_ACC = V_ACC_LOW + V_ACC_UPP;
-  const rxDigraph = new RegExp(`(^|[\\s(\\-–—/:,;"'“‘+])([CcKkPpTtNnGg])\\s+(?=[hrgiHRGI][${V_ALL}])`, "g");
+  const rxDigraph = new RegExp(`(^|[\\s(\\-–—/:,;"'“‘+])(Ng|ng|NG|[CcKkPpTtNnGg])\\s+(?=[hrgiHRGI][${V_ALL}])`, "g");
   const rxYeu = /(^|[\s(\-–—/:,;"'“‘+])([Yy])\s+(?=êu|ếu|ểu|ến|ện)/g;
   const rxOnset = new RegExp(`(^|[\\s(\\-–—/:,;"'“‘+])(ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdđghklmnpqrstvx])\\s+(?=[${V_ALL}])`, "gi");
   const rxMedial = new RegExp(`(^|[\\s(\\-–—/:,;"'“‘+])(trư|đư|lư|mư|nư|hư|cư|tư|sư|xư|rư|thư|phư|chư|ngư|như|khư|gư|vư|bư|dư|đi|ti|vi|hi|ki|li|mi|ni|bi|chi|gi|di|si|xi|ri|thi|phi|ngi|nhi|khi|qu|ho|to|lo|co|do|kho|tho|so|xo|no|mo|go|vo|bo|ro|cho|ngo|nho|pho|tu|lu|cu|hu|su|xu|mu|nu|bu|du|ru|gu|vu|chu|thu|phu|khu|ngu|nhu)\\s+(?=[${V_ACC}])`, "gi");
@@ -3757,22 +3762,147 @@ function cleanPdfSpacingForReq(txt) {
 
 function classifyReqBulletType(text) {
   const s = String(text || "");
-  if (/(báo cáo về|gửi về|gửi báo cáo|lập báo cáo|báo cáo khối lượng|báo cáo kết quả|báo cáo cụ thể|báo cáo định kỳ|báo cáo đột xuất|báo cáo bằng văn bản|gửi công văn|gửi danh sách|nộp bản|kê khai|trình lãnh đạo|trên d-office|qua phòng\s+[a-zđâăêôơư]+)/i.test(s)) {
+  if (/(báo cáo về|gửi về|gửi báo cáo|lập báo cáo|báo cáo khối lượng|báo cáo kết quả(?!\s+sxkd\s+trình bày)|báo cáo cụ thể|báo cáo định kỳ|báo cáo đột xuất|báo cáo bằng văn bản|gửi công văn|gửi danh sách|nộp bản|kê khai|trình lãnh đạo|trên d-office|qua phòng\s+[a-zđâăêôơư]+)/i.test(s)) {
     return "report";
   }
   if (/(pmis|cmis|ecp|imis|hrm|cập nhật\s+(?:đầy đủ|kịp thời|dữ liệu|khối lượng)[^.]{0,50}(?:phần mềm|hệ thống|chương trình)|nhập liệu|khai báo.*hệ thống)/i.test(s)) {
     return "software";
   }
-  if (/(phân công cán bộ|cử cán bộ|cử người|đăng ký danh sách|tham gia thi|sát hạch|tập huấn|bồi huấn|triệu tập|mời dự|học viên|hội nghị|thành lập ban|tổ chức lớp)/i.test(s)) {
-    return "assign";
-  }
-  if (/(phổ biến|quán triệt|triển khai đến|thông báo cho|toàn thể cbcnv|người lao động|tuyên truyền|viết tin bài|khuyến cáo|giới thiệu.*dịch vụ|vận động.*khách hàng|hướng dẫn khách hàng|tuân thủ nghiêm|không chủ quan)/i.test(s)) {
+  if (/(phổ biến|quán triệt|triển khai đến|thông báo cho|tuyên truyền|viết tin bài|khuyến cáo|giới thiệu.*dịch vụ|vận động.*khách hàng|hướng dẫn khách hàng|tuân thủ nghiêm|không chủ quan)/i.test(s)) {
     return "broadcast";
   }
-  if (/(rà soát|kiểm tra|khảo sát|sửa chữa|bảo dưỡng|thí nghiệm|đấu nối|vệ sinh|lập phương án|lập kế hoạch|khắc phục|xử lý|đảm bảo.*điện|theo dõi sát|phát hiện|quản lý vận hành|an toàn|chủ động|tổ chức thực hiện|triển khai thực hiện|phối hợp)/i.test(s)) {
+  if (/(phân công|cử cán bộ|cử người|đăng ký danh sách|tham gia thi|sát hạch|tập huấn|bồi huấn|triệu tập|mời dự|học viên|hội nghị|hội trường|khánh tiết|thành lập ban|tổ chức lớp|bố trí xe|đăng ký xe)/i.test(s)) {
+    return "assign";
+  }
+  if (/(rà soát|kiểm tra|khảo sát|sửa chữa|bảo dưỡng|thí nghiệm|đấu nối|vệ sinh|lập phương án|lập kế hoạch|khắc phục|xử lý|đảm bảo.*điện|theo dõi sát|phát hiện|quản lý vận hành|an toàn|chủ động|tổ chức thực hiện|triển khai thực hiện|phối hợp|đôn đốc|chuẩn bị)/i.test(s)) {
     return "field";
   }
   return "info";
+}
+
+function detectAssigneeHeading(cl) {
+  const s = String(cl || "").trim();
+  const mPrefix = s.match(/^(?:(?:\d{1,2}\.\d{1,2}\.|\d{1,2}\.|[IVX]+\.|[a-z]\)|[•+-])\s*)?([^:]{3,95}):\s*([\s\S]*)$/);
+  let rawHdr = "";
+  let rest = "";
+  let matchedByPeriod = false;
+  if (mPrefix) {
+    rawHdr = mPrefix[1].trim();
+    rest = (mPrefix[2] || "").trim();
+  } else {
+    // Also match standalone heading ending with "." (e.g. "3. Phó trưởng Điện lực phụ trách Đầu tư xây dựng, Dịch vụ điện lực.")
+    const mDot = s.match(/^(?:\d{1,2}\.\s*)([^.]{4,90})\.$/);
+    if (mDot && !/(?:thực hiện|triển khai|báo cáo|kiểm tra|rà soát|chuẩn bị|phối hợp|đôn đốc|chịu trách nhiệm)/i.test(mDot[1])) {
+      rawHdr = mDot[1].trim();
+      rest = "";
+      matchedByPeriod = true;
+    }
+  }
+  if (!rawHdr) return null;
+  if (/^(?:căn cứ|kính gửi|nơi nhận|v\/v|về việc|trích yếu|điều\s+\d|chú ý|lưu ý|ghi chú|nội dung|thời gian|địa điểm|thành phần|yêu cầu|mục đích|phạm vi|kết quả)/i.test(rawHdr)) {
+    return null;
+  }
+
+  const dlOwnerRx = /(?:chủ tịch công đoàn|phó chủ tịch công đoàn|ủy viên\s+(?:ban\s+)?(?:ch|bch)\s+công đoàn|ban chấp hành công đoàn|trưởng điện lực|phó trưởng điện lực|giám đốc điện lực|phó giám đốc điện lực|tổ trưởng|tổ\s+(?:tổng hợp|khktat|kh-kt-at|kế hoạch|kinh doanh|quản lý tổng hợp|qlth|qlvh|an toàn|vận hành|sửa chữa|thí nghiệm|cntt)|đội\s+(?:qlđlkv|qlvh|quản lý|sửa chữa)|các\s+(?:tổ|đội|điện lực|đơn vị trực thuộc|đơn vị)|điện lực\s+bình lục|điện lực\s+trực thuộc|bí thư\s+đoàn|đoàn thanh niên|ban tổ chức|ban nữ công|toàn thể\s+cbcnv|\bcbcnv\b|người lao động)/i;
+  const hqOwnerRx = /(?:(?:phòng|ban)\s+(?:kỹ thuật|kinh doanh|kế hoạch|tài chính|tổ chức|an toàn|điều độ|viễn thông|ktgsmbđ|kiểm tra|thanh tra|đầu tư|quản lý|truyền thông|vật tư)|văn phòng\s+công ty|trung tâm\s+(?:thí nghiệm|chăm sóc|điều khiển)|ban quản lý dự án|xí nghiệp\s+(?:lưới điện|dịch vụ)|đội\s+(?:hotline|sửa chữa nóng))/i;
+
+  const isDl = dlOwnerRx.test(rawHdr);
+  const isHq = hqOwnerRx.test(rawHdr);
+  if (!isDl && !isHq) return null;
+  if (matchedByPeriod && rawHdr.length > 85) return null;
+
+  const cleanOwner = rawHdr.replace(/^(?:đối với|giao\s+cho|giao)\s+/i, "").replace(/[:.;\s]+$/, "").trim();
+  return {
+    unitSec: isDl ? "dl" : "other_hq",
+    owner: cleanOwner,
+    rest,
+  };
+}
+
+function detectInlineOwner(text, d) {
+  // Strip recipient phrases ("báo cáo về Phòng...", "gửi về Phòng...", "qua Phòng...") so we only detect the DOER
+  const subj = String(text || "")
+    .replace(/(?:báo cáo|gửi|nộp|trình|chuyển|đăng ký)\s+(?:bằng văn bản\s+)?(?:về|qua|cho|tới|lên)\s+[^.,;]{2,48}/gi, " ");
+  const checks = [
+    [/\btổ\s+tổng\s+hợp\b/i, "Tổ Tổng hợp"],
+    [/\btổ\s+(?:khktat|kh-kt-at|kế hoạch(?:\s*[-–]?\s*kỹ thuật)?(?:\s*[-–]?\s*an toàn)?)\b/i, "Tổ KHKTAT"],
+    [/\btổ\s+kinh\s+doanh\b/i, "Tổ Kinh doanh"],
+    [/\b(?:các\s+)?tổ\s+(?:quản lý tổng hợp|qlth)\b/i, "Các Tổ QLTH"],
+    [/\b(?:các\s+)?đội\s+qlvh\b/i, "Các Đội QLVH"],
+    [/\bđoàn\s+thanh\s+niên\b/i, "Đoàn Thanh niên"],
+    [/\bban\s+chấp\s+hành\s+công\s+đoàn|\bcông\s+đoàn\b/i, "Công đoàn ĐL"],
+    [/\bcác\s+tổ(?:\s+chuyên môn|\s+sản xuất|\s+trực thuộc)?\b/i, "Các Tổ chuyên môn"],
+    [/\b(?:toàn thể\s+)?cbcnv|\bngười lao động\b/i, "Toàn thể CBCNV"],
+    [/\bhọc viên\b/i, "Học viên / Cán bộ dự"],
+    [/\bcác\s+điện lực(?:\s+trực thuộc)?|\bđội\s+qlđlkv\b/i, "Các Điện lực trực thuộc"],
+    [/\bcác\s+đơn vị(?:\s+trực thuộc)?\b/i, "Các đơn vị trực thuộc"],
+    [/\bđiện lực\s+bình\s+lục\b/i, "Điện lực Bình Lục"],
+  ];
+  for (const [rx, lbl] of checks) {
+    if (rx.test(subj)) return lbl;
+  }
+  return "";
+}
+
+function splitDirectiveClauses(str) {
+  const s = String(str || "").trim();
+  if (!s) return [];
+  // Mark numbered headings ("1. ...", "1.1. ...", "Điều 1. ...") and bullet markers ("- ...", "+ ...")
+  let marked = s.replace(
+    /(^|[\s.;:!?])(?=(?:\d{1,2}\.\d{1,2}\.\s+|\d{1,2}\.\s+|Điều\s+\d+\.\s+|[•+]\s+|-\s+)[A-ZĐÂĂÊÔƠƯ])/g,
+    "$1\n"
+  );
+  // Also split normal sentences ending in . ! ? before uppercase letter, EXCEPT after list numbers ("1.") or abbreviations ("Đ/c.", "TP.", "KT.")
+  marked = marked.replace(/([.!?])\s+(?=[A-ZĐÂĂÊÔƠƯ])/g, (m, punc, off, full) => {
+    const prev = full.slice(Math.max(0, off - 12), off);
+    if (/(?:^|[\s\n])(?:\d{1,2}|Điều\s+\d+|TP|P|KT|Đ\/c|đ\/c|Ông|Bà|TT|STT|Số|ThS|KS|CN)$/i.test(prev)) {
+      return m;
+    }
+    return punc + "\n";
+  });
+  return marked.split("\n").map(x => x.trim()).filter(Boolean);
+}
+
+function extractCarRegReq(t, d) {
+  const isCarReg = /đăng ký xe ô tô|đăng ký xe đột xuất|đăng ký sử dụng xe/i.test(t) || /đăng ký xe/i.test(d.ty || "");
+  if (!isCarReg) return null;
+  let org = (d.dept || "").trim();
+  if (!org) {
+    const mOrg = t.match(/TỔ\s+(KẾ HOẠCH KỸ THUẬT AN TOÀN|TỔNG HỢP|KINH DOANH|QUẢN LÝ TỔNG HỢP\s*\d*)/i);
+    if (mOrg) {
+      const up = mOrg[1].toUpperCase();
+      org = up.includes("KẾ HOẠCH") ? "Tổ KHKTAT" : ("Tổ " + mOrg[1].toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()));
+    } else {
+      org = "Tổ chuyên môn";
+    }
+  }
+  const mPlate = t.match(/\b(\d{2}[A-Z])\s*[-–—]?\s*(\d{3}\.?\d{2})\b/);
+  const plate = mPlate ? `${mPlate[1]}-${mPlate[2]}` : "";
+  const mTime = t.match(/((?:Thứ\s+\d|Chủ\s+nhật)?\s*\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s*(?:Từ\s+\d{1,2}[h:]\d{0,2}\s*(?:đến|-|–)\s*\d{1,2}[h:]\d{0,2})|Từ\s+\d{1,2}[h:]\d{0,2}\s*(?:đến|-|–)\s*\d{1,2}[h:]\d{0,2})/i);
+  const timeStr = mTime ? mTime[1].replace(/\s+/g, " ").trim() : "";
+
+  let purpose = "";
+  const mPurp = t.match(/(?:đến|-|–)\s*\d{1,2}[h:]\d{0,2}\s+([^\n]{4,140}?)(?=\s+\d{1,2}\s+\d{1,2}\s+Trụ sở|\s+Trụ sở|\s+\d{2}[A-Z]\s*[-–—]?\s*\d{3}|$)/i);
+  if (mPurp) purpose = mPurp[1].replace(/\s+\d+\s*$/, "").trim();
+
+  let route = "";
+  const mRoute = t.match(/(Trụ sở[^0-9]{4,140}?)(?=\s*\d{2}[A-Z]\s*[-–—]?\s*\d{3}|Tổ\s+Kế hoạch|Tổ\s+Tổng hợp|Kính trình|Nơi nhận|$)/i);
+  if (mRoute) route = mRoute[1].replace(/[-–—,\s]+$/, "").trim();
+
+  const detailParts = [];
+  if (timeStr) detailParts.push(`Thời gian: ${timeStr}`);
+  if (purpose) detailParts.push(`Nội dung: ${purpose}`);
+  if (route) detailParts.push(`Tuyến: ${route}`);
+
+  const text = `Bố trí xe ô tô${plate ? " biển số " + plate : ""} phục vụ công tác theo đăng ký của ${org}${detailParts.length ? " (" + detailParts.join("; ") + ")" : ""}.`;
+  return {
+    type: "assign",
+    label: REQ_ACTION_META.assign.itemLbl,
+    cls: REQ_ACTION_META.assign.cls,
+    owner: `Tổ Tổng hợp (bố trí xe) · ${org}`,
+    text,
+    hasDue: false,
+  };
 }
 
 function extractPcnbReqAndDue(d) {
@@ -3786,7 +3916,7 @@ function extractPcnbReqAndDue(d) {
     const fallbackDue = (cm && cm.due_iso)
       ? { label: isoToVn(cm.due_iso), iso: cm.due_iso, phrase: "Hạn tùy chỉnh: " + isoToVn(cm.due_iso), src: "custom" }
       : (effDl && effDl.due_iso ? { label: effDl.due || isoToVn(effDl.due_iso), iso: effDl.due_iso, phrase: "Hạn QLCV: " + (effDl.due || isoToVn(effDl.due_iso)), src: "qlcv", state: effDl.state } : null);
-    const noteItems = cm && cm.note ? [{ type: "info", label: "✏️ Ghi chú", cls: "req-act-info", text: cm.note, hasDue: false }] : [];
+    const noteItems = cm && cm.note ? [{ type: "info", label: "✏️ Ghi chú", cls: "req-act-info", owner: "", text: cm.note, hasDue: false }] : [];
     return {
       hasFt: isScanPdf,
       isScanPdf,
@@ -3810,6 +3940,38 @@ function extractPcnbReqAndDue(d) {
     /(điện lực bình lục\s+(?:xin|trân trọng)\s+báo cáo|điện lực bình lục đã\s+(?:thực hiện\s+)?(?:rà soát|hoàn thành|tổ chức|triển khai))/i.test(t)
   );
 
+  const dues = [];
+  const docIso = d.date_iso || "";
+  const docDate = d.date || "";
+  const docYr = parseInt(d.year || "2026", 10) || 2026;
+
+  // Special internal form handler: ĐĂNG KÝ XE Ô TÔ (e.g. 84/KHKTAT, 83/KHKTAT)
+  const carRegItem = extractCarRegReq(t, d);
+  if (carRegItem) {
+    const actionItems = [carRegItem];
+    if (cm && cm.note) {
+      actionItems.unshift({ type: "info", label: "✏️ Ghi chú ĐL", cls: "req-act-info", owner: "", text: cm.note, hasDue: false });
+    }
+    let primaryDue = null;
+    if (cm && cm.due_iso) {
+      primaryDue = { label: isoToVn(cm.due_iso), iso: cm.due_iso, phrase: "Hạn tùy chỉnh: " + isoToVn(cm.due_iso), src: "custom" };
+      dues.push(primaryDue);
+    } else if (effDl && effDl.due_iso) {
+      primaryDue = { label: effDl.due || isoToVn(effDl.due_iso), iso: effDl.due_iso, phrase: "Hạn QLCV: " + (effDl.due || isoToVn(effDl.due_iso)), src: "qlcv", state: effDl.state };
+      dues.push(primaryDue);
+    }
+    return {
+      hasFt: true,
+      actionTypes: ["assign"],
+      actionItems,
+      reqs: actionItems.map(it => (it.owner ? `[${it.owner}] ` : "") + it.text),
+      dues,
+      primaryDue,
+      hasPdfDue: false,
+      hasAction: true,
+    };
+  }
+
   // Cut top formal header up to "Kính gửi:" OR up to body start when "Kính gửi:" is absent (e.g. 824/ĐLBL-KHKTAT)
   let body = t;
   const mKg = /Kính gửi\s*:[^.]{0,220}\./i.exec(t);
@@ -3829,15 +3991,15 @@ function extractPcnbReqAndDue(d) {
   const mPl = /\bPhụ lục\s+(?:KẾT QUẢ|DANH SÁCH|CHI TIẾT|BẢNG)/i.exec(body);
   if (mPl && mPl.index > 200) body = body.slice(0, mPl.index).trim();
 
-  // Locate directive anchor inside body (e.g. "yêu cầu các đơn vị thực hiện các nội dung sau:", "Điều 1.", "Điều 2.")
+  // Locate directive anchor inside body (e.g. "yêu cầu các đơn vị thực hiện các nội dung sau:", "cụ thể như sau:", "Điều 2.")
   let directiveBody = body;
   const dirAnchors = [
     /(?:yêu cầu|đề nghị|giao)\s+(?:các\s+)?(?:điện lực|đơn vị|phòng|tổ|toàn thể)[^.:;]{0,120}(?:thực hiện|triển khai|nội dung sau|cụ thể như sau|như sau)\s*:/i,
     /(?:thực hiện|triển khai)\s+(?:nghiêm\s+|ngay\s+)?(?:một số\s+|các\s+)?nội dung\s+sau\s*:/i,
     /cụ thể như sau\s*:/i,
-    /\bQUYẾT ĐỊNH\s*:/i,
-    /\bĐiều\s+2\s*\./i,
     /\bTổ chức thực hiện\s*:/i,
+    /\bĐiều\s+2\s*\./i,
+    /\bQUYẾT ĐỊNH\s*:/i,
   ];
   for (const rx of dirAnchors) {
     const m = rx.exec(body);
@@ -3846,17 +4008,17 @@ function extractPcnbReqAndDue(d) {
       break;
     }
   }
+  // Trim trailing boilerplate execution article (e.g. "Điều 3. Các ông (bà) Phó trưởng Điện lực... chịu trách nhiệm thi hành Quyết định này.")
+  const mExecArt = /\bĐiều\s+[34]\s*\.\s*(?:Các\s+ông|Quyết\s+định\s+này|Chánh\s+văn\s+phòng|Trưởng\s+các)/i.exec(directiveBody);
+  if (mExecArt && mExecArt.index > 60) {
+    directiveBody = directiveBody.slice(0, mExecArt.index).trim();
+  }
 
   const dueRx = /(?:trước(?:\s+\d{1,2}[h:]\d{0,2})?\s+(?:ngày\s+)?|chậm nhất(?:\s+\d{1,2}[h:]\d{0,2})?\s+(?:trước\s+)?(?:ngày\s+)?|đến hết(?:\s+\d{1,2}[h:]\d{0,2})?\s+(?:ngày\s+)?|hoàn thành(?:\s+trước|\s+chậm nhất|\s+đến|\s+trong)?\s+(?:ngày\s+)?|hạn(?:\s+nộp|\s+gửi|\s+báo cáo|\s+cuối|\s+hoàn thành)?\s*:?\s*(?:trước\s+)?(?:ngày\s+)?|gửi(?:\s+báo cáo|\s+kết quả|\s+danh sách)?(?:\s+về\s+[^.,;]{2,40})?\s+(?:trước|chậm nhất|đến)\s+(?:ngày\s+)?|từ\s+ngày\s+\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\s+đến\s+(?:hết\s+)?(?:ngày\s+)?|trong\s+ngày\s+|thi\s+sát\s+hạch[^.:;]{0,25}ngày\s+|sát\s+hạch\s+lần\s+\d\s*:\s*ngày\s+)(\d{1,2}[/-]\d{1,2}[/-]20\d{2}|\d{1,2}[/-]\d{1,2})/gi;
   const periodicRx = /(?:trước\s+ngày\s+\d{1,2}\s+hàng\s+(?:tháng|quý)|báo cáo\s+định kỳ\s+[^.;]{3,35}|gửi\s+định kỳ\s+[^.;]{3,35}|định kỳ\s+(?:trước\s+ngày|hàng\s+(?:tuần|tháng|quý))[^.;]{0,25})/gi;
-  const reqRx = /(các điện lực|các đơn vị|đội qlđlkv|các tổ|toàn thể cbcnv|người lao động|học viên|yêu cầu|đề nghị|báo cáo về|gửi về|lập báo cáo|báo cáo khối lượng|rà soát|triển khai|phổ biến|quán triệt|thông báo cho|tổ chức thực hiện|hoàn thành|chậm nhất|trước ngày|nộp bản|kê khai|đăng ký|phối hợp|lập phương án|gửi danh sách|bố trí|cung cấp|giao các|tuân thủ|thực hiện nghiêm|khẩn trương|cập nhật|phân công|chủ động|kiểm tra|tuyên truyền|viết tin bài|vệ sinh|hướng dẫn|vận động|điều\s+[12])/i;
+  const reqRx = /(các điện lực|các đơn vị|đội qlđlkv|các tổ|toàn thể cbcnv|người lao động|học viên|yêu cầu|đề nghị|báo cáo về|gửi về|lập báo cáo|báo cáo khối lượng|rà soát|triển khai|phổ biến|quán triệt|thông báo cho|tổ chức thực hiện|hoàn thành|chậm nhất|trước ngày|nộp bản|kê khai|đăng ký|phối hợp|lập phương án|gửi danh sách|bố trí|cung cấp|giao các|tuân thủ|thực hiện nghiêm|khẩn trương|cập nhật|phân công|chủ động|kiểm tra|tuyên truyền|viết tin bài|vệ sinh|hướng dẫn|vận động|phụ trách|đôn đốc|chuẩn bị|trình bày|phát động|hỗ trợ|điều\s+[12])/i;
   const refRx = /^(?:căn cứ|theo văn bản|theo công văn|theo đề nghị của|quyết định số|thông báo số|công văn số|hiện nay|qua theo dõi|trong quá trình)/i;
-  const boilerRx = /(cộng hòa xã hội|độc lập\s*[-–]\s*tự do|hạnh phúc\s+số\s*:|nơi nhận:|nhận được công văn này.*thực hiện nghiêm|công ty yêu cầu các đơn vị nghiêm túc thực hiện\.\/\.|trân trọng cảm ơn|kt\.\s*giám đốc|phó giám đốc|chịu trách nhiệm thi hành quyết định|trưởng điện lực|điện lực bình lục\s+(?:xin|trân trọng)\s+báo cáo|\(để\s*(?:c\/đ|b\/c|t\/h|th)\)|\(p\/h\s*t\/h\)|lưu\s*:\s*vt)/i;
-
-  const dues = [];
-  const docIso = d.date_iso || "";
-  const docDate = d.date || "";
-  const docYr = parseInt(d.year || "2026", 10) || 2026;
+  const boilerRx = /(cộng hòa xã hội|độc lập\s*[-–]\s*tự do|hạnh phúc\s+số\s*:|nơi nhận:|nhận được công văn này.*thực hiện nghiêm|công ty yêu cầu các đơn vị nghiêm túc thực hiện\.\/\.|trân trọng cảm ơn|kt\.\s*giám đốc|phó giám đốc|chịu trách nhiệm thi hành quyết định|điện lực bình lục\s+(?:xin|trân trọng)\s+báo cáo|\(để\s*(?:c\/đ|b\/c|t\/h|th)\)|\(p\/h\s*t\/h\)|lưu\s*:\s*vt)/i;
 
   function scanDuesInText(str) {
     let foundHere = false;
@@ -3895,14 +4057,12 @@ function extractPcnbReqAndDue(d) {
   // Scan deadlines across entire cleaned body first so no deadline is missed
   scanDuesInText(body);
 
-  // Split directiveBody into clean clauses/bullets preserving numbered structure (1., 2., 1.1., -, +, Điều 1., Điều 2.)
-  const splitRx = /\s+(?=(?:\d{1,2}\.\d{1,2}\.|\d{1,2}\.|Điều\s+\d+\.|[+-]\s+)[A-ZĐÂĂÊÔƠƯa-zđâăêôơư])|(?<=[.!?])\s+(?=[A-ZĐÂĂÊÔƠƯ])/;
-  const rawClauses = directiveBody.split(splitRx);
+  // Split directiveBody cleanly preserving "1. Tổ Tổng hợp:", "1.1. ...", "- ..."
+  const rawClauses = splitDirectiveClauses(directiveBody);
 
-  // Track unit-section headings inside multi-unit PCNB documents (e.g. "1. Các Điện lực trực thuộc:" vs "2. Trung tâm Thí nghiệm điện:")
+  // Track exact assignee/unit headings (e.g. "5. Tổ Tổng hợp:", "1. Các Điện lực trực thuộc:", "1. Phòng Kỹ thuật:")
   let curUnitSection = "general"; // "dl" | "other_hq" | "general"
-  const otherHqUnitRx = /^(?:\d{1,2}\.\s*)?(?:phòng\s+(?:kỹ thuật|kinh doanh|kế hoạch|tài chính|tổ chức|an toàn|điều độ|viễn thông|ktgsmbđ)|trung tâm thí nghiệm|ban quản lý dự án|xí nghiệp lưới điện|văn phòng công ty)[^.:]{0,40}:/i;
-  const dlUnitRx = /^(?:\d{1,2}\.\s*)?(?:các\s+)?(?:điện lực|đội\s+qlđlkv|đơn vị trực thuộc|các tổ|tổ\s+khktat|tổ\s+kinh doanh|tổ\s+tổng hợp|ban tổ chức|toàn thể cbcnv)[^.:]{0,40}:/i;
+  let curOwner = "";
 
   const candidates = [];
   let sawAnyDlSection = false;
@@ -3911,141 +4071,201 @@ function extractPcnbReqAndDue(d) {
   for (let i = 0; i < rawClauses.length; i++) {
     let cl = rawClauses[i].trim();
     if (!cl) continue;
-    // Detect unit section headings
-    if (dlUnitRx.test(cl)) {
-      curUnitSection = "dl";
-      sawAnyDlSection = true;
-      cl = cl.replace(dlUnitRx, "").trim();
+
+    // Detect explicit unit / Tổ / Phòng / Cán bộ assignee heading
+    const heading = detectAssigneeHeading(cl);
+    if (heading) {
+      curUnitSection = heading.unitSec;
+      curOwner = heading.owner;
+      if (heading.unitSec === "dl") sawAnyDlSection = true;
+      else sawAnyOtherSection = true;
+      cl = heading.rest;
       if (cl.length < 18) continue;
-    } else if (otherHqUnitRx.test(cl) && !/điện lực|đơn vị trực thuộc/i.test(cl.slice(0, 65))) {
-      curUnitSection = "other_hq";
-      sawAnyOtherSection = true;
-      continue;
     }
-    // Skip short subsection headers like "1.1. Đối với TBA chuyên dùng phát triển mới:" by attaching them to the next bullet
+
+    // Attach short subsection headers (like "1.1. Đối với TBA chuyên dùng phát triển mới:") to the next bullet
     if (/^(?:\d{1,2}\.\d{1,2}\.|[IVX]+\.)\s*[^.]{4,75}:$/i.test(cl)) {
       if (i + 1 < rawClauses.length) {
         const hdrClean = cl.replace(/^(?:\d{1,2}\.\d{1,2}\.|[IVX]+\.)\s*/, "").replace(/:$/, "").trim();
-        rawClauses[i + 1] = hdrClean + ": " + rawClauses[i + 1].replace(/^[\s\-–—+]+/, "");
+        rawClauses[i + 1] = hdrClean + ": " + rawClauses[i + 1].replace(/^[\s\-–—+•]+/, "");
       }
       continue;
     }
 
     const sClean = cl
-      .replace(/^[\s\-–—+;]+|[\s;]+$/g, "")
+      .replace(/^[\s\-–—+;•]+|[\s;]+$/g, "")
       .replace(/^(?:\d{1,2}\.\s*)/, "")
       .replace(/\s*\d{1,2}\.\s*$/, "")
       .trim();
-    if (sClean.length < 20 || boilerRx.test(sClean)) continue;
+    if (sClean.length < 15 || boilerRx.test(sClean)) continue;
     if (/^(?:TT|STT)\s+(?:Chủ đề|Thời gian|Số văn bản|Họ và tên)/i.test(sClean)) continue;
     if (/^căn cứ\b/i.test(sClean)) continue;
     const isRef = refRx.test(sClean) && !/(yêu cầu|đề nghị|giao các|trước ngày|chậm nhất|báo cáo về|gửi về|cập nhật)/i.test(sClean);
     if (isRef) continue;
 
     const hasDueHere = scanDuesInText(sClean);
-    const isNumberedOrBullet = /^(?:\d{1,2}\.|[-+]|Điều\s+[12]\.)/.test(cl);
+    const isNumberedOrBullet = /^(?:\d{1,2}\.|[-+•]|Điều\s+[12]\.)/.test(cl);
     const hasActionVerb = reqRx.test(sClean);
 
-    if (hasDueHere || hasActionVerb || (isNumberedOrBullet && curUnitSection !== "other_hq")) {
+    if (hasDueHere || hasActionVerb || (isNumberedOrBullet && curUnitSection !== "other_hq") || (curOwner && curUnitSection === "dl")) {
       let displaySent = sClean;
-      // Attach previous clause if this is a short standalone deadline ("Thời hạn trước ngày 20/12/2026.")
       if (hasDueHere && displaySent.length < 65 && i > 0) {
         const prev = rawClauses[i - 1].replace(/^[\s\-–—+;\d.]+|[\s;]+$/g, "").trim();
-        if (prev.length >= 22 && !boilerRx.test(prev) && !refRx.test(prev)) {
+        if (prev.length >= 22 && !boilerRx.test(prev) && !refRx.test(prev) && !detectAssigneeHeading(rawClauses[i - 1])) {
           displaySent = prev + " " + displaySent;
         }
       }
+      const bulletOwner = curOwner || detectInlineOwner(displaySent, d);
       const actType = classifyReqBulletType(displaySent);
       const isReportOrSoft = (actType === "report" || actType === "software");
       let sc = (hasDueHere ? 8 : 0)
         + (curUnitSection === "dl" ? 7 : (curUnitSection === "other_hq" ? -6 : 2))
+        + (bulletOwner ? 3 : 0)
         + (isReportOrSoft ? 5 : (actType !== "info" ? 3 : 0))
         + (isNumberedOrBullet ? 3 : 0)
-        + (/(các điện lực|điện lực bình lục|các đơn vị|các tổ|toàn thể cbcnv)/i.test(displaySent) ? 3 : 0);
-      candidates.push({ sc, idx: i, type: actType, text: displaySent, hasDue: hasDueHere, unitSec: curUnitSection });
+        + (/(các điện lực|điện lực bình lục|các đơn vị|các tổ|toàn thể cbcnv)/i.test(displaySent) ? 2 : 0);
+      candidates.push({ sc, idx: i, type: actType, owner: bulletOwner, text: displaySent, hasDue: hasDueHere, unitSec: curUnitSection });
     }
   }
 
-  // Filter out HQ-only sections if we have real Điện lực / general directives
+  // Filter out HQ-only sections when Điện lực / general directives exist
   let filtered = candidates.filter(c => c.unitSec !== "other_hq");
   const isHqOnlyDoc = !filtered.length && sawAnyOtherSection && !sawAnyDlSection && !isDlblDoc;
   if (!filtered.length) filtered = candidates;
 
-  // Pick top up to 5–6 unique action items, then restore document reading order so bullets read naturally 1 -> 2 -> 3!
-  filtered.sort((a, b) => b.sc - a.sc || a.idx - b.idx);
+  // Check if this document assigns tasks across multiple explicit assignees (e.g. 221/QĐ-ĐLBL with 7 assignees!)
+  const distinctNamedOwners = new Set(filtered.filter(c => c.owner && c.unitSec === "dl").map(c => c.owner));
   const picked = [];
-  for (const item of filtered) {
-    if (picked.length >= 5) break;
-    const shortTxt = item.text.length > 260 ? (item.text.slice(0, 260).replace(/\s+\S*$/, "") + "…") : item.text;
-    const normHead = norm(shortTxt).slice(0, 48);
-    if (!picked.some(p => norm(p.text).includes(normHead) || normHead.includes(norm(p.text).slice(0, 48)))) {
-      picked.push({ ...item, text: shortTxt });
-    }
-  }
-  picked.sort((a, b) => a.idx - b.idx);
 
-  // Build final actionItems & actionTypes
+  if (distinctNamedOwners.size >= 2) {
+    // Group sub-bullets cleanly per assignee in exact document order so EVERY assigned Tổ/Phòng/Cán bộ is shown!
+    const groupedMap = new Map();
+    const orderKeys = [];
+    for (const item of filtered) {
+      const gKey = item.owner ? ("O:" + item.owner) : ("U:" + item.idx);
+      if (!groupedMap.has(gKey)) {
+        groupedMap.set(gKey, { owner: item.owner, idx: item.idx, texts: [], hasDue: false, sc: item.sc });
+        orderKeys.push(gKey);
+      }
+      const g = groupedMap.get(gKey);
+      const normHead = norm(item.text).slice(0, 48);
+      if (!g.texts.some(tx => norm(tx).includes(normHead) || normHead.includes(norm(tx).slice(0, 48)))) {
+        g.texts.push(item.text.replace(/[.;\s]+$/, ""));
+      }
+      if (item.hasDue) g.hasDue = true;
+      if (item.sc > g.sc) g.sc = item.sc;
+    }
+    for (const k of orderKeys) {
+      if (picked.length >= 8) break;
+      const g = groupedMap.get(k);
+      let merged = g.texts.join("; ") + ".";
+      if (merged.length > 360) merged = merged.slice(0, 360).replace(/\s+\S*$/, "") + "…";
+      picked.push({
+        idx: g.idx,
+        owner: g.owner,
+        type: classifyReqBulletType(merged),
+        text: merged,
+        hasDue: g.hasDue,
+      });
+    }
+  } else {
+    // Pick top up to 5 unique action items, then restore natural document reading order 1 -> 2 -> 3
+    filtered.sort((a, b) => b.sc - a.sc || a.idx - b.idx);
+    for (const item of filtered) {
+      if (picked.length >= 5) break;
+      const shortTxt = item.text.length > 280 ? (item.text.slice(0, 280).replace(/\s+\S*$/, "") + "…") : item.text;
+      const normHead = norm(shortTxt).slice(0, 48);
+      if (!picked.some(p => norm(p.text).includes(normHead) || normHead.includes(norm(p.text).slice(0, 48)))) {
+        picked.push({
+          ...item,
+          text: shortTxt,
+          type: classifyReqBulletType(shortTxt),
+        });
+      }
+    }
+    picked.sort((a, b) => a.idx - b.idx);
+  }
+
+  // Build final actionItems (ALWAYS computing each bullet's tag from its own final text!)
   const actionItems = [];
-  const typeSet = new Set();
 
   if (isDlblOutgoingReport) {
-    typeSet.add("dlbl_done");
     const mSummary = /(?:điện lực bình lục đã|kết quả thực hiện\s*:|nội dung\s*:|đã hoàn thành)[^.]{15,240}\.?/i.exec(body);
     if (mSummary) {
       actionItems.push({
         type: "dlbl_done",
         label: REQ_ACTION_META.dlbl_done.itemLbl,
         cls: REQ_ACTION_META.dlbl_done.cls,
-        text: mSummary[0].trim().slice(0, 250),
+        owner: d.dept || "Điện lực Bình Lục",
+        text: mSummary[0].trim().slice(0, 260),
         hasDue: false,
       });
     }
   } else if (isHqOnlyDoc) {
-    typeSet.add("info");
+    const hqNames = [...new Set(candidates.map(c => c.owner).filter(Boolean))].slice(0, 3).join(", ");
     actionItems.push({
       type: "info",
       label: "🤝 Phối hợp / Theo dõi",
       cls: "req-act-info",
-      text: "Văn bản giao chủ trì cho các Phòng/Ban Công ty — Điện lực nắm chủ trương và phối hợp khi Phòng/Ban Công ty yêu cầu.",
+      owner: hqNames ? `${hqNames} (chủ trì)` : "Phòng/Ban Công ty",
+      text: "Văn bản giao chủ trì cho Phòng/Ban Công ty — Điện lực nắm chủ trương và phối hợp khi Phòng/Ban Công ty yêu cầu.",
       hasDue: false,
     });
   }
 
   for (const p of picked) {
     if (isDlblOutgoingReport && actionItems.length >= 3) break;
-    const m = REQ_ACTION_META[p.type] || REQ_ACTION_META.info;
-    if (!isDlblOutgoingReport) typeSet.add(p.type);
+    const finalType = classifyReqBulletType(p.text);
+    const m = REQ_ACTION_META[finalType] || REQ_ACTION_META.info;
     actionItems.push({
-      type: p.type,
+      type: finalType,
       label: m.itemLbl,
       cls: m.cls,
+      owner: p.owner || "",
       text: p.text,
       hasDue: p.hasDue,
     });
   }
 
-  // Guarantee at least 1 helpful plain-Vietnamese bullet for every read PDF
+  // Guarantee at least 1 accurate, tag-consistent bullet for every read PDF
   if (!actionItems.length) {
-    const fallbackType = isDlblOutgoingReport ? "dlbl_done" : classifyReqBulletType((d.ty || "") + " " + body.slice(0, 500));
-    const fm = REQ_ACTION_META[fallbackType] || REQ_ACTION_META.info;
-    typeSet.add(fallbackType);
     let fbText = "";
+    let fbOwner = "";
     if (isDlblOutgoingReport) {
+      fbOwner = d.dept || "Điện lực Bình Lục";
       fbText = "Văn bản báo cáo ĐLBL đã lập gửi Công ty theo nội dung trích yếu — lưu hồ sơ theo dõi.";
     } else if (/cấp chi phí|tạm giao chỉ tiêu|phân bổ/i.test(d.ty || "")) {
-      fbText = "Tổ KHKTAT / Tổ Tổng hợp theo dõi nguồn chi phí/chỉ tiêu Công ty thông báo cấp để thực hiện & thanh quyết toán đúng quy định.";
+      fbOwner = "Tổ KHKTAT · Tổ Tổng hợp";
+      fbText = "Theo dõi nguồn chi phí/chỉ tiêu Công ty thông báo cấp để thực hiện & thanh quyết toán đúng quy định.";
     } else if (/phương thức vận hành|kế hoạch cắt điện/i.test(d.ty || "")) {
-      fbText = "Tổ KHKTAT & các Đội QLVH theo dõi phương thức vận hành, lịch cắt điện tuần và thông báo khách hàng trên địa bàn (nếu liên quan ĐLBL).";
+      fbOwner = "Tổ KHKTAT · Các Đội QLVH";
+      fbText = "Theo dõi phương thức vận hành, lịch cắt điện tuần và thông báo khách hàng trên địa bàn (nếu liên quan ĐLBL).";
     } else if (/công nhận sáng kiến|khen thưởng|bổ nhiệm|thành lập/i.test(d.ty || "")) {
+      fbOwner = "Các Tổ & cá nhân liên quan";
       fbText = "Phổ biến thông tin Quyết định đến các cá nhân/Tổ liên quan tại Điện lực biết và triển khai thực hiện.";
     } else {
+      fbOwner = (isDlblDoc && d.dept) ? d.dept : "Các Tổ chuyên môn liên quan";
       fbText = "Phổ biến nội dung văn bản đến các Tổ chuyên môn liên quan nắm rõ và triển khai thực hiện theo đúng quy định.";
     }
-    actionItems.push({ type: fallbackType, label: fm.itemLbl, cls: fm.cls, text: fbText, hasDue: false });
+    // STRICT CONSISTENCY: always classify from fbText itself!
+    const fallbackType = isDlblOutgoingReport ? "dlbl_done" : classifyReqBulletType(fbText);
+    const fm = REQ_ACTION_META[fallbackType] || REQ_ACTION_META.info;
+    actionItems.push({ type: fallbackType, label: fm.itemLbl, cls: fm.cls, owner: fbOwner, text: fbText, hasDue: false });
+  }
+
+  // Build top actionTypes pill bar STRICTLY from the actual actionItems rendered (100% consistency!)
+  const typeSet = new Set();
+  if (isDlblOutgoingReport) {
+    typeSet.add("dlbl_done");
+  } else {
+    for (const it of actionItems) {
+      typeSet.add(it.type);
+    }
   }
 
   if (cm && cm.note) {
-    actionItems.unshift({ type: "info", label: "✏️ Ghi chú ĐL", cls: "req-act-info", text: cm.note, hasDue: false });
+    actionItems.unshift({ type: "info", label: "✏️ Ghi chú ĐL", cls: "req-act-info", owner: "", text: cm.note, hasDue: false });
+    if (!typeSet.size) typeSet.add("info");
   }
 
   // Order actionTypes by urgency: report -> software -> assign -> broadcast -> field -> dlbl_done -> info
@@ -4067,7 +4287,7 @@ function extractPcnbReqAndDue(d) {
     hasFt: true,
     actionTypes,
     actionItems,
-    reqs: actionItems.map(it => it.text),
+    reqs: actionItems.map(it => (it.owner ? `[${it.owner}] ` : "") + it.text),
     dues,
     primaryDue,
     hasPdfDue: dues.some(x => x.src === "pdf" || x.src === "pdf_periodic"),
@@ -4340,7 +4560,7 @@ function renderReqsTab() {
         }).join("")}</div>`
       : "";
     const bulletsHtml = (x.ex.actionItems || []).length
-      ? x.ex.actionItems.map((it, bi) => `<div class="req-bullet ${it.hasDue ? 'has-due' : ''}"><b>• ${bi + 1}.</b> <span class="req-item-tag ${it.cls}">${esc(it.label)}</span>${hlDueInline(it.text)}</div>`).join("")
+      ? x.ex.actionItems.map((it, bi) => `<div class="req-bullet ${it.hasDue ? 'has-due' : ''}"><b>• ${bi + 1}.</b> <span class="req-item-tag ${it.cls}">${esc(it.label)}</span>${it.owner ? `<span class="req-owner-tag">👤 ${esc(it.owner)}</span>` : ''}${hlDueInline(it.text)}</div>`).join("")
       : "";
     const reqHtml = x.ex.isScanPdf
       ? `<div class="req-ty-box">${esc(d.ty)}</div><div style="font-size:11.5px;color:#6366f1;">${scanIcon} ${esc(x.ex.scanNote || "PDF dạng ảnh scan — bấm Xem PDF để đọc trực tiếp bản gốc")}</div>${bulletsHtml}`
@@ -4474,7 +4694,7 @@ function renderReqsTab() {
       const dueStr = x.ex.dues.map(u => u.phrase || u.label).join("; ");
       const actStr = (x.ex.actionTypes || []).map(k => (REQ_ACTION_META[k] && REQ_ACTION_META[k].short) || "").filter(Boolean).join("; ");
       const items = x.ex.actionItems || [];
-      const reqStr = items.length ? items.map((it, bi) => `${bi + 1}. [${it.label}] ${it.text}`).join(" | ") : x.d.ty;
+      const reqStr = items.length ? items.map((it, bi) => `${bi + 1}. [${it.label}]${it.owner ? ` (${it.owner})` : ''} ${it.text}`).join(" | ") : x.d.ty;
       lines.push([idx + 1, x.d.skh, x.d.date, x.d.dept, x.d.ty, actStr, reqStr, dueStr, x.ex.hasFt ? "Đã đọc ruột PDF" : "Chưa quét PDF"].map(ce).join(","));
     });
     const a = document.createElement("a");
