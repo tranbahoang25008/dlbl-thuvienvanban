@@ -805,7 +805,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 15:09</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 15:19</strong>
     </div>
   </div>
 </div>
@@ -1229,7 +1229,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261210150948";
+const ENC_URL = "./data.enc?v=20261210151931";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -3983,7 +3983,11 @@ function cleanPdfSpacingForReq(txt) {
 
 function classifyReqBulletType(text) {
   const s = String(text || "");
-  if (/(báo cáo về|gửi về|gửi báo cáo|lập báo cáo|báo cáo khối lượng|báo cáo kết quả(?!\s+sxkd\s+trình bày)|báo cáo cụ thể|báo cáo định kỳ|báo cáo đột xuất|báo cáo bằng văn bản|gửi công văn|gửi(?:\s+trực tiếp)?\s+(?:danh sách|bản scan|hồ sơ|kết quả)|qua\s+(?:đường\s+)?link|nộp bản|kê khai|trình lãnh đạo|trên d-office|qua phòng\s+[a-zđâăêôơư]+)/i.test(s)) {
+  // Clear role/task assignment ("Giao nhiệm vụ cho đồng chí... làm đầu mối") -> assign, NOT report!
+  if (/^(?:giao nhiệm vụ cho|phân công\s+(?:đồng chí|ông|bà|tổ|cán bộ))/i.test(s.trim())) {
+    return "assign";
+  }
+  if (/(báo cáo về|gửi về|gửi báo cáo|lập báo cáo|báo cáo khối lượng|báo cáo kết quả(?!\s+sxkd\s+trình bày)|báo cáo cụ thể|báo cáo định kỳ|báo cáo đột xuất|báo cáo bằng văn bản|gửi công văn|gửi(?:\s+trực tiếp)?\s+(?:danh sách|bản scan|hồ sơ|kết quả)|trình\s+[^.,;]{2,30}\s+ký gửi|bàn giao\s+[^.,;]{2,40}\s+về phòng|qua\s+(?:đường\s+)?link|nộp\s+\d*\s*bản|trình lãnh đạo|trên d-office|qua phòng\s+[a-zđâăêôơư]+)/i.test(s)) {
     return "report";
   }
   if (/(pmis|cmis|ecp|imis|hrm|cập nhật\s+(?:đầy đủ|kịp thời|dữ liệu|khối lượng)[^.]{0,50}(?:phần mềm|hệ thống|chương trình)|nhập liệu|khai báo.*hệ thống)/i.test(s)) {
@@ -4345,8 +4349,8 @@ function extractPcnbReqAndDue(d) {
     /(?:thực hiện|triển khai)\s+(?:nghiêm\s+|ngay\s+)?(?:một số\s+|các\s+)?nội dung\s+sau\s*:/i,
     /cụ thể như sau\s*:/i,
     /\bTổ chức thực hiện\s*:/i,
-    /\bĐiều\s+2\s*\./i,
     /\bQUYẾT ĐỊNH\s*:/i,
+    /\bĐiều\s+2\s*\./i,
   ];
   for (const rx of dirAnchors) {
     const m = rx.exec(body);
@@ -4447,6 +4451,7 @@ function extractPcnbReqAndDue(d) {
 
     let sClean = cl
       .replace(/^[\s\-–—+;•]+|[\s;]+$/g, "")
+      .replace(/^Điều\s+\d+\.\s*/i, "")
       .replace(/^(?:\d{1,2}\.\s*)/, "")
       .replace(/\s+\d{1,2}\.\s*$/, "")
       .trim();
@@ -4455,6 +4460,43 @@ function extractPcnbReqAndDue(d) {
     if (/^căn cứ\b/i.test(sClean)) continue;
     const isRef = refRx.test(sClean) && !/(yêu cầu|đề nghị|giao các|trước ngày|chậm nhất|báo cáo về|gửi về|cập nhật)/i.test(sClean);
     if (isRef) continue;
+
+    // Special handling 0: Responsibility block ("Đồng chí Nguyễn Thị Hải Yến có trách nhiệm: 1. ... 2. ... 3. ... 4. ... 5. ...")
+    // Group ALL numbered responsibilities into 1 structured bullet with a. b. c. d. e. sub-lines!
+    const mRespHdr = /^([^:\n]{4,80}?(?:có trách nhiệm|có nhiệm vụ|thực hiện các nhiệm vụ sau))\s*:\s*([\s\S]*)$/i.exec(sClean);
+    if (mRespHdr) {
+      const hdrTxt = mRespHdr[1].trim() + ":";
+      const subList = [];
+      let inlineFirst = (mRespHdr[2] || "").replace(/^\s*(?:\d{1,2}\.|[-+•])\s*/, "").trim();
+      if (inlineFirst.length >= 12) subList.push(inlineFirst);
+      while (i + 1 < rawClauses.length && subList.length < 8) {
+        const nxt = rawClauses[i + 1].trim();
+        if (!nxt || /^(?:Điều\s+[345]\.|Nơi nhận|TRƯỞNG ĐIỆN LỰC|GIÁM ĐỐC)/i.test(nxt) || boilerRx.test(nxt)) break;
+        if (!/^(?:\d{1,2}\.\s*|[-+•]\s+)/.test(nxt)) break;
+        const subClean = nxt.replace(/^(?:\d{1,2}\.|[-+•])\s*/, "").trim();
+        if (subClean.length >= 12 && !boilerRx.test(subClean)) subList.push(subClean);
+        i++;
+      }
+      if (subList.length >= 2) {
+        const letters = ["a", "b", "c", "d", "e", "f", "g", "h"];
+        const formattedResp = hdrTxt + "\n" + subList.map((tx, idx2) => `${letters[idx2] || (idx2 + 1)}. ${tx}`).join("\n");
+        const respOwner = mRespHdr[1]
+          .replace(/\s*(?:có trách nhiệm|có nhiệm vụ|thực hiện các nhiệm vụ sau).*$/i, "")
+          .replace(/^đồng\s+chí\s+/i, "Đ/c ")
+          .trim();
+        const hasDueHere = scanDuesInText(formattedResp);
+        candidates.push({
+          sc: 19,
+          idx: i,
+          type: classifyReqBulletType(formattedResp),
+          owner: respOwner || curOwner || "",
+          text: formattedResp,
+          hasDue: hasDueHere,
+          unitSec: curUnitSection,
+        });
+        continue;
+      }
+    }
 
     // Special handling 1: Progress/Schedule table ("Tiến độ thực hiện TT Nội dung thực hiện Thời gian hoàn thành 1 ... 2 ...")
     if (/^(?:Tiến độ thực hiện|Kế hoạch thực hiện|Lộ trình thực hiện)?\s*(?:TT|STT)\s+Nội dung/i.test(sClean)) {
@@ -4524,7 +4566,11 @@ function extractPcnbReqAndDue(d) {
           displaySent = prev + " " + displaySent;
         }
       }
-      const bulletOwner = curOwner || detectInlineOwner(displaySent, d);
+      let bulletOwner = curOwner || detectInlineOwner(displaySent, d);
+      const mGiaoDc = /^Giao nhiệm vụ cho\s+đồng chí\s+([^,–—-]{3,38}?)(?:\s*[–—-]\s*([^,.]{4,35}))?(?:,|\s+làm|\s+phụ trách)/i.exec(displaySent);
+      if (mGiaoDc) {
+        bulletOwner = `Đ/c ${mGiaoDc[1].trim()}${mGiaoDc[2] ? " – " + mGiaoDc[2].trim() : ""}`;
+      }
       const actType = classifyReqBulletType(displaySent);
       const isReportOrSoft = (actType === "report" || actType === "software");
       let sc = (hasDueHere ? 8 : 0)
@@ -4583,7 +4629,7 @@ function extractPcnbReqAndDue(d) {
     for (const item of filtered) {
       if (picked.length >= 5) break;
       const isStructured = item.text.includes("\n") || (/\ba\)\s+/i.test(item.text) && /\bb\)\s+/i.test(item.text));
-      const shortTxt = smartTrimReq(item.text, isStructured ? 1100 : 620);
+      const shortTxt = smartTrimReq(item.text, isStructured ? 1500 : 620);
       const normHead = norm(shortTxt).slice(0, 48);
       if (!picked.some(p => norm(p.text).includes(normHead) || normHead.includes(norm(p.text).slice(0, 48)))) {
         picked.push({
@@ -5127,7 +5173,7 @@ function renderReqsTab() {
     const lines = raw.split("\n").map(x => x.trim()).filter(Boolean);
     const first = hlDueInline(lines[0]);
     const restHtml = lines.slice(1).map(ln => {
-      const mNum = ln.match(/^(\d{1,2}\.|[a-eđ]\)|[-•])\s+([\s\S]+)$/);
+      const mNum = ln.match(/^(\d{1,2}\.|[a-hđ][.)]|[-•])\s+([\s\S]+)$/);
       if (mNum) {
         return `<div class="req-subline"><span class="req-sub-num">${esc(mNum[1])}</span>${hlDueInline(mNum[2])}</div>`;
       }
@@ -5222,7 +5268,7 @@ function renderReqsTab() {
         return { boxHtml: "", deploys, reports, csvNote: `Theo ${p.skh}` };
       }
       return {
-        boxHtml: `<div class="req-xref-box parent"><div class="req-xref-row">🔗 <b>Báo cáo / phản hồi cho ${esc(p.group || "PCNB")}:</b> <a href="#" class="req-xref-link req-open-pdf" data-id="${p.id}">${esc(p.skh)}</a> (${esc(p.date)}${p.dept ? " · " + esc(p.dept) : ""})</div></div>`,
+        boxHtml: `<div class="req-xref-box parent"><div class="req-xref-row">🔗 <b>Báo cáo / phản hồi cho ${esc(p.group || "PCNB")}</b> <a href="#" class="req-xref-link req-open-pdf" data-id="${p.id}">${esc(p.skh)}</a> <b>${esc(p.ty || "")}</b>${p.date ? ` <span style="color:#64748b;">(${esc(p.date)})</span>` : ""}</div></div>`,
         deploys,
         reports,
         csvNote: `Phản hồi ${p.skh}`,
@@ -5233,7 +5279,7 @@ function renderReqsTab() {
     const rowsHtml = [];
     const csvParts = [];
 
-    rowsHtml.push(`<div class="req-xref-row">🔗 <b>Thực hiện chỉ đạo từ ${esc(p.group || "PCNB")}:</b> <a href="#" class="req-xref-link req-open-pdf" data-id="${p.id}">${esc(p.skh)}</a> (${esc(p.date)}${p.dept ? " · " + esc(p.dept) : ""})</div>`);
+    rowsHtml.push(`<div class="req-xref-row">🔗 <b>Thực hiện chỉ đạo từ ${esc(p.group || "PCNB")}</b> <a href="#" class="req-xref-link req-open-pdf" data-id="${p.id}">${esc(p.skh)}</a> <b>${esc(p.ty || "")}</b>${p.date ? ` <span style="color:#64748b;">(${esc(p.date)})</span>` : ""}</div>`);
     csvParts.push(`Theo ${p.skh}`);
 
     if (deploys.length) {
