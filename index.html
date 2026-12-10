@@ -761,7 +761,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 14:10</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 14:15</strong>
     </div>
   </div>
 </div>
@@ -1185,7 +1185,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261210141030";
+const ENC_URL = "./data.enc?v=20261210141545";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -1532,6 +1532,28 @@ async function refreshCloudAdminLists() {
     const res = await cloudGet("admin_list");
     CLOUD_PENDING = res.pending || [];
     CLOUD_USERS = res.users || [];
+
+    // Auto-sync any active/blocked local-only accounts (created before Cloud was connected) up to Google Sheets
+    const cloudSet = new Set(CLOUD_USERS.map(u => String(u.u_norm || "").toLowerCase()));
+    const localOnly = getLocalUsers().filter(u =>
+      u && u.u_norm && u.u_norm !== "npc\\hoangtb" && !cloudSet.has(String(u.u_norm).toLowerCase()) && (u.wdek || u.encPriv)
+    );
+    if (localOnly.length && ACTIVE_PROOF) {
+      let pushedNames = [];
+      for (const u of localOnly) {
+        try {
+          const upRes = await cloudPost("admin_upsert_user", { userRec: u });
+          if (upRes && upRes.users) CLOUD_USERS = upRes.users;
+          pushedNames.push(u.u || u.u_norm);
+        } catch {}
+      }
+      if (pushedNames.length) {
+        // Remove synced copies from localStorage so Cloud is the single source of truth
+        const syncedSet = new Set(CLOUD_USERS.map(x => String(x.u_norm || "").toLowerCase()));
+        saveLocalUsers(getLocalUsers().filter(x => !syncedSet.has(String(x.u_norm || "").toLowerCase())));
+        toast(`☁️ Đã tự động đồng bộ ${pushedNames.length} tài khoản (${pushedNames.join(", ")}) lên Google Sheets — dùng được trên mọi máy tính!`);
+      }
+    }
     updatePendingBadge();
   } catch {}
 }
@@ -1687,13 +1709,20 @@ async function authenticate(usernameRaw, password) {
   const bundle = await loadEncBundle();
   const uNorm = usernameRaw.trim().toLowerCase();
 
-  let cloudRec = null, cloudPending = false;
+  let cloudRec = null, cloudPending = false, cloudLookupErr = "";
   if (CLOUD_ENABLED) {
-    try {
-      const look = await cloudGet("auth_lookup", "u=" + encodeURIComponent(uNorm));
-      if (look.found && look.user) cloudRec = look.user;
-      else if (look.pending) cloudPending = true;
-    } catch {}
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const look = await cloudGet("auth_lookup", "u=" + encodeURIComponent(uNorm));
+        if (look.found && look.user) cloudRec = look.user;
+        else if (look.pending) cloudPending = true;
+        cloudLookupErr = "";
+        break;
+      } catch (ce) {
+        cloudLookupErr = (ce && ce.message) ? ce.message : String(ce);
+        if (attempt === 0) await new Promise(r => setTimeout(r, 800));
+      }
+    }
   }
 
   const users = getMergedUsers(bundle.header.users);
@@ -1701,10 +1730,13 @@ async function authenticate(usernameRaw, password) {
   const rec = cloudRec ? { ...(localRec || {}), ...cloudRec, cloud: true } : localRec;
 
   if (!rec) {
+    if (cloudLookupErr) {
+      throw new Error("⚠️ Không kết nối được máy chủ đồng bộ Google Sheets (" + cloudLookupErr + "). Vui lòng kiểm tra kết nối mạng và bấm Đăng nhập lại!");
+    }
     if (cloudPending || getPendingReqs().find(p => p.u_norm === uNorm)) {
       throw new Error("⏳ Tài khoản đang CHỜ QUẢN TRỊ VIÊN (npc\\HoangTB) PHÊ DUYỆT. Vui lòng đợi Admin duyệt rồi đăng nhập lại.");
     }
-    throw new Error("Tài khoản không tồn tại hoặc chưa được Quản trị viên phê duyệt.");
+    throw new Error("Tài khoản không tồn tại hoặc chưa được Quản trị viên đồng bộ lên Đám mây (Google Sheets). Nếu Admin vừa duyệt, hãy báo Admin bấm F5 đăng nhập lại 1 lần để đẩy tài khoản lên Đám mây.");
   }
   if (rec.status === "blocked") throw new Error("🔒 Tài khoản đã bị Quản trị viên KHÓA.");
   if (rec.status === "rejected") throw new Error("Yêu cầu tài khoản này đã bị từ chối.");
@@ -4840,6 +4872,7 @@ async function createEcdhActCode(reqObj, role, perms) {
 }
 
 async function createDirectActCode(u, name, pw, role, perms) {
+  if (!CLOUD_ENABLED && getGasUrl()) await checkCloudStatus();
   const uNorm = u.trim().toLowerCase();
   const wrapped = await wrapDEK(ACTIVE_DEK, uNorm, pw, 200000);
   const ts = new Date().toLocaleString("vi-VN");
@@ -4847,6 +4880,7 @@ async function createDirectActCode(u, name, pw, role, perms) {
   if (CLOUD_ENABLED) {
     const res = await cloudPost("admin_upsert_user", { userRec: rec });
     CLOUD_USERS = res.users || CLOUD_USERS;
+    saveLocalUsers(getLocalUsers().filter(x => x.u_norm !== uNorm));
   } else {
     const list = getLocalUsers().filter(x => x.u_norm !== uNorm);
     list.push({ u: rec.u, u_norm: uNorm, name: rec.name, role, status: "active", perms, salt: rec.salt, iv: rec.iv, wdek: rec.wdek, iters: 200000, created: ts });
@@ -4986,12 +5020,13 @@ function renderAdminTab() {
       <div class="tbl-wrap"><table class="dtbl">
         <thead><tr><th>Tài khoản</th><th>Họ tên / Đơn vị</th><th>Vai trò</th><th>Trạng thái</th><th>Quyền truy cập các mục</th><th>Thao tác</th></tr></thead>
         <tbody>${users.map(u => `<tr>
-          <td><strong>${esc(u.u)}</strong>${u.baked?'<div style="font-size:10.5px;color:#0b63b8;">(Hệ thống)</div>':(u.cloud?'<div style="font-size:10.5px;color:#0a8f5b;">(Đám mây liên máy)</div>':'')}</td>
+          <td><strong>${esc(u.u)}</strong>${u.baked?'<div style="font-size:10.5px;color:#0b63b8;">(Hệ thống)</div>':(u.cloud?'<div style="font-size:10.5px;color:#0a8f5b;font-weight:600;">☁️ Đám mây liên máy</div>':'<div style="font-size:10.5px;color:#d97706;font-weight:700;">⚠️ Chỉ ở máy này (chưa lên Đám mây)</div>')}</td>
           <td>${esc(u.name || "")}</td>
           <td>${roleTag(u.role)}</td>
           <td>${stTag(u.status)}</td>
           <td style="font-size:12px;max-width:340px;">${esc(permNames(u.perms))}</td>
           <td style="white-space:nowrap;">
+            ${!u.baked && !u.cloud && CLOUD_ENABLED ? `<button class="btn btn-green u-push" data-un="${esc(u.u_norm)}" title="Đẩy tài khoản này lên Google Sheets để đăng nhập trên mọi máy tính">☁️ Đẩy lên Đám mây</button>` : ''}
             <button class="btn btn-do u-edit" data-un="${esc(u.u_norm)}">⚙️ Phân quyền</button>
             ${u.u_norm !== "npc\\hoangtb" ? `
               <button class="btn btn-g u-blk" data-un="${esc(u.u_norm)}">${u.status==='blocked'?'🔓 Mở khóa':'🔒 Khóa'}</button>
@@ -5068,13 +5103,15 @@ function renderAdminTab() {
     const perms = ROLE_PRESETS[role] || ROLE_PRESETS.user;
     b.disabled = true; b.textContent = "⏳ Đang duyệt...";
     try {
+      if (!CLOUD_ENABLED && getGasUrl()) await checkCloudStatus();
       const approvedRec = await buildEcdhApprovedUserRec(p, role, perms);
       if (CLOUD_ENABLED) {
         const res = await cloudPost("admin_approve", { userRec: approvedRec });
         CLOUD_PENDING = res.pending || [];
         CLOUD_USERS = res.users || [];
         savePendingReqs(getPendingReqs().filter(x => x.u_norm !== p.u_norm));
-        toast(`✅ Đã phê duyệt ${p.u}! Nhân viên có thể đăng nhập ngay trên mọi máy tính.`);
+        saveLocalUsers(getLocalUsers().filter(x => x.u_norm !== p.u_norm));
+        toast(`✅ Đã phê duyệt ${p.u} lên Google Sheets! Nhân viên có thể đăng nhập ngay trên mọi máy tính.`);
         renderAdminTab();
       } else {
         const code = "PCNB-ACT1:" + utf8ToB64(JSON.stringify(approvedRec));
@@ -5135,6 +5172,7 @@ function renderAdminTab() {
   document.getElementById("ar_btn").onclick = async () => {
     parseReqInput();
     if (!parsedReq) { toast("Hãy dán mã PCNB-REQ1 hợp lệ trước!"); return; }
+    if (!CLOUD_ENABLED && getGasUrl()) await checkCloudStatus();
     const role = document.getElementById("ar_r").value;
     const perms = readCheckedPerms("ar_p_chk", role);
     const approvedRec = await buildEcdhApprovedUserRec(parsedReq, role, perms);
@@ -5143,6 +5181,7 @@ function renderAdminTab() {
       try {
         const res = await cloudPost("admin_approve", { userRec: approvedRec });
         CLOUD_PENDING = res.pending || []; CLOUD_USERS = res.users || [];
+        saveLocalUsers(getLocalUsers().filter(x => x.u_norm !== parsedReq.u_norm));
       } catch (e) { toast("⚠️ Lỗi lưu đám mây: " + e.message); }
     } else {
       const list = getLocalUsers().filter(x => x.u_norm !== parsedReq.u_norm);
@@ -5176,6 +5215,24 @@ function renderAdminTab() {
   });
 
   // Existing users table actions
+  el.querySelectorAll(".u-push").forEach(b => b.onclick = async () => {
+    const un = b.dataset.un;
+    const allU = getMergedUsers(ENC_CACHE.header.users);
+    const target = allU.find(x => x.u_norm === un);
+    if (!target) return;
+    b.disabled = true; b.textContent = "⏳ Đang đẩy...";
+    try {
+      if (!CLOUD_ENABLED && getGasUrl()) await checkCloudStatus();
+      const res = await cloudPost("admin_upsert_user", { userRec: target });
+      CLOUD_USERS = res.users || CLOUD_USERS;
+      saveLocalUsers(getLocalUsers().filter(x => x.u_norm !== un));
+      toast(`✅ Đã đồng bộ tài khoản ${target.u} lên Google Sheets! Có thể đăng nhập ngay trên mọi máy tính.`);
+      renderAdminTab();
+    } catch (e) {
+      toast("❌ Lỗi đẩy lên Đám mây: " + e.message);
+      b.disabled = false; b.textContent = "☁️ Đẩy lên Đám mây";
+    }
+  });
   el.querySelectorAll(".u-edit").forEach(b => b.onclick = () => openEditUserModal(b.dataset.un));
   el.querySelectorAll(".u-blk").forEach(b => b.onclick = async () => {
     const un = b.dataset.un;
@@ -5235,6 +5292,7 @@ document.getElementById("euSave").onclick = async () => {
   const perms = readCheckedPerms("eu_p_chk", role);
   const newPw = document.getElementById("euNewPw").value.trim();
 
+  if (!CLOUD_ENABLED && getGasUrl()) await checkCloudStatus();
   if (newPw) {
     if (newPw.length < 6) { toast("Mật khẩu mới phải tối thiểu 6 ký tự!"); return; }
     try {
@@ -5249,6 +5307,7 @@ document.getElementById("euSave").onclick = async () => {
       try {
         const res = await cloudPost("admin_upsert_user", { userRec: updRec });
         CLOUD_USERS = res.users || CLOUD_USERS;
+        saveLocalUsers(getLocalUsers().filter(x => x.u_norm !== editingUNorm));
       } catch (e) { toast("❌ Lỗi lưu đám mây: " + e.message); return; }
     } else {
       const list = getLocalUsers().filter(x => x.u_norm !== editingUNorm);
