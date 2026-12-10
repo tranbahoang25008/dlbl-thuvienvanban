@@ -805,7 +805,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 15:19</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 15:46</strong>
     </div>
   </div>
 </div>
@@ -1229,7 +1229,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261210151931";
+const ENC_URL = "./data.enc?v=20261210154616";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -3918,30 +3918,44 @@ function cleanPdfSpacingForReq(txt) {
   const V_ACC_LOW = "àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộờớởỡợùúủũụưừứửữựỳýỷỹỵ";
   const V_ACC_UPP = "ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ";
   const V_ACC = V_ACC_LOW + V_ACC_UPP;
-  const rxDigraph = new RegExp(`(^|[\\s(\\-–—/:,;"'“‘+])(Ng|ng|NG|[CcKkPpTtNnGg])\\s+(?=[hrgiHRGI][${V_ALL}])`, "g");
-  const rxYeu = /(^|[\s(\-–—/:,;"'“‘+])([Yy])\s+(?=êu|ếu|ểu|ến|ện)/g;
-  const rxOnset = new RegExp(`(^|[\\s(\\-–—/:,;"'“‘+])(ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdđghklmnpqrstvx])\\s+(?=[${V_ALL}])`, "gi");
-  const rxMedial = new RegExp(`(^|[\\s(\\-–—/:,;"'“‘+])(trư|đư|lư|mư|nư|hư|cư|tư|sư|xư|rư|thư|phư|chư|ngư|như|khư|gư|vư|bư|dư|đi|ti|vi|hi|ki|li|mi|ni|bi|chi|gi|di|si|xi|ri|thi|phi|ngi|nhi|khi|qu|ho|to|lo|co|do|kho|tho|so|xo|no|mo|go|vo|bo|ro|cho|ngo|nho|pho|tu|lu|cu|hu|su|xu|mu|nu|bu|du|ru|gu|vu|chu|thu|phu|khu|ngu|nhu)\\s+(?=[${V_ACC}])`, "gi");
-  // Match coda after an accented vowel FIRST (only when NOT followed by a vowel-initial syllable like "Chủ t ịch", EXCEPT allow lettered marker "a)" like "thu nhậ p a)"!)
-  const rxCodaAccFirst = new RegExp(`([${V_ACC_LOW}])\\s+(ng|nh|ch|[cmnpt])(?!\\s+[${V_ALL}](?!\\)))(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
-  const rxCodaAccUppFirst = new RegExp(`([${V_ACC_UPP}])\\s+(NG|NH|CH|[CMNPT])(?!\\s+[${V_ALL}](?!\\)))(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
+  // Vietnamese phonological law: stop codas (c, ch, p, t) ONLY occur after sắc or nặng tones — NEVER after hỏi, ngã, huyền, or ngang!
+  // Prevents stealing onsets like "tổ t rưởng" -> "tổt rưởng", "vị t rực" -> "vịt rực", "để p hát" -> "đểp hát", "bộ p hận" -> "bộp hận"!
+  const V_SAC_NANG_LOW = "áạắặấậéẹếệíịóọốộớợúụứựýỵ";
+  const V_SAC_NANG_UPP = "ÁẠẮẶẤẬÉẸẾỆÍỊÓỌỐỘỚỢÚỤỨỰÝỴ";
+  const rxDigraph = new RegExp(`(^|[\\s(\\[\\-–—/:,;"'“‘+•.])(Ng|ng|NG|[CcKkPpTtNnGg])\\s+(?=[hrgiHRGI][${V_ALL}])`, "g");
+  const rxYeu = /(^|[\s(\[\-–—/:,;"'“‘+•.])([Yy])\s+(?=êu|ếu|ểu|ến|ện)/g;
+  const rxOnset = new RegExp(`(^|[\\s(\\[\\-–—/:,;"'“‘+•.])(ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdđghklmnpqrstvx])\\s+(?=[${V_ALL}])`, "gi");
+  const rxMedial = new RegExp(`(^|[\\s(\\[\\-–—/:,;"'“‘+•.])(trư|đư|lư|mư|nư|hư|cư|tư|sư|xư|rư|thư|phư|chư|ngư|như|khư|gư|vư|bư|dư|đi|ti|vi|hi|ki|li|mi|ni|bi|chi|gi|di|si|xi|ri|thi|phi|ngi|nhi|khi|qu|ho|to|lo|co|do|kho|tho|so|xo|no|mo|go|vo|bo|ro|cho|ngo|nho|pho|tu|lu|cu|hu|su|xu|mu|nu|bu|du|ru|gu|vu|chu|thu|phu|khu|ngu|nhu)\\s+(?=[${V_ACC}])`, "gi");
+  // Match coda FIRST obeying Vietnamese stop-coda tone law & NEVER stealing digraph starts (t+r, p+hận/hần/hòng/hổ/hát/háp/hương...)!
+  const rxCodaStopFirst = new RegExp(`([${V_SAC_NANG_LOW}])\\s+(?:(ch|[ct])(?!\\s+(?:[${V_ALL}](?!\\))|[rR][${V_ALL}]))|(p)(?!\\s+(?:[${V_ALL}](?!\\))|[hH](?:ận|ần|ải|át|áp|ép|ết|í|ó|òng|ổ|ú|ụ|ương|ạm|ẩm|ê|ô|ơ))))(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
+  const rxCodaNasalFirst = new RegExp(`([${V_ACC_LOW}])\\s+(ng|nh|[mn])(?!\\s+[${V_ALL}](?!\\)))(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
+  const rxCodaStopUppFirst = new RegExp(`([${V_SAC_NANG_UPP}])\\s+(CH|[CPT])(?!\\s+(?:[${V_ALL}](?!\\))|[rR][${V_ALL}]))(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
+  const rxCodaNasalUppFirst = new RegExp(`([${V_ACC_UPP}])\\s+(NG|NH|[MN])(?!\\s+[${V_ALL}](?!\\)))(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
   // Match lowercase glide/coda after any vowel, OR uppercase glide/coda ONLY after an uppercase vowel (never merges "Bộ Y", "cơ sở y tế", or "qua P")!
   const rxGlideLow = new RegExp(`([${V_ACC}])\\s+(?:([aiou])(?=$|[\\s.,;:!?()\\-–—"'”’])|(y)(?!\\s+(?:tế|bác|học)(?=$|[\\s.,;:!?()\\-–—"'”’]))(?=$|[\\s.,;:!?()\\-–—"'”’]))`, "g");
   const rxGlideUpp = new RegExp(`([${V_ACC_UPP}])\\s+([AIOUY])(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
-  const rxCodaLow = new RegExp(`([${V_ALL}])\\s+(ng|nh|ch|[cmnpt])(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
-  const rxCodaUpp = new RegExp(`([${V_UPP}])\\s+(NG|NH|CH|[CMNPT])(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
+  const rxCodaStopLow = new RegExp(`([${V_SAC_NANG_LOW}aeo])\\s+(?:(ch|[ct])(?!\\s+(?:[${V_ALL}](?!\\))|[rR][${V_ALL}]))|(p)(?!\\s+(?:[${V_ALL}](?!\\))|[hH](?:ận|ần|ải|át|áp|ép|ết|í|ó|òng|ổ|ú|ụ|ương|ạm|ẩm|ê|ô|ơ))))(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
+  const rxCodaNasalLow = new RegExp(`([${V_ALL}])\\s+(ng|nh|[mn])(?!\\s+[${V_ALL}](?!\\)))(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
+  const rxCodaUpp = new RegExp(`([${V_UPP}])\\s+(NG|NH|CH|[CMNPT])(?!\\s+(?:[${V_ALL}](?!\\))|[rR][${V_ALL}]))(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
+  const rxSplitNg = new RegExp(`([${V_ALL}]n)\\s+g(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
+  const rxSplitNgUpp = new RegExp(`([${V_UPP}]N)\\s+G(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
 
   for (let pass = 0; pass < 3; pass++) {
-    s = s.replace(rxCodaAccFirst, "$1$2");
-    s = s.replace(rxCodaAccUppFirst, "$1$2");
+    s = s.replace(rxCodaStopFirst, (m, v, c1, c2) => v + (c1 || c2));
+    s = s.replace(rxCodaNasalFirst, "$1$2");
+    s = s.replace(rxCodaStopUppFirst, "$1$2");
+    s = s.replace(rxCodaNasalUppFirst, "$1$2");
     s = s.replace(rxDigraph, "$1$2");
     s = s.replace(rxYeu, "$1$2");
     s = s.replace(rxOnset, "$1$2");
     s = s.replace(rxMedial, "$1$2");
     s = s.replace(rxGlideLow, (m, v, g1, g2) => v + (g1 || g2));
     s = s.replace(rxGlideUpp, "$1$2");
-    s = s.replace(rxCodaLow, "$1$2");
+    s = s.replace(rxCodaStopLow, (m, v, c1, c2) => v + (c1 || c2));
+    s = s.replace(rxCodaNasalLow, "$1$2");
     s = s.replace(rxCodaUpp, "$1$2");
+    s = s.replace(rxSplitNg, "$1g");
+    s = s.replace(rxSplitNgUpp, "$1G");
   }
 
   // Strip repeated mid-document page 2+ formal headers & normalize acronyms & split numbers/years/dates/times
