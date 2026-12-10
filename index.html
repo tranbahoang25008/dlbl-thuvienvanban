@@ -761,7 +761,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 13:51</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 14:06</strong>
     </div>
   </div>
 </div>
@@ -1185,7 +1185,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261210135153";
+const ENC_URL = "./data.enc?v=20261210140634";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -3723,25 +3723,43 @@ function cleanPdfSpacingForReq(txt) {
   const rxYeu = /(^|[\s(\-–—/:,;"'“‘+])([Yy])\s+(?=êu|ếu|ểu|ến|ện)/g;
   const rxOnset = new RegExp(`(^|[\\s(\\-–—/:,;"'“‘+])(ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdđghklmnpqrstvx])\\s+(?=[${V_ALL}])`, "gi");
   const rxMedial = new RegExp(`(^|[\\s(\\-–—/:,;"'“‘+])(trư|đư|lư|mư|nư|hư|cư|tư|sư|xư|rư|thư|phư|chư|ngư|như|khư|gư|vư|bư|dư|đi|ti|vi|hi|ki|li|mi|ni|bi|chi|gi|di|si|xi|ri|thi|phi|ngi|nhi|khi|qu|ho|to|lo|co|do|kho|tho|so|xo|no|mo|go|vo|bo|ro|cho|ngo|nho|pho|tu|lu|cu|hu|su|xu|mu|nu|bu|du|ru|gu|vu|chu|thu|phu|khu|ngu|nhu)\\s+(?=[${V_ACC}])`, "gi");
-  // Match lowercase glide/coda after any vowel, OR uppercase glide/coda ONLY after an uppercase vowel (never merges "Bộ Y" or "qua P")!
-  const rxGlideLow = new RegExp(`([${V_ACC}])\\s+([aiouy])(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
+  // Match coda after an accented vowel FIRST (only when NOT followed by a vowel-initial syllable like "Chủ t ịch") so "thự c hiện" -> "thực hiện"!
+  const rxCodaAccFirst = new RegExp(`([${V_ACC_LOW}])\\s+(ng|nh|ch|[cmnpt])(?!\\s+[${V_ALL}])(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
+  const rxCodaAccUppFirst = new RegExp(`([${V_ACC_UPP}])\\s+(NG|NH|CH|[CMNPT])(?!\\s+[${V_ALL}])(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
+  // Match lowercase glide/coda after any vowel, OR uppercase glide/coda ONLY after an uppercase vowel (never merges "Bộ Y", "cơ sở y tế", or "qua P")!
+  const rxGlideLow = new RegExp(`([${V_ACC}])\\s+(?:([aiou])(?=$|[\\s.,;:!?()\\-–—"'”’])|(y)(?!\\s+(?:tế|bác|học)(?=$|[\\s.,;:!?()\\-–—"'”’]))(?=$|[\\s.,;:!?()\\-–—"'”’]))`, "g");
   const rxGlideUpp = new RegExp(`([${V_ACC_UPP}])\\s+([AIOUY])(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
   const rxCodaLow = new RegExp(`([${V_ALL}])\\s+(ng|nh|ch|[cmnpt])(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
   const rxCodaUpp = new RegExp(`([${V_UPP}])\\s+(NG|NH|CH|[CMNPT])(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
 
   for (let pass = 0; pass < 3; pass++) {
+    s = s.replace(rxCodaAccFirst, "$1$2");
+    s = s.replace(rxCodaAccUppFirst, "$1$2");
     s = s.replace(rxDigraph, "$1$2");
     s = s.replace(rxYeu, "$1$2");
     s = s.replace(rxOnset, "$1$2");
     s = s.replace(rxMedial, "$1$2");
-    s = s.replace(rxGlideLow, "$1$2");
+    s = s.replace(rxGlideLow, (m, v, g1, g2) => v + (g1 || g2));
     s = s.replace(rxGlideUpp, "$1$2");
     s = s.replace(rxCodaLow, "$1$2");
     s = s.replace(rxCodaUpp, "$1$2");
   }
 
-  // Strip repeated mid-document page 2+ formal headers & normalize acronyms & split numbers
+  // Strip repeated mid-document page 2+ formal headers & normalize acronyms & split numbers/years/dates/times
   s = s
+    .replace(/\b2\s*0\s*2\s*([4-9])\b/g, "202$1")
+    .replace(/\b(\d)\s+(\d)\s*\/\s*(\d)\s+(\d)\s*\/\s*(202\d)\b/g, "$1$2/$3$4/$5")
+    .replace(/\b(\d{1,2})\s*\/\s*(\d)\s+(\d)\s*\/\s*(202\d)\b/g, "$1/$2$3/$4")
+    .replace(/\b(\d)\s+(\d)\s*\/\s*(\d{1,2})\s*\/\s*(202\d)\b/g, "$1$2/$3/$4")
+    .replace(/\b(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(202\d)\b/g, "$1/$2/$3")
+    .replace(/\b(\d)\s+(\d)\s*\/\s*(\d)\s+(\d)\b/g, "$1$2/$3$4")
+    .replace(/\b(\d{1,2})\s*\/\s*(\d)\s+(\d)\b/g, "$1/$2$3")
+    .replace(/\b(\d)\s+(\d)\s*\/\s*(\d{1,2})\b/g, "$1$2/$3")
+    .replace(/\b(\d{1,2})\s*\/\s*(\d{1,2})\b/g, "$1/$2")
+    .replace(/\b(\d)\s+(\d)\s*h\s*(\d)\s*(\d)\b/gi, "$1$2h$3$4")
+    .replace(/\b(\d{1,2})\s*h\s*(\d)\s+(\d)\b/gi, "$1h$2$3")
+    .replace(/\b(\d{1,2})\s*h\s*(\d{2})\b/gi, "$1h$2")
+    .replace(/\b(ngày|tháng|Tuần|tuần)\s+(\d)\s+(\d)\b/g, "$1 $2$3")
     .replace(/\b(\d)\s+(\d)(?=\s*(?:học viên|ngày|lớp|tháng|người|câu|phút|%|tỷ|triệu))/gi, "$1$2")
     .replace(/(?:TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC\s+)?CÔNG TY ĐIỆN LỰC NINH BÌNH(?:\s+ĐIỆN LỰC BÌNH LỤC)?\s+(?:CỘNG HÒA|CỘNG HOÀ|Số\s*:)[^]*?(?:Hạnh phúc|năm\s*202\d)[^A-ZĐ]{0,20}(?:Ninh Bình|Bình Mỹ)?[^0-9]{0,25}(?:ngày[^0-9]{0,20})?\d{0,2}\s*(?:tháng[^0-9]{0,20})?(?:năm\s*202\d)?\s*\d{0,2}/gi, (m, off) => off > 80 ? " " : m)
     .replace(/\bC\s+BCNV\b/g, "CBCNV")
@@ -3782,7 +3800,8 @@ function classifyReqBulletType(text) {
 
 function detectAssigneeHeading(cl) {
   const s = String(cl || "").trim();
-  const mPrefix = s.match(/^(?:(?:\d{1,2}\.\d{1,2}\.|\d{1,2}\.|[IVX]+\.|[a-z]\)|[•+-])\s*)?([^:]{3,95}):\s*([\s\S]*)$/);
+  // Support optional "Ông:" / "Bà:" / "Đ/c:" prefix right after "1." (e.g. "1. Ông: Trưởng Điện lực (Trưởng Tiểu ban):")
+  const mPrefix = s.match(/^(?:(?:\d{1,2}\.\d{1,2}\.|\d{1,2}\.|[IVX]+\.|[a-z]\)|[•+-])\s*)?(?:(?:Ông|Bà|Ông\s*\(Bà\)|Đ\/c)\s*:\s*)?([^:]{3,105}):\s*([\s\S]*)$/);
   let rawHdr = "";
   let rest = "";
   let matchedByPeriod = false;
@@ -3791,7 +3810,7 @@ function detectAssigneeHeading(cl) {
     rest = (mPrefix[2] || "").trim();
   } else {
     // Also match standalone heading ending with "." (e.g. "3. Phó trưởng Điện lực phụ trách Đầu tư xây dựng, Dịch vụ điện lực.")
-    const mDot = s.match(/^(?:\d{1,2}\.\s*)([^.]{4,90})\.$/);
+    const mDot = s.match(/^(?:\d{1,2}\.\s*)(?:(?:Ông|Bà|Ông\s*\(Bà\)|Đ\/c)\s*:\s*)?([^.]{4,95})\.$/);
     if (mDot && !/(?:thực hiện|triển khai|báo cáo|kiểm tra|rà soát|chuẩn bị|phối hợp|đôn đốc|chịu trách nhiệm)/i.test(mDot[1])) {
       rawHdr = mDot[1].trim();
       rest = "";
@@ -3803,13 +3822,13 @@ function detectAssigneeHeading(cl) {
     return null;
   }
 
-  const dlOwnerRx = /(?:chủ tịch công đoàn|phó chủ tịch công đoàn|ủy viên\s+(?:ban\s+)?(?:ch|bch)\s+công đoàn|ban chấp hành công đoàn|trưởng điện lực|phó trưởng điện lực|giám đốc điện lực|phó giám đốc điện lực|tổ trưởng|tổ\s+(?:tổng hợp|khktat|kh-kt-at|kế hoạch|kinh doanh|quản lý tổng hợp|qlth|qlvh|an toàn|vận hành|sửa chữa|thí nghiệm|cntt)|đội\s+(?:qlđlkv|qlvh|quản lý|sửa chữa)|các\s+(?:tổ|đội|điện lực|đơn vị trực thuộc|đơn vị)|điện lực\s+bình lục|điện lực\s+trực thuộc|bí thư\s+đoàn|đoàn thanh niên|ban tổ chức|ban nữ công|toàn thể\s+cbcnv|\bcbcnv\b|người lao động)/i;
-  const hqOwnerRx = /(?:(?:phòng|ban)\s+(?:kỹ thuật|kinh doanh|kế hoạch|tài chính|tổ chức|an toàn|điều độ|viễn thông|ktgsmbđ|kiểm tra|thanh tra|đầu tư|quản lý|truyền thông|vật tư)|văn phòng\s+công ty|trung tâm\s+(?:thí nghiệm|chăm sóc|điều khiển)|ban quản lý dự án|xí nghiệp\s+(?:lưới điện|dịch vụ)|đội\s+(?:hotline|sửa chữa nóng))/i;
+  const dlOwnerRx = /(?:chủ tịch công đoàn|phó chủ tịch công đoàn|ủy viên\s+(?:ban\s+)?(?:ch|bch)\s+công đoàn|ban chấp hành công đoàn|trưởng điện lực|phó trưởng điện lực|giám đốc điện lực|phó giám đốc điện lực|tổ trưởng|tổ phó|tổ\s+(?:tổng hợp|khktat|kh-kt-at|kế hoạch|kinh doanh|quản lý tổng hợp|qlth|qlvh|tvh|trực vận hành|an toàn|vận hành|sửa chữa|thí nghiệm|cntt)|đội\s+(?:qlđlkv|qlvh|quản lý|sửa chữa)|các\s+(?:tổ|đội|điện lực|đơn vị trực thuộc|đơn vị|chi bộ)|điện lực\s+bình lục|điện lực\s+trực thuộc|bí thư\s+đoàn|đoàn thanh niên(?!\s+công ty)|ban tổ chức|ban nữ công|toàn thể\s+cbcnv|\bcbcnv\b|người lao động|kỹ thuật viên\s+an\s+toàn|cbat\.?ct|giảng viên(?:\s+nội bộ)?|thành viên\s+tiểu ban)/i;
+  const hqOwnerRx = /(?:(?:phòng|ban|trưởng phòng|phó phòng)\s+(?:kỹ thuật|kinh doanh|kế hoạch|tài chính|tổ chức|an toàn|điều độ|viễn thông|cntt|ktgsmbđ|kiểm tra|thanh tra|đầu tư|quản lý|truyền thông|vật tư)|chánh văn phòng|văn phòng\s+công ty|công đoàn\s+công ty|đoàn thanh niên\s+công ty|lãnh đạo\s+(?:tổng công ty|công ty)|trung tâm\s+(?:thí nghiệm|chăm sóc|điều khiển)|ban quản lý dự án|xí nghiệp\s+(?:lưới điện|dịch vụ)|đội\s+(?:hotline|sửa chữa nóng))/i;
 
   const isDl = dlOwnerRx.test(rawHdr);
   const isHq = hqOwnerRx.test(rawHdr);
   if (!isDl && !isHq) return null;
-  if (matchedByPeriod && rawHdr.length > 85) return null;
+  if (matchedByPeriod && rawHdr.length > 90) return null;
 
   const cleanOwner = rawHdr.replace(/^(?:đối với|giao\s+cho|giao)\s+/i, "").replace(/[:.;\s]+$/, "").trim();
   return {
@@ -3847,13 +3866,13 @@ function detectInlineOwner(text, d) {
 function splitDirectiveClauses(str) {
   const s = String(str || "").trim();
   if (!s) return [];
-  // Mark numbered headings ("1. ...", "1.1. ...", "Điều 1. ...") and bullet markers ("- ...", "+ ...")
-  let marked = s.replace(
-    /(^|[\s.;:!?])(?=(?:\d{1,2}\.\d{1,2}\.\s+|\d{1,2}\.\s+|Điều\s+\d+\.\s+|[•+]\s+|-\s+)[A-ZĐÂĂÊÔƠƯ])/g,
-    "$1\n"
-  );
+  const UPP = "A-ZĐÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ";
+  const rxList = new RegExp(`(^|[\\s.;:!?"”’)])(?=(?:\\d{1,2}\\.\\d{1,2}\\.\\s+|\\d{1,2}\\.\\s+|Điều\\s+\\d+\\.\\s+|[•+]\\s+|-\\s+)[${UPP}])`, "g");
+  const rxSent = new RegExp(`([.!?])\\s+(?=[${UPP}])`, "g");
+  // Mark numbered headings ("1. ...", "4. Ủy viên...", "1.1. ...", "Điều 1. ...") and bullet markers ("- ...", "+ ...")
+  let marked = s.replace(rxList, "$1\n");
   // Also split normal sentences ending in . ! ? before uppercase letter, EXCEPT after list numbers ("1.") or abbreviations ("Đ/c.", "TP.", "KT.")
-  marked = marked.replace(/([.!?])\s+(?=[A-ZĐÂĂÊÔƠƯ])/g, (m, punc, off, full) => {
+  marked = marked.replace(rxSent, (m, punc, off, full) => {
     const prev = full.slice(Math.max(0, off - 12), off);
     if (/(?:^|[\s\n])(?:\d{1,2}|Điều\s+\d+|TP|P|KT|Đ\/c|đ\/c|Ông|Bà|TT|STT|Số|ThS|KS|CN)$/i.test(prev)) {
       return m;
@@ -3863,7 +3882,7 @@ function splitDirectiveClauses(str) {
   return marked.split("\n").map(x => x.trim()).filter(Boolean);
 }
 
-function extractCarRegReq(t, d) {
+function extractCarRegReqs(t, d) {
   const isCarReg = /đăng ký xe ô tô|đăng ký xe đột xuất|đăng ký sử dụng xe/i.test(t) || /đăng ký xe/i.test(d.ty || "");
   if (!isCarReg) return null;
   let org = (d.dept || "").trim();
@@ -3876,33 +3895,83 @@ function extractCarRegReq(t, d) {
       org = "Tổ chuyên môn";
     }
   }
-  const mPlate = t.match(/\b(\d{2}[A-Z])\s*[-–—]?\s*(\d{3}\.?\d{2})\b/);
-  const plate = mPlate ? `${mPlate[1]}-${mPlate[2]}` : "";
-  const mTime = t.match(/((?:Thứ\s+\d|Chủ\s+nhật)?\s*\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s*(?:Từ\s+\d{1,2}[h:]\d{0,2}\s*(?:đến|-|–)\s*\d{1,2}[h:]\d{0,2})|Từ\s+\d{1,2}[h:]\d{0,2}\s*(?:đến|-|–)\s*\d{1,2}[h:]\d{0,2})/i);
-  const timeStr = mTime ? mTime[1].replace(/\s+/g, " ").trim() : "";
 
-  let purpose = "";
-  const mPurp = t.match(/(?:đến|-|–)\s*\d{1,2}[h:]\d{0,2}\s+([^\n]{4,140}?)(?=\s+\d{1,2}\s+\d{1,2}\s+Trụ sở|\s+Trụ sở|\s+\d{2}[A-Z]\s*[-–—]?\s*\d{3}|$)/i);
-  if (mPurp) purpose = mPurp[1].replace(/\s+\d+\s*$/, "").trim();
+  // Isolate the schedule table between "Ghi chú" and footer ("Tổ Kế hoạch... kính trình" / "Nơi nhận")
+  let tbl = t;
+  const mHdr = /Nơi đi và đến\s+Ghi chú/i.exec(t);
+  if (mHdr) tbl = t.slice(mHdr.index + mHdr[0].length).trim();
+  const mEnd = /(?:Tổ\s+Kế hoạch|Tổ\s+Tổng hợp|Tổ\s+Kinh doanh|Kính trình|Nơi nhận\s*:|Ý kiến phê duyệt)/i.exec(tbl);
+  if (mEnd && mEnd.index > 15) tbl = tbl.slice(0, mEnd.index).trim();
 
-  let route = "";
-  const mRoute = t.match(/(Trụ sở[^0-9]{4,140}?)(?=\s*\d{2}[A-Z]\s*[-–—]?\s*\d{3}|Tổ\s+Kế hoạch|Tổ\s+Tổng hợp|Kính trình|Nơi nhận|$)/i);
-  if (mRoute) route = mRoute[1].replace(/[-–—,\s]+$/, "").trim();
+  // Split into individual trip rows (handles BOTH 1-day đột xuất AND multi-day weekly schedules!)
+  const rawRows = tbl.split(/(?=(?:Thứ\s+[2-7]|Chủ\s+nhật)\s+\d{1,2}\/\d{1,2})/i).map(x => x.trim()).filter(x => x.length > 12);
+  const items = [];
+  const ownerLbl = `Tổ Tổng hợp (bố trí xe) · ${org}`;
 
-  const detailParts = [];
-  if (timeStr) detailParts.push(`Thời gian: ${timeStr}`);
-  if (purpose) detailParts.push(`Nội dung: ${purpose}`);
-  if (route) detailParts.push(`Tuyến: ${route}`);
+  for (const row of rawRows) {
+    if (items.length >= 6) break;
+    const mDay = row.match(/^((?:Thứ\s+[2-7]|Chủ\s+nhật)\s+\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)/i);
+    const dayStr = mDay ? mDay[1].trim() : "";
+    const mHour = row.match(/Từ\s+(\d{1,2}[h:]\d{0,2})\s*(?:đến|-|–)\s*(\d{1,2}[h:]\d{0,2})/i);
+    const hourStr = mHour ? `${mHour[1]}–${mHour[2]}` : "";
+    const mPlate = row.match(/(?:Xe\s+bán\s+tải\s+)?(\d{2}[A-Z])\s*[-–—]?\s*(\d{3}\.?\d{2})/i);
+    const plate = mPlate ? (mPlate[0].toLowerCase().includes("bán tải") ? `Xe bán tải ${mPlate[1]}-${mPlate[2]}` : `Xe ${mPlate[1]}-${mPlate[2]}`) : "";
 
-  const text = `Bố trí xe ô tô${plate ? " biển số " + plate : ""} phục vụ công tác theo đăng ký của ${org}${detailParts.length ? " (" + detailParts.join("; ") + ")" : ""}.`;
-  return {
-    type: "assign",
-    label: REQ_ACTION_META.assign.itemLbl,
-    cls: REQ_ACTION_META.assign.cls,
-    owner: `Tổ Tổng hợp (bố trí xe) · ${org}`,
-    text,
-    hasDue: false,
-  };
+    let afterTime = row;
+    if (mHour) afterTime = row.slice(mHour.index + mHour[0].length).trim();
+    else if (mDay) afterTime = row.slice(mDay[0].length).trim();
+
+    let purpose = "";
+    let pax = "";
+    let route = "";
+    const mCols = afterTime.match(/^([\s\S]{3,160}?)\s+(\d{1,2})\s+(\d{1,2})\s+([\s\S]+)$/);
+    if (mCols) {
+      purpose = mCols[1].trim();
+      pax = mCols[2].trim();
+      route = mCols[4].replace(/(?:Xe\s+bán\s+tải\s+)?\d{2}[A-Z]\s*[-–—]?\s*\d{3}\.?\d{2}[\s\S]*$/i, "").replace(/[-–—,\s]+$/, "").trim();
+    } else {
+      const mRoute = afterTime.match(/(Trụ sở[\s\S]{4,180}?)(?=\s*(?:Xe\s+bán\s+tải\s+)?\d{2}[A-Z]\s*[-–—]?\s*\d{3}|$)/i);
+      if (mRoute) {
+        route = mRoute[1].replace(/[-–—,\s]+$/, "").trim();
+        purpose = afterTime.slice(0, mRoute.index).replace(/\s+\d{1,2}\s+\d{1,2}\s*$/, "").trim();
+      } else {
+        purpose = afterTime.replace(/(?:Xe\s+bán\s+tải\s+)?\d{2}[A-Z]\s*[-–—]?\s*\d{3}\.?\d{2}[\s\S]*$/i, "").trim();
+      }
+    }
+
+    const headParts = [];
+    if (dayStr) headParts.push(dayStr + (hourStr ? ` (${hourStr})` : ""));
+    else if (hourStr) headParts.push(hourStr);
+    if (plate) headParts.push(plate);
+
+    const bodyParts = [];
+    if (purpose) bodyParts.push(`Công việc: ${purpose}${pax ? ` (${pax} người)` : ""}`);
+    if (route) bodyParts.push(`Nơi đi/đến: ${route}`);
+
+    const text = `${headParts.length ? headParts.join(" · ") + " — " : ""}${bodyParts.length ? bodyParts.join(" · ") : "Bố trí xe ô tô phục vụ công tác theo đăng ký của " + org}.`;
+    items.push({
+      type: "assign",
+      label: "🚗 Bố trí xe / Công tác",
+      cls: REQ_ACTION_META.assign.cls,
+      owner: ownerLbl,
+      text,
+      hasDue: false,
+    });
+  }
+
+  if (!items.length) {
+    const mPlate = t.match(/\b(\d{2}[A-Z])\s*[-–—]?\s*(\d{3}\.?\d{2})\b/);
+    const plate = mPlate ? `Xe ${mPlate[1]}-${mPlate[2]}` : "xe ô tô";
+    items.push({
+      type: "assign",
+      label: "🚗 Bố trí xe / Công tác",
+      cls: REQ_ACTION_META.assign.cls,
+      owner: ownerLbl,
+      text: `Bố trí ${plate} phục vụ công tác theo đăng ký của ${org} (${d.ty || "xem chi tiết PDF"}).`,
+      hasDue: false,
+    });
+  }
+  return items;
 }
 
 function extractPcnbReqAndDue(d) {
@@ -3945,10 +4014,10 @@ function extractPcnbReqAndDue(d) {
   const docDate = d.date || "";
   const docYr = parseInt(d.year || "2026", 10) || 2026;
 
-  // Special internal form handler: ĐĂNG KÝ XE Ô TÔ (e.g. 84/KHKTAT, 83/KHKTAT)
-  const carRegItem = extractCarRegReq(t, d);
-  if (carRegItem) {
-    const actionItems = [carRegItem];
+  // Special internal form handler: ĐĂNG KÝ XE Ô TÔ (đột xuất & lịch tuần: 76/KHKTAT..85/KHKTAT)
+  const carRegItems = extractCarRegReqs(t, d);
+  if (carRegItems && carRegItems.length) {
+    const actionItems = [...carRegItems];
     if (cm && cm.note) {
       actionItems.unshift({ type: "info", label: "✏️ Ghi chú ĐL", cls: "req-act-info", owner: "", text: cm.note, hasDue: false });
     }
@@ -4018,7 +4087,7 @@ function extractPcnbReqAndDue(d) {
   const periodicRx = /(?:trước\s+ngày\s+\d{1,2}\s+hàng\s+(?:tháng|quý)|báo cáo\s+định kỳ\s+[^.;]{3,35}|gửi\s+định kỳ\s+[^.;]{3,35}|định kỳ\s+(?:trước\s+ngày|hàng\s+(?:tuần|tháng|quý))[^.;]{0,25})/gi;
   const reqRx = /(các điện lực|các đơn vị|đội qlđlkv|các tổ|toàn thể cbcnv|người lao động|học viên|yêu cầu|đề nghị|báo cáo về|gửi về|lập báo cáo|báo cáo khối lượng|rà soát|triển khai|phổ biến|quán triệt|thông báo cho|tổ chức thực hiện|hoàn thành|chậm nhất|trước ngày|nộp bản|kê khai|đăng ký|phối hợp|lập phương án|gửi danh sách|bố trí|cung cấp|giao các|tuân thủ|thực hiện nghiêm|khẩn trương|cập nhật|phân công|chủ động|kiểm tra|tuyên truyền|viết tin bài|vệ sinh|hướng dẫn|vận động|phụ trách|đôn đốc|chuẩn bị|trình bày|phát động|hỗ trợ|điều\s+[12])/i;
   const refRx = /^(?:căn cứ|theo văn bản|theo công văn|theo đề nghị của|quyết định số|thông báo số|công văn số|hiện nay|qua theo dõi|trong quá trình)/i;
-  const boilerRx = /(cộng hòa xã hội|độc lập\s*[-–]\s*tự do|hạnh phúc\s+số\s*:|nơi nhận:|nhận được công văn này.*thực hiện nghiêm|công ty yêu cầu các đơn vị nghiêm túc thực hiện\.\/\.|trân trọng cảm ơn|kt\.\s*giám đốc|phó giám đốc|chịu trách nhiệm thi hành quyết định|điện lực bình lục\s+(?:xin|trân trọng)\s+báo cáo|\(để\s*(?:c\/đ|b\/c|t\/h|th)\)|\(p\/h\s*t\/h\)|lưu\s*:\s*vt)/i;
+  const boilerRx = /(cộng hòa xã hội|độc lập\s*[-–]\s*tự do|hạnh phúc\s+số\s*:|nơi nhận:|nhận được công văn này.*thực hiện nghiêm|công ty yêu cầu các đơn vị nghiêm túc thực hiện\.\/\.|trân trọng cảm ơn|kt\.\s*giám đốc|phó giám đốc|chịu trách nhiệm thi hành quyết định|căn cứ quyết định thi hành|điện lực bình lục\s+(?:xin|trân trọng)\s+báo cáo|\(để\s*(?:c\/đ|b\/c|t\/h|th)\)|\(p\/h\s*t\/h\)|lưu\s*:\s*vt)/i;
 
   function scanDuesInText(str) {
     let foundHere = false;
@@ -4095,7 +4164,7 @@ function extractPcnbReqAndDue(d) {
     const sClean = cl
       .replace(/^[\s\-–—+;•]+|[\s;]+$/g, "")
       .replace(/^(?:\d{1,2}\.\s*)/, "")
-      .replace(/\s*\d{1,2}\.\s*$/, "")
+      .replace(/\s+\d{1,2}\.\s*$/, "")
       .trim();
     if (sClean.length < 15 || boilerRx.test(sClean)) continue;
     if (/^(?:TT|STT)\s+(?:Chủ đề|Thời gian|Số văn bản|Họ và tên)/i.test(sClean)) continue;
@@ -4156,10 +4225,10 @@ function extractPcnbReqAndDue(d) {
       if (item.sc > g.sc) g.sc = item.sc;
     }
     for (const k of orderKeys) {
-      if (picked.length >= 8) break;
+      if (picked.length >= 10) break;
       const g = groupedMap.get(k);
       let merged = g.texts.join("; ") + ".";
-      if (merged.length > 360) merged = merged.slice(0, 360).replace(/\s+\S*$/, "") + "…";
+      if (merged.length > 520) merged = merged.slice(0, 520).replace(/\s+\S*$/, "") + "…";
       picked.push({
         idx: g.idx,
         owner: g.owner,
@@ -4215,6 +4284,8 @@ function extractPcnbReqAndDue(d) {
 
   for (const p of picked) {
     if (isDlblOutgoingReport && actionItems.length >= 3) break;
+    const pNormHead = norm(p.text).slice(0, 48);
+    if (actionItems.some(a => (!p.owner || !a.owner || a.owner === p.owner) && (norm(a.text).includes(pNormHead) || pNormHead.includes(norm(a.text).slice(0, 48))))) continue;
     const finalType = classifyReqBulletType(p.text);
     const m = REQ_ACTION_META[finalType] || REQ_ACTION_META.info;
     actionItems.push({
