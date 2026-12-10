@@ -654,21 +654,26 @@
   .req-tbl tbody tr:hover { background: #eff6ff; }
   .req-tbl tbody tr.req-row-urg td.req-due-td { background: #fef2f2; }
   .req-tbl tbody tr.req-row-soon td.req-due-td { background: #fffbeb; }
+  .req-tbl, .req-tbl th, .req-tbl td {
+    font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+    font-style: normal;
+    letter-spacing: 0;
+  }
   .req-ty-box {
-    font-size: 12px; font-weight: 600; color: #334155;
+    font-size: 12.5px; font-weight: 600; color: #334155;
     background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px;
-    padding: 5px 9px; margin-bottom: 7px; line-height: 1.45;
+    padding: 6px 10px; margin-bottom: 7px; line-height: 1.5;
   }
   .req-bullet {
-    font-size: 12.6px; color: #0f172a; line-height: 1.55;
-    margin-top: 5px; padding: 4px 8px; border-left: 3px solid #0b63b8;
+    font-size: 13px; font-weight: 400; color: #0f172a; line-height: 1.58;
+    margin-top: 5px; padding: 5px 9px; border-left: 3px solid #0b63b8;
     background: #f8fafc; border-radius: 0 6px 6px 0;
   }
   .req-bullet.has-due { border-left-color: #dc2626; background: #fff7f7; }
   .req-act-bar { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 6px; align-items: center; }
   .req-act-pill {
     display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
     border: 1px solid transparent; white-space: nowrap;
   }
   .req-act-report { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
@@ -679,8 +684,8 @@
   .req-act-dlbl_done { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
   .req-act-info { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
   .req-item-tag {
-    display: inline-block; font-size: 10.5px; font-weight: 800; padding: 1px 6px;
-    border-radius: 4px; margin-right: 5px; vertical-align: 1px;
+    display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px;
+    border-radius: 4px; margin-right: 6px; vertical-align: 1px;
   }
 </style>
 </head>
@@ -751,7 +756,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 13:29</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 13:45</strong>
     </div>
   </div>
 </div>
@@ -1175,7 +1180,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261210132927";
+const ENC_URL = "./data.enc?v=20261210134534";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -2987,7 +2992,7 @@ function formatTextAsA4Html(d, tokens) {
     return `<div style="text-align:center;color:#64748b;padding:30px 10px;"><em>Văn bản này chưa có nội dung chữ trích xuất. Hãy mở tab D-Office rồi bấm <b>🔄 Tải từ D-Office</b> để xem trực tiếp file PDF gốc!</em></div>`;
   }
   const blocks = rawList.map(item => {
-    const txt = String(item.t || "").trim();
+    const txt = cleanPdfSpacingForReq(item.t || "");
     // Split into clean paragraphs on numbered sections, bullet dashes, and sentence breaks
     const pretty = txt
       .replace(/\s+(Kính gửi\s*:)/gi, "\n$1")
@@ -3678,71 +3683,76 @@ function getDocFullTextRaw(d) {
 }
 
 const REQ_ACTION_META = {
-  report:    { key: "report",    short: "📝 Làm CV / Báo cáo gửi về",   itemLbl: "📝 Báo cáo / Gửi CV",  cls: "req-act-report" },
-  broadcast: { key: "broadcast", short: "📢 Phổ biến / Triển khai CBCNV", itemLbl: "📢 Phổ biến / Triển khai", cls: "req-act-broadcast" },
-  software:  { key: "software",  short: "💻 Cập nhật PMIS / Phần mềm",  itemLbl: "💻 Cập nhật PM",       cls: "req-act-software" },
-  field:     { key: "field",     short: "🔧 Rà soát / Kiểm tra / Kỹ thuật", itemLbl: "🔧 Rà soát / Kiểm tra", cls: "req-act-field" },
-  assign:    { key: "assign",    short: "👥 Cử người / Phân công / Họp-Thi", itemLbl: "👥 Phân công / Họp-Thi", cls: "req-act-assign" },
-  dlbl_done: { key: "dlbl_done", short: "✅ VB ĐLBL đã báo cáo / phát hành", itemLbl: "✅ ĐLBL thực hiện", cls: "req-act-dlbl_done" },
-  info:      { key: "info",      short: "📌 Theo dõi / Lưu hành nội bộ", itemLbl: "📌 Theo dõi / Lưu ý",  cls: "req-act-info" },
+  report:    { key: "report",    short: "📝 Làm công văn / Báo cáo gửi về",   itemLbl: "📝 Làm CV / Báo cáo",     cls: "req-act-report" },
+  broadcast: { key: "broadcast", short: "📢 Phổ biến / Triển khai đến CBCNV", itemLbl: "📢 Phổ biến / Triển khai", cls: "req-act-broadcast" },
+  software:  { key: "software",  short: "💻 Cập nhật PMIS / Phần mềm",        itemLbl: "💻 Cập nhật phần mềm",     cls: "req-act-software" },
+  field:     { key: "field",     short: "🔧 Rà soát / Kiểm tra / Thực hiện",  itemLbl: "🔧 Rà soát / Thực hiện",   cls: "req-act-field" },
+  assign:    { key: "assign",    short: "👥 Phân công / Họp / Đào tạo",       itemLbl: "👥 Phân công / Tổ chức",   cls: "req-act-assign" },
+  dlbl_done: { key: "dlbl_done", short: "✅ ĐLBL đã lập báo cáo / phát hành", itemLbl: "✅ ĐLBL đã thực hiện",     cls: "req-act-dlbl_done" },
+  info:      { key: "info",      short: "📌 Theo dõi / Lưu hành nội bộ",      itemLbl: "📌 Theo dõi / Lưu ý",      cls: "req-act-info" },
 };
 
 function cleanPdfSpacingForReq(txt) {
   let s = String(txt || "")
+    .normalize("NFC")
     .replace(/\r?\n/g, " ")
     .replace(/\s+/g, " ")
-    // Strip repeated mid-document page 2+ formal headers
-    .replace(/TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC\s+CÔNG TY ĐIỆN LỰC NINH BÌNH\s+Số\s*:[^]*?Độc lập\s*[-–]\s*Tự do\s*[-–]\s*Hạnh phúc\s+Ninh Bình[^0-9]{0,25}(?:ngày[^0-9]{0,20})?\d{0,2}\s*tháng[^0-9]{0,20}năm\s*202\s*\d\s*\d{0,2}/gi, " ")
-    // Fix broken dates & numbers from PDF.js
+    // Fix split dates, numbers, and document codes
     .replace(/(\d)\s*\/\s*(\d)/g, "$1/$2")
-    .replace(/202\s+(\d)/g, "202$1")
+    .replace(/(\d)\s*\/\s*([A-ZĐ])/g, "$1/$2")
+    .replace(/\b20\s*2\s*(\d)\b/g, "202$1")
+    .replace(/\b0\s+(\d)\b/g, "0$1")
     .replace(/(\d)\s+(\d)\/(\d)/g, "$1$2/$3")
     .replace(/\/(\d)\s+(\d)\//g, "/$1$2/")
     .replace(/(\d)\s*\.\s*(\d)\s*\./g, "$1.$2.")
     .replace(/\s+([,.;:])/g, "$1");
 
-  // Repair frequent PDF.js intra-word space breaks using ASCII/Unicode-safe space boundaries (never breaks "thực hiện"!)
-  const wordFixes = [
-    [/(^|[\s(\-–])([Cc])\s+ác(?=\s|[.,;:])/g, "$1$2ác"],
-    [/(^|[\s(\-–])([Cc])\s+ông(?=\s|[.,;:])/g, "$1$2ông"],
-    [/(^|[\s(\-–])([Đđ])\s+iện(?=\s|[.,;:])/g, "$1$2iện"],
-    [/(^|[\s(\-–])([Đđ])\s+ơn(?=\s|[.,;:])/g, "$1$2ơn"],
-    [/(^|[\s(\-–])([Đđ])\s+ối(?=\s|[.,;:])/g, "$1$2ối"],
-    [/(^|[\s(\-–])([Đđ])\s+ịnh(?=\s|[.,;:])/g, "$1$2ịnh"],
-    [/(^|[\s(\-–])([Pp])\s+hòng(?=\s|[.,;:])/g, "$1$2hòng"],
-    [/(^|[\s(\-–])([Pp])\s+hối(?=\s|[.,;:])/g, "$1$2hối"],
-    [/(^|[\s(\-–])([Pp])\s+hân(?=\s|[.,;:])/g, "$1$2hân"],
-    [/(^|[\s(\-–])([Pp])\s+hổ(?=\s|[.,;:])/g, "$1$2hổ"],
-    [/(^|[\s(\-–])([Bb])\s+áo(?=\s|[.,;:])/g, "$1$2áo"],
-    [/(^|[\s(\-–])([Bb])\s+ản(?=\s|[.,;:])/g, "$1$2ản"],
-    [/(^|[\s(\-–])([Tt])\s+riển(?=\s|[.,;:])/g, "$1$2riển"],
-    [/(^|[\s(\-–])([Tt])\s+hực(?=\s|[.,;:])/g, "$1$2hực"],
-    [/(^|[\s(\-–])([Tt])\s+háng(?=\s|[.,;:])/g, "$1$2háng"],
-    [/(^|[\s(\-–])([Tt])\s+hời(?=\s|[.,;:])/g, "$1$2hời"],
-    [/(^|[\s(\-–])([Tt])\s+hông(?=\s|[.,;:])/g, "$1$2hông"],
-    [/(^|[\s(\-–])([Cc])\s+hủ(?=\s|[.,;:])/g, "$1$2hủ"],
-    [/(^|[\s(\-–])([Cc])\s+ập(?=\s|[.,;:])/g, "$1$2ập"],
-    [/(^|[\s(\-–])([Kk])\s+hối(?=\s|[.,;:])/g, "$1$2hối"],
-    [/(^|[\s(\-–])([Kk])\s+hách(?=\s|[.,;:])/g, "$1$2hách"],
-    [/(^|[\s(\-–])([Kk])\s+iểm(?=\s|[.,;:])/g, "$1$2iểm"],
-    [/(^|[\s(\-–])([Ll])\s+ượng(?=\s|[.,;:])/g, "$1$2ượng"],
-    [/(^|[\s(\-–])([Gg])\s+ửi(?=\s|[.,;:])/g, "$1$2ửi"],
-    [/(^|[\s(\-–])([Nn])\s+gày(?=\s|[.,;:])/g, "$1$2gày"],
-    [/(^|[\s(\-–])([Nn])\s+ăm(?=\s|[.,;:])/g, "$1$2ăm"],
-    [/(^|[\s(\-–])([Vv])\s+ăn(?=\s|[.,;:])/g, "$1$2ăn"],
-    [/(^|[\s(\-–])([Vv])\s+ận(?=\s|[.,;:])/g, "$1$2ận"],
-    [/(^|[\s(\-–])([Qq])\s+uản(?=\s|[.,;:])/g, "$1$2uản"],
-    [/\bC\s+BCNV\b/g, "CBCNV"], [/\bEVN\s+NPC\b/g, "EVNNPC"], [/\bD\s*-\s*office\b/gi, "D-Office"],
-    [/\bP\s*C\s*N\s*B\b/g, "PCNB"], [/\bĐ\s*L\s*B\s*L\b/g, "ĐLBL"], [/\bN\s+inh\s+Bình\b/g, "Ninh Bình"],
-    [/\bHTN\s+V\b/g, "HTNV"], [/\bQLV\s+H\b/g, "QLVH"], [/\bATVSL\s+Đ\b/g, "ATVSLĐ"],
-    [/\s+-\s+(PCNB|EVNNPC|ĐLBL|KT|KD|AT|TCNS|TCKT|KHVT|VP|KHKTAT)\b/g, "-$1"],
-    // Remove stray standalone page numbers right before a numbered clause (e.g. ". 2 4. Từ tháng")
-    [/([.?!])\s+\d{1,2}\s+(?=\d{1,2}\.\s+[A-ZĐÂĂÊÔƠƯ]|-\s+[A-ZĐÂĂÊÔƠƯ])/g, "$1 "],
-    // Normalize space before dot in numbered markers ("1 . Các" -> "1. Các")
-    [/(\s|^)(\d{1,2})\s+\.(?=\s+[A-ZĐÂĂÊÔƠƯ])/g, "$1$2."],
-  ];
-  for (const [rx, rep] of wordFixes) s = s.replace(rx, rep);
-  return s.replace(/\s+/g, " ").trim();
+  // General 3-pass Vietnamese syllable re-joiner (repairs ALL PDF.js split glyphs while NEVER merging uppercase next words like "Bộ Y tế" or "qua Phòng"!)
+  const V_LOW = "aàáảãạăằắẳẵặâầấẩẫậeèéẻẽẹêềếểễệiìíỉĩịoòóỏõọôồốổỗộơờớởỡợuùúủũụưừứửữựyỳýỷỹỵ";
+  const V_UPP = "AÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬEÈÉẺẼẸÊỀẾỂỄỆIÌÍỈĨỊOÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢUÙÚỦŨỤƯỪỨỬỮỰYỲÝỶỸỴ";
+  const V_ALL = V_LOW + V_UPP;
+  const V_ACC_LOW = "àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộờớởỡợùúủũụưừứửữựỳýỷỹỵ";
+  const V_ACC_UPP = "ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ";
+  const V_ACC = V_ACC_LOW + V_ACC_UPP;
+  const rxDigraph = new RegExp(`(^|[\\s(\\-–—/:,;"'“‘+])([CcKkPpTtNnGg])\\s+(?=[hrgiHRGI][${V_ALL}])`, "g");
+  const rxYeu = /(^|[\s(\-–—/:,;"'“‘+])([Yy])\s+(?=êu|ếu|ểu|ến|ện)/g;
+  const rxOnset = new RegExp(`(^|[\\s(\\-–—/:,;"'“‘+])(ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdđghklmnpqrstvx])\\s+(?=[${V_ALL}])`, "gi");
+  const rxMedial = new RegExp(`(^|[\\s(\\-–—/:,;"'“‘+])(trư|đư|lư|mư|nư|hư|cư|tư|sư|xư|rư|thư|phư|chư|ngư|như|khư|gư|vư|bư|dư|đi|ti|vi|hi|ki|li|mi|ni|bi|chi|gi|di|si|xi|ri|thi|phi|ngi|nhi|khi|qu|ho|to|lo|co|do|kho|tho|so|xo|no|mo|go|vo|bo|ro|cho|ngo|nho|pho|tu|lu|cu|hu|su|xu|mu|nu|bu|du|ru|gu|vu|chu|thu|phu|khu|ngu|nhu)\\s+(?=[${V_ACC}])`, "gi");
+  // Match lowercase glide/coda after any vowel, OR uppercase glide/coda ONLY after an uppercase vowel (never merges "Bộ Y" or "qua P")!
+  const rxGlideLow = new RegExp(`([${V_ACC}])\\s+([aiouy])(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
+  const rxGlideUpp = new RegExp(`([${V_ACC_UPP}])\\s+([AIOUY])(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
+  const rxCodaLow = new RegExp(`([${V_ALL}])\\s+(ng|nh|ch|[cmnpt])(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
+  const rxCodaUpp = new RegExp(`([${V_UPP}])\\s+(NG|NH|CH|[CMNPT])(?=$|[\\s.,;:!?()\\-–—"'”’])`, "g");
+
+  for (let pass = 0; pass < 3; pass++) {
+    s = s.replace(rxDigraph, "$1$2");
+    s = s.replace(rxYeu, "$1$2");
+    s = s.replace(rxOnset, "$1$2");
+    s = s.replace(rxMedial, "$1$2");
+    s = s.replace(rxGlideLow, "$1$2");
+    s = s.replace(rxGlideUpp, "$1$2");
+    s = s.replace(rxCodaLow, "$1$2");
+    s = s.replace(rxCodaUpp, "$1$2");
+  }
+
+  // Strip repeated mid-document page 2+ formal headers & normalize acronyms & split numbers
+  s = s
+    .replace(/\b(\d)\s+(\d)(?=\s*(?:học viên|ngày|lớp|tháng|người|câu|phút|%|tỷ|triệu))/gi, "$1$2")
+    .replace(/(?:TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC\s+)?CÔNG TY ĐIỆN LỰC NINH BÌNH(?:\s+ĐIỆN LỰC BÌNH LỤC)?\s+(?:CỘNG HÒA|CỘNG HOÀ|Số\s*:)[^]*?(?:Hạnh phúc|năm\s*202\d)[^A-ZĐ]{0,20}(?:Ninh Bình|Bình Mỹ)?[^0-9]{0,25}(?:ngày[^0-9]{0,20})?\d{0,2}\s*(?:tháng[^0-9]{0,20})?(?:năm\s*202\d)?\s*\d{0,2}/gi, (m, off) => off > 80 ? " " : m)
+    .replace(/\bC\s+BCNV\b/g, "CBCNV")
+    .replace(/\bEVN\s+NPC\b/g, "EVNNPC")
+    .replace(/\bD\s*-\s*office\b/gi, "D-Office")
+    .replace(/\bP\s*C\s*N\s*B\b/g, "PCNB")
+    .replace(/\bĐ\s*L\s*B\s*L\b/g, "ĐLBL")
+    .replace(/\bHTN\s+V\b/g, "HTNV")
+    .replace(/\bQLV\s+H\b/g, "QLVH")
+    .replace(/\bATVSL\s+Đ\b/g, "ATVSLĐ")
+    .replace(/\s*-\s*(PCNB|EVNNPC|ĐLBL|KT|KD|AT|TCNS|TCKT|KHVT|VP|KHKTAT)\b/g, "-$1")
+    .replace(/([.?!])\s+\d{1,2}\s+(?=\d{1,2}\.\s+[A-ZĐÂĂÊÔƠƯ]|-\s+[A-ZĐÂĂÊÔƠƯ])/g, "$1 ")
+    .replace(/(\s|^)(\d{1,2})\s+\.(?=\s+[A-ZĐÂĂÊÔƠƯ])/g, "$1$2.")
+    .replace(/\s+/g, " ")
+    .trim();
+  return s;
 }
 
 function classifyReqBulletType(text) {
@@ -3794,19 +3804,28 @@ function extractPcnbReqAndDue(d) {
 
   const t = cleanPdfSpacingForReq(raw);
   const isDlblDoc = (d.group === "DLBL");
-  const isDlblOutgoingReport = isDlblDoc && (d.type === "Báo cáo" || /^báo cáo/i.test(d.ty || "") || /(điện lực bình lục\s+(?:xin|trân trọng)\s+báo cáo)/i.test(t));
+  const isDlblOutgoingReport = isDlblDoc && (
+    d.type === "Báo cáo" ||
+    /^báo cáo/i.test(d.ty || "") ||
+    /(điện lực bình lục\s+(?:xin|trân trọng)\s+báo cáo|điện lực bình lục đã\s+(?:thực hiện\s+)?(?:rà soát|hoàn thành|tổ chức|triển khai))/i.test(t)
+  );
 
-  // Cut header up to "Kính gửi:" and cut footer after "Nơi nhận:" / "Phụ lục"
+  // Cut top formal header up to "Kính gửi:" OR up to body start when "Kính gửi:" is absent (e.g. 824/ĐLBL-KHKTAT)
   let body = t;
   const mKg = /Kính gửi\s*:[^.]{0,220}\./i.exec(t);
   if (mKg) {
     body = t.slice(mKg.index + mKg[0].length).trim();
   } else {
     const mKg2 = /Kính gửi\s*:[^.;]{0,180}(?=\s+(?:Căn cứ|Thực hiện|Hiện nay|Trong quá trình|Qua theo dõi|Để\s|Nhằm\s|1\.\s|I\.\s|QUYẾT ĐỊNH))/i.exec(t);
-    if (mKg2) body = t.slice(mKg2.index + mKg2[0].length).trim();
+    if (mKg2) {
+      body = t.slice(mKg2.index + mKg2[0].length).trim();
+    } else if (/CỘNG\s+H[ÒO]A\s+XÃ\s+HỘI/i.test(t.slice(0, 360))) {
+      const mBodyStart = /\b(?:Thực hiện\s+(?:văn bản|công văn|chỉ đạo|kế hoạch)|Căn cứ\s+|Điện lực Bình Lục\s+đã|I\.\s+[A-ZĐÂĂÊÔƠƯ]|QUYẾT ĐỊNH\s*:|Điều\s+1\.)/i.exec(t.slice(80));
+      if (mBodyStart) body = t.slice(80 + mBodyStart.index).trim();
+    }
   }
   const mNn = /\bNơi nhận\s*:/i.exec(body);
-  if (mNn && mNn.index > 80) body = body.slice(0, mNn.index).trim();
+  if (mNn && mNn.index > 60) body = body.slice(0, mNn.index).trim();
   const mPl = /\bPhụ lục\s+(?:KẾT QUẢ|DANH SÁCH|CHI TIẾT|BẢNG)/i.exec(body);
   if (mPl && mPl.index > 200) body = body.slice(0, mPl.index).trim();
 
@@ -3832,7 +3851,7 @@ function extractPcnbReqAndDue(d) {
   const periodicRx = /(?:trước\s+ngày\s+\d{1,2}\s+hàng\s+(?:tháng|quý)|báo cáo\s+định kỳ\s+[^.;]{3,35}|gửi\s+định kỳ\s+[^.;]{3,35}|định kỳ\s+(?:trước\s+ngày|hàng\s+(?:tuần|tháng|quý))[^.;]{0,25})/gi;
   const reqRx = /(các điện lực|các đơn vị|đội qlđlkv|các tổ|toàn thể cbcnv|người lao động|học viên|yêu cầu|đề nghị|báo cáo về|gửi về|lập báo cáo|báo cáo khối lượng|rà soát|triển khai|phổ biến|quán triệt|thông báo cho|tổ chức thực hiện|hoàn thành|chậm nhất|trước ngày|nộp bản|kê khai|đăng ký|phối hợp|lập phương án|gửi danh sách|bố trí|cung cấp|giao các|tuân thủ|thực hiện nghiêm|khẩn trương|cập nhật|phân công|chủ động|kiểm tra|tuyên truyền|viết tin bài|vệ sinh|hướng dẫn|vận động|điều\s+[12])/i;
   const refRx = /^(?:căn cứ|theo văn bản|theo công văn|theo đề nghị của|quyết định số|thông báo số|công văn số|hiện nay|qua theo dõi|trong quá trình)/i;
-  const boilerRx = /(cộng hòa xã hội|độc lập\s*[-–]\s*tự do|hạnh phúc\s+số\s*:|nơi nhận:|nhận được công văn này.*thực hiện nghiêm|công ty yêu cầu các đơn vị nghiêm túc thực hiện\.\/\.|trân trọng cảm ơn|kt\.\s*giám đốc|phó giám đốc|chịu trách nhiệm thi hành quyết định|trưởng điện lực|điện lực bình lục\s+(?:xin|trân trọng)\s+báo cáo)/i;
+  const boilerRx = /(cộng hòa xã hội|độc lập\s*[-–]\s*tự do|hạnh phúc\s+số\s*:|nơi nhận:|nhận được công văn này.*thực hiện nghiêm|công ty yêu cầu các đơn vị nghiêm túc thực hiện\.\/\.|trân trọng cảm ơn|kt\.\s*giám đốc|phó giám đốc|chịu trách nhiệm thi hành quyết định|trưởng điện lực|điện lực bình lục\s+(?:xin|trân trọng)\s+báo cáo|\(để\s*(?:c\/đ|b\/c|t\/h|th)\)|\(p\/h\s*t\/h\)|lưu\s*:\s*vt)/i;
 
   const dues = [];
   const docIso = d.date_iso || "";
@@ -4410,11 +4429,11 @@ function renderReqsTab() {
       </select>
       <select id="reqActSel" class="role-sel" style="width:auto;padding:6px 8px;font-size:12px;">
         <option value="ALL" ${reqSt.act === 'ALL' ? 'selected' : ''}>Tất cả nhóm việc ĐL phải làm</option>
-        <option value="report" ${reqSt.act === 'report' ? 'selected' : ''}>📝 Làm CV / Báo cáo gửi về (${cntReport})</option>
-        <option value="broadcast" ${reqSt.act === 'broadcast' ? 'selected' : ''}>📢 Phổ biến / Triển khai CBCNV (${cntBroadcast})</option>
+        <option value="report" ${reqSt.act === 'report' ? 'selected' : ''}>📝 Làm công văn / Báo cáo gửi về (${cntReport})</option>
+        <option value="broadcast" ${reqSt.act === 'broadcast' ? 'selected' : ''}>📢 Phổ biến / Triển khai đến CBCNV (${cntBroadcast})</option>
         <option value="software" ${reqSt.act === 'software' ? 'selected' : ''}>💻 Cập nhật PMIS / Phần mềm (${cntSoftware})</option>
-        <option value="field" ${reqSt.act === 'field' ? 'selected' : ''}>🔧 Rà soát / Kiểm tra / Kỹ thuật (${cntField})</option>
-        <option value="assign" ${reqSt.act === 'assign' ? 'selected' : ''}>👥 Cử người / Phân công / Họp-Thi (${cntAssign})</option>
+        <option value="field" ${reqSt.act === 'field' ? 'selected' : ''}>🔧 Rà soát / Kiểm tra / Thực hiện (${cntField})</option>
+        <option value="assign" ${reqSt.act === 'assign' ? 'selected' : ''}>👥 Phân công / Họp / Đào tạo (${cntAssign})</option>
         <option value="info_done" ${reqSt.act === 'info_done' ? 'selected' : ''}>📌 Theo dõi / ĐLBL đã báo cáo</option>
       </select>
       <select id="reqModeSel" class="role-sel" style="width:auto;padding:6px 8px;font-size:12px;">
