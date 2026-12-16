@@ -456,8 +456,9 @@
   .dl-kpi.active { border-color: #0b63b8; box-shadow: 0 0 0 2px rgba(11,99,184,0.18), 0 6px 16px rgba(15,23,42,0.1); transform: translateY(-1px); opacity: 1; }
   .dl-kpi.dimmed { opacity: 0.55; }
   .dl-kpi .dk-tag {
-    position: absolute; top: 9px; right: 10px; background: #0b63b8; color: #fff;
-    font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    position: absolute; top: 8px; right: 8px; background: #0b63b8; color: #fff;
+    font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    white-space: nowrap; z-index: 2;
   }
   .dl-kpi.k-over { border-top-color: #dc2626; }
   .dl-kpi.k-over .dk-val { color: #dc2626; }
@@ -469,7 +470,8 @@
   .dl-kpi.k-soon .dk-val { color: #d97706; }
   .dl-kpi.k-ok { border-top-color: #0b63b8; }
   .dl-kpi.k-ok .dk-val { color: #0b63b8; }
-  .dl-kpi .dk-lbl { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; }
+  .dl-kpi .dk-lbl { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; line-height: 1.35; }
+  .dl-kpi.active .dk-lbl { padding-right: 76px; }
   .dl-kpi .dk-val { font-size: 28px; font-weight: 800; margin: 4px 0 2px; }
   .dl-kpi .dk-sub { font-size: 11.5px; color: #64748b; }
 
@@ -810,7 +812,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>10/12/2026 16:20</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>16/12/2026 14:43</strong>
     </div>
   </div>
 </div>
@@ -1234,7 +1236,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261210162017";
+const ENC_URL = "./data.enc?v=20261216144326";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -2254,7 +2256,11 @@ function detectMissingLhscvInfo(t, xref) {
   }
 
   // Signal 3: PCNB/EVNNPC doc already has a ĐLBL response/report doc OR non-empty reply column in QLCV.02!
-  const matchedResps = (xref && t.doc_id) ? (xref.responsesByParentId.get(t.doc_id) || []) : [];
+  // Match strictly by canonical SKH first (immune to shifted numeric doc_id across rebuilds/syncs!)
+  const skhKey = (typeof canonRefSkh === "function" && skh) ? canonRefSkh(skh) : "";
+  const matchedResps = xref
+    ? ((skhKey && xref.responsesByParentSkh && xref.responsesByParentSkh.get(skhKey)) || (!skhKey && t.doc_id ? xref.responsesByParentId.get(t.doc_id) : null) || [])
+    : [];
   if (matchedResps.length) {
     const respStr = matchedResps.map(r => `${r.skh} (${r.dept})`).join(", ");
     return {
@@ -2289,6 +2295,15 @@ function getMergedTasks() {
   const seenKeys = new Set();
   const todayIso = new Date().toISOString().slice(0, 10);
   const xref = (typeof buildReqCrossRefIndex === "function" && LIB && LIB.docs) ? buildReqCrossRefIndex() : null;
+  const docBySkh = new Map();
+  if (typeof canonRefSkh === "function" && LIB && LIB.docs) {
+    LIB.docs.forEach(d => {
+      if (d && d.skh) {
+        const k = canonRefSkh(d.skh);
+        if (k && !docBySkh.has(k)) docBySkh.set(k, d);
+      }
+    });
+  }
 
   (LIB.tasks || []).forEach(t => {
     const ov = getTaskOverride(ovs, t) || {};
@@ -2297,12 +2312,33 @@ function getMergedTasks() {
     if (t.src === "auto_text" && t.due_iso && t.due_iso < todayIso && !ov.state) return;
     const rawQlcvState = t.state || "todo_active";
     const merged = { ...t, ...ov, _rawQlcvState: rawQlcvState, group: inferTaskGroup({ ...t, ...ov }) };
+    if (merged.skh && docBySkh.size) {
+      const mDoc = docBySkh.get(canonRefSkh(merged.skh));
+      if (mDoc) merged.doc_id = mDoc.id;
+    }
     if (merged.due_iso) merged.due = isoToVn(merged.due_iso);
     merged._info = calcDeadlineInfo(merged.due_iso, merged.state);
     merged._lhscvWarn = detectMissingLhscvInfo(merged, xref);
     list.push(merged);
     if (merged.doc_id) seenKeys.add("doc:" + merged.doc_id);
   });
+
+  // Deduplicate QLCV tasks with identical (SKH, due_iso) when a generic unit placeholder coexists with a specific named owner (e.g. 834/ĐLBL-TH: Tổ Tổng hợp + Phạm Đức Trung)
+  const genericUnitOwnerRx = /^(?:tổ\s+(?:tổng hợp|khktat|kinh doanh|qlth|tvh)|điện lực bình lục|phòng\s+|ban\s+)/i;
+  const namedBySkhDue = new Set();
+  list.forEach(t => {
+    if (t.src === "qlcv" && t.skh && t.due_iso && t.owner && !genericUnitOwnerRx.test(t.owner.trim())) {
+      namedBySkhDue.add(canonRefSkh(t.skh) + "|" + t.due_iso);
+    }
+  });
+  for (let i = list.length - 1; i >= 0; i--) {
+    const t = list[i];
+    if (t.src === "qlcv" && t.skh && t.due_iso && (!t.owner || genericUnitOwnerRx.test(t.owner.trim()))) {
+      if (namedBySkhDue.has(canonRefSkh(t.skh) + "|" + t.due_iso)) {
+        list.splice(i, 1);
+      }
+    }
+  }
 
   // Custom tasks added from Deadlines tab
   (store.custom || []).forEach(t => {
@@ -3985,13 +4021,56 @@ function cleanPdfSpacingForReq(txt) {
     .replace(/\b(\d)\s+(\d)(?=\s*(?:học viên|ngày|lớp|tháng|người|câu|phút|%|tỷ|triệu))/gi, "$1$2")
     .replace(/(?:TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC\s+)?CÔNG TY ĐIỆN LỰC NINH BÌNH(?:\s+ĐIỆN LỰC BÌNH LỤC)?\s+(?:CỘNG HÒA|CỘNG HOÀ|Số\s*:)[^]*?(?:Hạnh phúc|năm\s*202\d)[^A-ZĐ]{0,20}(?:Ninh Bình|Bình Mỹ)?[^0-9]{0,25}(?:ngày[^0-9]{0,20})?\d{0,2}\s*(?:tháng[^0-9]{0,20})?(?:năm\s*202\d)?\s*\d{0,2}/gi, (m, off) => off > 80 ? " " : m)
     .replace(/\bC\s+BCNV\b/g, "CBCNV")
+    .replace(/\bC\s+BAT\s+CT\b/g, "CB ATCT")
     .replace(/\bEVN\s+NPC\b/g, "EVNNPC")
     .replace(/\bD\s*-\s*office\b/gi, "D-Office")
     .replace(/\bP\s*C\s*N\s*B\b/g, "PCNB")
     .replace(/\bĐ\s*L\s*B\s*L\b/g, "ĐLBL")
     .replace(/\bHTN\s+V\b/g, "HTNV")
     .replace(/\bQLV\s+H\b/g, "QLVH")
-    .replace(/\bATVSL\s+Đ\b/g, "ATVSLĐ")
+    .replace(/\bATVSL\s+Đ(?=$|[\s.,;:!?()\-–—/])/g, "ATVSLĐ")
+    .replace(/\bTT\s*Đ\s*N\b/g, "TTĐN")
+    .replace(/\bS\s*Đ\s*T\b/g, "SĐT")
+    .replace(/\bQ\s+Đ(?=$|[\s.,;:!?()\-–—/])/g, "QĐ")
+    .replace(/ýH\s*Đ\s*TV\b/g, "ý HĐTV")
+    .replace(/\bquý\s+I\s+I\s+I\b/gi, "quý III")
+    .replace(/\bquý\s+I\s+I\b/gi, "quý II")
+    // Rejoin split diphthongs/triphthongs & common PDF OCR spacing glitches (avoid \b after Vietnamese diacritics!)
+    .replace(/(^|\s)(tri|truy|chuy)\s+(ệu|ển|ều|ền)(?=$|[\s.,;:!?()\-–—/])/gi, "$1$2$3")
+    .replace(/(^|\s)(tuy)\s+(ến|ển|ệt)(?=$|[\s.,;:!?()\-–—/])/gi, "$1$2$3")
+    .replace(/(^|\s)(khuy)\s+(ến|ết)(?=$|[\s.,;:!?()\-–—/])/gi, "$1$2$3")
+    .replace(/(^|\s)(nghi)\s+(ệm|ệp|êm)(?=$|[\s.,;:!?()\-–—/])/gi, "$1$2$3")
+    .replace(/(^|\s)(quy)\s+(ết|ền)(?=$|[\s.,;:!?()\-–—/])/gi, "$1$2$3")
+    .replace(/(^|\s)(ngườ)\s+i(?=$|[\s.,;:!?()\-–—/])/gi, "$1$2i")
+    .replace(/(^|\s)(khỏ)\s+e(?=$|[\s.,;:!?()\-–—/])/gi, "$1$2e")
+    .replace(/(^|\s)(Kin)\s+h(?=$|[\s.,;:!?()\-–—/])/g, "$1$2h")
+    .replace(/(^|\s)(doan)\s+h(?=$|[\s.,;:!?()\-–—/])/gi, "$1$2h")
+    .replace(/(^|\s)(sa)\s+u(?=\s*[:,.;!?])/gi, "$1$2u")
+    .replace(/lãnh\s+đạ\s+o(?=$|[\s.,;:!?()\-–—/])/gi, "lãnh đạo")
+    .replace(/Thỏa\s+ư\s+ớc/gi, "Thỏa ước")
+    .replace(/Bả\s+ngáp/gi, "Bảng áp")
+    .replace(/cấ\s+pủy/gi, "cấp ủy")
+    .replace(/phù\s+hợ\s+pở/gi, "phù hợp ở")
+    .replace(/biế\s+táp/gi, "biết áp")
+    .replace(/phươ\s+ngán/gi, "phương án")
+    .replace(/lượ\s+ngứng/gi, "lượng ứng")
+    .replace(/đáp\s+ứ\s+ng\s*yêu/gi, "đáp ứng yêu")
+    .replace(/(^|\s)(Chi|chi)ủy(?=$|[\s.,;:!?()\-–—/])/g, "$1$2 ủy")
+    .replace(/chuẩn\s+bịa\)/gi, "chuẩn bị a)")
+    .replace(/được\s+được(?=$|[\s.,;:!?()\-–—/])/gi, "được")
+    .replace(/khắc\s+phụ(?=\s+(?:tồn tại|sự cố|khiếm khuyết|thiếu sót|lỗi|nhanh|kịp thời|triệt để|các|những|ngay))/gi, "khắc phục")
+    .replace(/làm\s+sơ\s+sở(?=$|[\s.,;:!?()\-–—/])/gi, "làm cơ sở")
+    .replace(/bậc(\d+\/\d+)/gi, "bậc $1")
+    .replace(/\b(\d+),\s+(\d{2,3})\b/g, "$1,$2")
+    .replace(/\b([a-hđ])\.(?=[A-ZĐÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ])/g, "$1. ")
+    // Repair broken Google Docs / Sheets URLs split by PDF spaces
+    .replace(/(https?:\/\/(?:docs|drive|forms)\.google\.com\/[^\s,;)"]+)\s+([A-Za-z0-9_\-/?=&.#%]{2,})/g, "$1$2")
+    .replace(/(https?:\/\/(?:docs|drive|forms)\.google\.com\/[^\s,;)"]+)\s+([A-Za-z0-9_\-/?=&.#%]{2,})/g, "$1$2")
+    // Strip leaked mid-text date/place headers (e.g. "Ninh Bình, ngày tháng năm 2026", "ĐL BL Bình Mỹ, ngày tháng năm 2026", "Tự do - /TB-")
+    .replace(/(?:ĐL\s*BL\s+)?(?:Bình Mỹ|Ninh Bình),\s*ngày\s+(?:\d{1,2}\s+)?tháng\s+(?:\d{1,2}\s+)?năm\s+20\d{2}(?:\s+\d{1,2})?/gi, " ")
+    .replace(/ĐL\s*BL,\s*ngày\s+\d{1,2}\/\d{1,2}\/20\d{2}/gi, "ĐLBL")
+    .replace(/\bTự do\s*[-–—]\s*(?:Hạnh phúc\s*)?(?:Số\s*:\s*)?\/?[A-ZĐ]{1,4}\s*[-–—]?\s*(?=THÔNG BÁO|QUYẾT ĐỊNH|KẾ HOẠCH)/gi, " ")
+    .replace(/\bHạnh phúc\s+(?:Ninh Bình|Bình Mỹ|Số\s*:)/gi, " ")
     .replace(/\s*-\s*(PCNB|EVNNPC|ĐLBL|KT|KD|AT|TCNS|TCKT|KHVT|VP|KHKTAT|HĐTV|CP|NĐ|BCT)\b/g, "-$1")
     .replace(/([.?!])\s+\d{1,2}\s+(?=\d{1,2}\.\s+[A-ZĐÂĂÊÔƠƯ]|-\s+[A-ZĐÂĂÊÔƠƯ])/g, "$1 ")
     .replace(/(\s|^)(\d{1,2})\s+\.(?=\s+[A-ZĐÂĂÊÔƠƯ])/g, "$1$2.")
@@ -4044,7 +4123,11 @@ function detectAssigneeHeading(cl) {
     }
   }
   if (!rawHdr) return null;
-  if (/^(?:căn cứ|kính gửi|nơi nhận|v\/v|về việc|trích yếu|điều\s+\d|chú ý|lưu ý|ghi chú|nội dung|thời gian|địa điểm|thành phần|yêu cầu|mục đích|phạm vi|kết quả)/i.test(rawHdr)) {
+  if (rawHdr.length > 68) return null;
+  if (/^(?:căn cứ|kính gửi|nơi nhận|v\/v|về việc|trích yếu|điều\s+\d|chú ý|lưu ý|ghi chú|nội dung|thời gian|địa điểm|thành phần|yêu cầu|mục đích|phạm vi|kết quả|tt\s+|stt\s+|mức lương|thanh toán|chất lượng|đối tượng|vslđ)/i.test(rawHdr)) {
+    return null;
+  }
+  if (/(?:thanh toán|bổ sung quỹ|đăng ký trực tiếp|đường link|đường dẫn|tại đường|chủ trì phối hợp|triển khai|khả năng|ngày tháng năm|mức lương|công trình|chất lượng giải trình|số tiền là|với số tiền|bình mỹ|ninh bình|học viên|tài khoản người dùng)/i.test(rawHdr)) {
     return null;
   }
 
@@ -4104,8 +4187,10 @@ function splitDirectiveClauses(str) {
   const UPP = "A-ZĐÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ";
   const rxList = new RegExp(`(^|[\\s.;:!?"”’)])(?=(?:\\d{1,2}\\.\\d{1,2}\\.\\s+|\\d{1,2}\\.\\s+|Điều\\s+\\d+\\.\\s+|[•+]\\s+|-\\s+)[${UPP}])`, "g");
   const rxSent = new RegExp(`([.!?])\\s+(?=[${UPP}])`, "g");
-  // Mark numbered headings ("1. ...", "4. Ủy viên...", "1.1. ...", "Điều 1. ...") and bullet markers ("- ...", "+ ...")
-  let marked = s.replace(rxList, "$1\n");
+  // Mark numbered headings ("1. ...", "4. Ủy viên...", "1.1. ...", "Điều 1. ..."), bullet markers, and semicolon-separated "Trên cơ sở..." after "Căn cứ...;"
+  let marked = s
+    .replace(rxList, "$1\n")
+    .replace(/;\s*(?=(?:Trên cơ sở|Công ty Điện lực|Điện lực Bình Lục|Đề nghị|Yêu cầu)(?=\s))/g, ";\n");
   // Also split normal sentences ending in . ! ? before uppercase letter, EXCEPT after list numbers ("1.") or abbreviations ("Đ/c.", "TP.", "KT.")
   marked = marked.replace(rxSent, (m, punc, off, full) => {
     const prev = full.slice(Math.max(0, off - 12), off);
@@ -4131,11 +4216,11 @@ function extractCarRegReqs(t, d) {
     }
   }
 
-  // Isolate the schedule table between "Ghi chú" and footer ("Tổ Kế hoạch... kính trình" / "Nơi nhận")
+  // Isolate the schedule table between "Ghi chú" and footer ("Tổ Kế hoạch... kính trình/đề nghị" / "Nơi nhận")
   let tbl = t;
   const mHdr = /Nơi đi và đến\s+Ghi chú/i.exec(t);
   if (mHdr) tbl = t.slice(mHdr.index + mHdr[0].length).trim();
-  const mEnd = /(?:Tổ\s+Kế hoạch|Tổ\s+Tổng hợp|Tổ\s+Kinh doanh|Kính trình|Nơi nhận\s*:|Ý kiến phê duyệt)/i.exec(tbl);
+  const mEnd = /(?:Tổ\s+(?:Kế hoạch|Tổng hợp|Kinh doanh)[^.\n]{0,48}(?:kính trình|đề nghị)|Kính trình|Nơi nhận\s*:|Ý kiến phê duyệt|TỔ TRƯỞNG\s+[A-ZĐ])/i.exec(tbl);
   if (mEnd && mEnd.index > 15) tbl = tbl.slice(0, mEnd.index).trim();
 
   // Split into individual trip rows (handles BOTH 1-day đột xuất AND multi-day weekly schedules!)
@@ -4159,7 +4244,9 @@ function extractCarRegReqs(t, d) {
     let purpose = "";
     let pax = "";
     let route = "";
-    const mCols = afterTime.match(/^([\s\S]{3,160}?)\s+(\d{1,2})\s+(\d{1,2})\s+([\s\S]+)$/);
+    // Match exact (pax, days) right before known origin/destination prefixes first so numbers in purpose like "tổ QLTH số 3" are never eaten!
+    const mCols = afterTime.match(/^([\s\S]{3,160}?)\s+(\d{1,2})\s+(\d{1,2})\s+((?:Trụ sở|Điện lực|ĐL\b|Kho\b|Công ty|Xã\b|Thị trấn|TP\b|Phường\b)[\s\S]+)$/i)
+      || afterTime.match(/^([\s\S]{3,160})\s+(\d{1,2})\s+(\d{1,2})\s+([^\d][\s\S]+)$/);
     if (mCols) {
       purpose = mCols[1].trim();
       pax = mCols[2].trim();
@@ -4384,11 +4471,11 @@ function extractPcnbReqAndDue(d) {
     directiveBody = directiveBody.slice(0, mExecArt.index).trim();
   }
 
-  const dueRx = /(?:trước(?:\s+\d{1,2}[h:]\d{0,2})?\s+(?:ngày\s+)?|chậm nhất(?:\s+\d{1,2}[h:]\d{0,2})?\s+(?:trước\s+)?(?:ngày\s+)?|đến hết(?:\s+\d{1,2}[h:]\d{0,2})?\s+(?:ngày\s+)?|hoàn thành(?:\s+trước|\s+chậm nhất|\s+đến|\s+trong)?\s+(?:ngày\s+)?|hạn(?:\s+nộp|\s+gửi|\s+báo cáo|\s+cuối|\s+hoàn thành)?\s*:?\s*(?:trước\s+)?(?:ngày\s+)?|gửi(?:\s+báo cáo|\s+kết quả|\s+danh sách)?(?:\s+về\s+[^.,;]{2,40})?\s+(?:trước|chậm nhất|đến)\s+(?:ngày\s+)?|từ\s+ngày\s+\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\s+đến\s+(?:hết\s+)?(?:ngày\s+)?|trong\s+ngày\s+|thi\s+sát\s+hạch[^.:;]{0,25}ngày\s+|sát\s+hạch\s+lần\s+\d\s*:\s*ngày\s+)(\d{1,2}[/-]\d{1,2}[/-]20\d{2}|\d{1,2}[/-]\d{1,2})/gi;
+  const dueRx = /(?:trước(?:\s+\d{1,2}\s*(?:giờ(?:\s*\d{1,2})?|[h:]\d{0,2}))?\s+(?:ngày\s+)?|chậm nhất(?:\s+\d{1,2}\s*(?:giờ(?:\s*\d{1,2})?|[h:]\d{0,2}))?\s+(?:trước\s+)?(?:ngày\s+)?|đến hết(?:\s+\d{1,2}\s*(?:giờ(?:\s*\d{1,2})?|[h:]\d{0,2}))?\s+(?:ngày\s+)?|hoàn thành(?:\s+trước|\s+chậm nhất|\s+đến|\s+trong)?\s+(?:ngày\s+)?|hạn(?:\s+nộp|\s+gửi|\s+báo cáo|\s+cuối|\s+hoàn thành)?\s*:?\s*(?:trước\s+)?(?:ngày\s+)?|gửi(?:\s+báo cáo|\s+kết quả|\s+danh sách)?(?:\s+về\s+[^.,;]{2,40})?\s+(?:trước|chậm nhất|đến)\s+(?:ngày\s+)?|từ\s+ngày\s+\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\s+đến\s+(?:hết\s+)?(?:ngày\s+)?|trong\s+ngày\s+|thi\s+sát\s+hạch[^.:;]{0,25}ngày\s+|sát\s+hạch\s+lần\s+\d\s*:\s*ngày\s+)(\d{1,2}[/-]\d{1,2}[/-]20\d{2}|\d{1,2}[/-]\d{1,2})/gi;
   const periodicRx = /(?:trước\s+ngày\s+\d{1,2}\s+hàng\s+(?:tháng|quý)|báo cáo\s+định kỳ\s+[^.;]{3,35}|gửi\s+định kỳ\s+[^.;]{3,35}|định kỳ\s+(?:trước\s+ngày|hàng\s+(?:tuần|tháng|quý))[^.;]{0,25})/gi;
-  const reqRx = /(các điện lực|các đơn vị|đội qlđlkv|các tổ|toàn thể cbcnv|người lao động|học viên|yêu cầu|đề nghị|báo cáo về|gửi về|lập báo cáo|báo cáo khối lượng|rà soát|triển khai|phổ biến|quán triệt|thông báo cho|tổ chức thực hiện|hoàn thành|chậm nhất|trước ngày|nộp bản|kê khai|đăng ký|phối hợp|lập phương án|gửi danh sách|bố trí|cung cấp|giao các|tuân thủ|thực hiện nghiêm|khẩn trương|cập nhật|phân công|chủ động|kiểm tra|tuyên truyền|viết tin bài|vệ sinh|hướng dẫn|vận động|phụ trách|đôn đốc|chuẩn bị|trình bày|phát động|hỗ trợ|điều\s+[12])/i;
+  const reqRx = /(các điện lực|các đơn vị|đội qlđlkv|các tổ|toàn thể cbcnv|người lao động|học viên|yêu cầu|đề nghị|báo cáo về|gửi về|lập báo cáo|báo cáo khối lượng|rà soát|triển khai|phổ biến|quán triệt|thông báo cho|thông báo kết quả|bảng chấm điểm|tổ chức thực hiện|hoàn thành|chậm nhất|trước ngày|nộp bản|kê khai|đăng ký|phối hợp|lập phương án|gửi danh sách|bố trí|cung cấp|giao các|tuân thủ|thực hiện nghiêm|khẩn trương|cập nhật|phân công|chủ động|kiểm tra|tuyên truyền|viết tin bài|vệ sinh|hướng dẫn|vận động|phụ trách|đôn đốc|chuẩn bị|trình bày|phát động|hỗ trợ|điều\s+[12])/i;
   const refRx = /^(?:căn cứ|theo văn bản|theo công văn|theo đề nghị của|quyết định số|thông báo số|công văn số|hiện nay|qua theo dõi|trong quá trình)/i;
-  const boilerRx = /(cộng hòa xã hội|độc lập\s*[-–]\s*tự do|hạnh phúc\s+số\s*:|nơi nhận:|nhận được công văn này.*thực hiện nghiêm|công ty yêu cầu các đơn vị nghiêm túc thực hiện\.\/\.|yêu cầu các đơn vị nghiêm túc triển khai thực hiện|đề nghị các đơn vị nghiêm túc triển khai thực hiện|trân trọng cảm ơn|kt\.\s*giám đốc|phó giám đốc|chịu trách nhiệm thi hành quyết định|căn cứ quyết định thi hành|điện lực bình lục\s+(?:xin|trân trọng)\s+báo cáo|\(để\s*(?:c\/đ|b\/c|t\/h|th)\)|\(p\/h\s*t\/h\)|lưu\s*:\s*vt)/i;
+  const boilerRx = /(cộng hòa xã hội|độc lập\s*[-–]\s*tự do|^hạnh phúc\b|hạnh phúc\s+số\s*:|nơi nhận:|nhận được công văn này.*thực hiện nghiêm|công ty yêu cầu các đơn vị nghiêm túc thực hiện\.\/\.|yêu cầu các đơn vị nghiêm túc triển khai thực hiện|đề nghị các đơn vị nghiêm túc triển khai thực hiện|trân trọng cảm ơn|kt\.\s*giám đốc|phó giám đốc|chịu trách nhiệm thi hành quyết định|căn cứ quyết định thi hành|điện lực bình lục\s+(?:xin|trân trọng)\s+báo cáo|\(để\s*(?:c\/đ|b\/c|t\/h|th)\)|\(p\/h\s*t\/h\)|lưu\s*:\s*vt)/i;
 
   function scanDuesInText(str) {
     let foundHere = false;
@@ -4404,7 +4491,8 @@ function extractPcnbReqAndDue(d) {
         if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12 && yy >= 2025 && yy <= 2028) {
           const lbl = `${String(dd).padStart(2, "0")}/${String(mm).padStart(2, "0")}/${yy}`;
           const iso = `${yy}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
-          if (lbl !== docDate && (!docIso || iso >= docIso)) {
+          const hasExplicitSameDayTime = /(?:\d{1,2}\s*(?:giờ|[h:])|trong\s+ngày)/i.test(m[0]);
+          if ((lbl !== docDate || hasExplicitSameDayTime) && (!docIso || iso >= docIso)) {
             foundHere = true;
             if (!dues.some(x => x.iso === iso)) {
               dues.push({ label: lbl, iso, phrase: m[0].trim(), src: "pdf" });
@@ -4471,7 +4559,7 @@ function extractPcnbReqAndDue(d) {
     let sClean = cl
       .replace(/^[\s\-–—+;•]+|[\s;]+$/g, "")
       .replace(/^Điều\s+\d+\.\s*/i, "")
-      .replace(/^(?:\d{1,2}\.\s*)/, "")
+      .replace(/^(?:\d{1,2}\.(?!\d)\s*)/, "")
       .replace(/\s+\d{1,2}\.\s*$/, "")
       .trim();
     if (sClean.length < 15 || boilerRx.test(sClean)) continue;
@@ -5016,26 +5104,34 @@ function buildReqCrossRefIndex(force) {
 
   // parentId -> Array<{ doc, dept, kind: "report_to_pcnb"|"deploy_internal", skh, date, date_iso, ty }>
   const responsesByParentId = new Map();
+  const responsesByParentSkh = new Map();
   // dlblDocId -> Array<parentDoc>
   const parentsByDlblId = new Map();
 
   const addLink = (parentDoc, dlblDoc, kind) => {
     if (!parentDoc || !dlblDoc) return;
-    // Ignore obviously unrelated links where DLBL doc is older than parent doc by > 2 days
+    // Ignore obviously unrelated links where DLBL doc is older than parent doc
     if (parentDoc.date_iso && dlblDoc.date_iso && dlblDoc.date_iso < parentDoc.date_iso) return;
     const pId = parentDoc.id;
+    const pSkhKey = canonRefSkh(parentDoc.skh);
     if (!responsesByParentId.has(pId)) responsesByParentId.set(pId, []);
     const arr = responsesByParentId.get(pId);
+    const rec = {
+      doc: dlblDoc,
+      dept: dlblDoc.dept || "Điện lực Bình Lục",
+      kind,
+      skh: dlblDoc.skh,
+      date: dlblDoc.date || "",
+      date_iso: dlblDoc.date_iso || "",
+      ty: dlblDoc.ty || "",
+    };
     if (!arr.some(r => r.doc.id === dlblDoc.id)) {
-      arr.push({
-        doc: dlblDoc,
-        dept: dlblDoc.dept || "Điện lực Bình Lục",
-        kind,
-        skh: dlblDoc.skh,
-        date: dlblDoc.date || "",
-        date_iso: dlblDoc.date_iso || "",
-        ty: dlblDoc.ty || "",
-      });
+      arr.push(rec);
+    }
+    if (pSkhKey) {
+      if (!responsesByParentSkh.has(pSkhKey)) responsesByParentSkh.set(pSkhKey, []);
+      const sArr = responsesByParentSkh.get(pSkhKey);
+      if (!sArr.some(r => r.doc.id === dlblDoc.id)) sArr.push(rec);
     }
     if (!parentsByDlblId.has(dlblDoc.id)) parentsByDlblId.set(dlblDoc.id, []);
     const pArr = parentsByDlblId.get(dlblDoc.id);
@@ -5105,7 +5201,8 @@ function buildReqCrossRefIndex(force) {
 
   // Sort each parent's ĐLBL responses chronologically
   responsesByParentId.forEach(arr => arr.sort((a, b) => (a.date_iso || "").localeCompare(b.date_iso || "")));
-  _xrefCache = { responsesByParentId, parentsByDlblId, _docCnt: allDocs.length };
+  responsesByParentSkh.forEach(arr => arr.sort((a, b) => (a.date_iso || "").localeCompare(b.date_iso || "")));
+  _xrefCache = { responsesByParentId, responsesByParentSkh, parentsByDlblId, _docCnt: allDocs.length };
   _xrefCacheTs = now;
   return _xrefCache;
 }
@@ -5126,15 +5223,19 @@ function renderReqsTab() {
 
   const enriched = allInPeriod.map(d => {
     const ex = extractPcnbReqAndDue(d);
+    const dlblResponses = xref.responsesByParentId.get(d.id) || [];
+    const parentLinks = xref.parentsByDlblId.get(d.id) || [];
+    const dlblReplied = (d.group !== "DLBL") && dlblResponses.some(r => r.kind === "report_to_pcnb");
+    const dlblDeployed = (d.group !== "DLBL") && dlblResponses.length > 0 && !(ex.actionTypes || []).includes("report");
+    const isAutoDoneByDlbl = dlblReplied || dlblDeployed;
     let sev = "none";
     if (ex.primaryDue && ex.primaryDue.iso) {
-      const inf = calcDeadlineInfo(ex.primaryDue.iso, ex.primaryDue.state || "todo_active");
+      const effSt = isAutoDoneByDlbl ? "done_ok" : (ex.primaryDue.state || "todo_active");
+      const inf = calcDeadlineInfo(ex.primaryDue.iso, effSt);
       sev = inf.sev;
       ex.dueInfo = inf;
     }
-    const dlblResponses = xref.responsesByParentId.get(d.id) || [];
-    const parentLinks = xref.parentsByDlblId.get(d.id) || [];
-    return { d, ex, sev, dlblResponses, parentLinks };
+    return { d, ex, sev, dlblResponses, parentLinks, isAutoDoneByDlbl };
   });
 
   const deptList = Array.from(new Set(allInPeriod.map(d => d.dept || "Khác"))).sort((a, b) => a.localeCompare(b, "vi"));
@@ -5194,7 +5295,7 @@ function renderReqsTab() {
     const restHtml = lines.slice(1).map(ln => {
       const mNum = ln.match(/^(\d{1,2}\.|[a-hđ][.)]|[-•])\s+([\s\S]+)$/);
       if (mNum) {
-        return `<div class="req-subline"><span class="req-sub-num">${esc(mNum[1])}</span>${hlDueInline(mNum[2])}</div>`;
+        return `<div class="req-subline"><span class="req-sub-num">${esc(mNum[1])}</span> ${hlDueInline(mNum[2])}</div>`;
       }
       return `<div class="req-subline">${hlDueInline(ln)}</div>`;
     }).join("");
@@ -5206,6 +5307,11 @@ function renderReqsTab() {
       return x.ex.hasFt
         ? `<span style="color:#cbd5e1;font-size:15px;font-weight:700;" title="Không nêu hạn nộp cụ thể trong văn bản">—</span>`
         : `<span style="color:#94a3b8;font-size:11px;font-style:italic;">Chưa quét</span>`;
+    }
+    if (x.isAutoDoneByDlbl && x.dlblResponses && x.dlblResponses.length) {
+      const rep = x.dlblResponses.find(r => r.kind === "report_to_pcnb") || x.dlblResponses[0];
+      const dueStr = x.ex.dues.filter(u => u.label).slice(0, 2).map(u => u.label).join(", ");
+      return `<div style="margin-bottom:4px;"><span class="b b-dl-done" title="ĐLBL đã phát hành ${esc(rep.skh)} (${esc(rep.date)})">✅ Đã xử lý</span><div style="font-size:10.5px;color:#059669;font-weight:700;margin-top:2px;">${esc(rep.skh)}</div>${dueStr ? `<div style="font-size:10px;color:#94a3b8;margin-top:1px;">Hạn: ${esc(dueStr)}</div>` : ""}</div>`;
     }
     return x.ex.dues.slice(0, 3).map(u => {
       if (u.src === "pdf") {
@@ -5390,11 +5496,12 @@ function renderReqsTab() {
           return `<div class="req-bullet ${it.hasDue ? 'has-due' : ''}"><span class="req-bnum">${bi + 1}.</span>${showTag ? `<span class="req-item-tag ${it.cls}">${esc(it.label)}</span>` : ''}${showOwner ? `<span class="req-owner-tag">👤 ${esc(it.owner)}</span>` : ''}${formatBulletHtml(it.text)}${bulletStatusTag(it)}</div>`;
         }).join("")}</div>`
       : "";
+    const cleanTy = String(d.ty || "").normalize("NFC").replace(/\s*-\s*null\b/gi, "").replace(/\bkhắc\s+phụ(?=\s+[a-zđà-ỹ])/gi, "khắc phục").trim();
     const reqHtml = x.ex.isScanPdf
-      ? `<div class="req-ty-box">${esc(d.ty)}</div>${xrefUi.boxHtml}<div style="font-size:11.5px;color:#6366f1;">${scanIcon} ${esc(x.ex.scanNote || "PDF dạng ảnh scan — bấm Xem PDF để đọc trực tiếp bản gốc")}</div>${bulletsHtml}`
+      ? `<div class="req-ty-box">${esc(cleanTy)}</div>${xrefUi.boxHtml}<div style="font-size:11.5px;color:#6366f1;">${scanIcon} ${esc(x.ex.scanNote || "PDF dạng ảnh scan — bấm Xem PDF để đọc trực tiếp bản gốc")}</div>${bulletsHtml}`
       : (x.ex.hasFt
-          ? `<div class="req-ty-box">${esc(d.ty)}</div>${actPillsHtml}${xrefUi.boxHtml}${bulletsHtml}`
-          : `<div class="req-ty-box">${esc(d.ty)}</div>${xrefUi.boxHtml}<div style="font-size:11.5px;color:#b45309;">⏳ Chưa quét ruột PDF — bấm <b>🔍 Quét toàn bộ ruột PDF ${esc(scName)}</b> ở trên để bóc chi tiết việc ĐL phải làm &amp; hạn nộp</div>`);
+          ? `<div class="req-ty-box">${esc(cleanTy)}</div>${actPillsHtml}${xrefUi.boxHtml}${bulletsHtml}`
+          : `<div class="req-ty-box">${esc(cleanTy)}</div>${xrefUi.boxHtml}<div style="font-size:11.5px;color:#b45309;">⏳ Chưa quét ruột PDF — bấm <b>🔍 Quét toàn bộ ruột PDF ${esc(scName)}</b> ở trên để bóc chi tiết việc ĐL phải làm &amp; hạn nộp</div>`);
 
     const rowCls = (x.ex.hasPdfDue && (x.sev === "overdue" || x.sev === "urgent"))
       ? "req-row-urg"
