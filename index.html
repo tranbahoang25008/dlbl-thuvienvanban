@@ -630,24 +630,87 @@
     gap: 12px; color: #f8fafc; font-size: 14px; text-align: center; padding: 24px;
   }
   .pdf-a4-scroll {
-    flex: 1; overflow-y: auto; padding: 20px 16px 32px; background: #525659;
+    flex: 1; overflow-y: auto; padding: 20px 16px 36px; background: #525659;
   }
   .pdf-a4-sheet {
-    max-width: 820px; margin: 0 auto; background: #fff; color: #111827;
-    padding: 42px 54px; border-radius: 4px; box-shadow: 0 8px 28px rgba(0,0,0,0.45);
-    font-family: "Times New Roman", Georgia, serif; font-size: 15.5px; line-height: 1.65;
+    max-width: 816px; min-height: 1056px; margin: 0 auto; background: #fff; color: #000;
+    padding: 52px 62px 58px 78px; border-radius: 3px; box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+    font-family: "Times New Roman", Times, Georgia, serif; font-size: 16px; line-height: 1.5;
+    box-sizing: border-box;
   }
-  .pdf-a4-sheet p { margin: 0 0 10px; text-align: justify; text-indent: 24px; }
   .pdf-a4-hdr {
-    display: flex; justify-content: space-between; gap: 16px; margin-bottom: 18px;
-    padding-bottom: 12px; border-bottom: 1px solid #e2e8f0; text-align: center; font-size: 13.5px;
+    display: grid; grid-template-columns: 44% 56%; gap: 10px; align-items: start;
+    margin-bottom: 18px; text-align: center; line-height: 1.35;
   }
-  .pdf-a4-title {
-    text-align: center; font-weight: 700; font-size: 16px; margin: 10px 0 16px; color: #0f172a;
+  .pdf-a4-org-parent { font-size: 14px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.1px; }
+  .pdf-a4-org-main { font-size: 14px; font-weight: 700; text-transform: uppercase; }
+  .pdf-a4-rule { width: 42%; height: 1px; background: #000; margin: 4px auto 8px; }
+  .pdf-a4-rule-r { width: 52%; height: 1px; background: #000; margin: 4px auto 8px; }
+  .pdf-a4-skh { font-size: 14.5px; margin-top: 2px; }
+  .pdf-a4-vv { font-size: 13.5px; margin-top: 6px; line-height: 1.35; padding: 0 6px; }
+  .pdf-a4-nat { font-size: 14px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+  .pdf-a4-motto { font-size: 15px; font-weight: 700; margin-top: 1px; }
+  .pdf-a4-date { font-size: 15px; font-style: italic; margin-top: 6px; }
+  .pdf-a4-doctype {
+    text-align: center; font-weight: 700; font-size: 17px; text-transform: uppercase;
+    margin: 10px 0 3px; letter-spacing: 0.4px;
   }
+  .pdf-a4-sub {
+    text-align: center; font-weight: 700; font-size: 16px; margin: 0 auto 4px;
+    max-width: 88%; line-height: 1.4;
+  }
+  .pdf-a4-sub-rule { width: 28%; height: 1px; background: #000; margin: 6px auto 14px; }
+  .pdf-a4-issuer {
+    text-align: center; font-weight: 700; font-size: 15.5px; text-transform: uppercase;
+    margin: 10px 0 12px;
+  }
+  .pdf-a4-kg-single {
+    text-align: center; font-size: 16px; margin: 12px 0 14px; line-height: 1.45;
+  }
+  .pdf-a4-kg-multi {
+    display: flex; justify-content: center; gap: 8px; margin: 12px auto 14px;
+    max-width: 86%; font-size: 16px; line-height: 1.45;
+  }
+  .pdf-a4-kg-multi .kg-lbl { white-space: nowrap; }
+  .pdf-a4-kg-multi .kg-list { text-align: left; }
+  .pdf-a4-body p {
+    margin: 0 0 8px; text-align: justify; text-indent: 34px; line-height: 1.5;
+  }
+  .pdf-a4-body p.a4-italic { font-style: italic; }
+  .pdf-a4-body p.a4-sec-hdr { font-weight: 700; margin-top: 10px; }
+  .pdf-a4-body p.a4-center-bold { text-align: center; text-indent: 0; font-weight: 700; margin: 12px 0 10px; }
+  .pdf-a4-body p.a4-bullet { text-indent: 22px; margin-bottom: 6px; }
+  .pdf-a4-tbl {
+    width: 100%; border-collapse: collapse; margin: 12px 0 14px; font-size: 13.5px; line-height: 1.38;
+  }
+  .pdf-a4-tbl th, .pdf-a4-tbl td {
+    border: 1px solid #000; padding: 6px 7px; vertical-align: top;
+  }
+  .pdf-a4-tbl th { background: #f8fafc; font-weight: 700; text-align: center; }
+  .pdf-a4-footer {
+    display: grid; grid-template-columns: 48% 52%; gap: 12px; align-items: start;
+    margin-top: 22px; page-break-inside: avoid;
+  }
+  .pdf-a4-rcpt { font-size: 13px; line-height: 1.4; text-align: left; }
+  .pdf-a4-rcpt-ttl { font-weight: 700; font-style: italic; font-size: 13.5px; margin-bottom: 3px; }
+  .pdf-a4-rcpt-item { margin: 0 0 2px; }
+  .pdf-a4-sig { text-align: center; line-height: 1.35; }
+  .pdf-a4-sig-role { font-size: 14.5px; font-weight: 700; text-transform: uppercase; }
+  .pdf-a4-sig-gap {
+    height: 68px; display: flex; align-items: center; justify-content: center;
+  }
+  .pdf-a4-sig-stamp {
+    font-family: Arial, sans-serif; font-size: 10.5px; color: #b91c1c;
+    border: 1px dashed rgba(185,28,28,0.45); background: rgba(254,242,242,0.55);
+    padding: 4px 10px; border-radius: 4px; font-weight: 600;
+  }
+  .pdf-a4-sig-name { font-size: 15.5px; font-weight: 700; }
   @media (max-width: 720px) {
     .pdf-modal-card { width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; padding: 10px; }
-    .pdf-a4-sheet { padding: 22px 18px; font-size: 14.5px; }
+    .pdf-a4-sheet { padding: 22px 18px; font-size: 14.5px; min-height: auto; }
+    .pdf-a4-hdr { grid-template-columns: 1fr; gap: 10px; }
+    .pdf-a4-nat { white-space: normal; }
+    .pdf-a4-footer { grid-template-columns: 1fr; gap: 16px; }
   }
   /* Crisp bordered spreadsheet-style table for Yêu cầu PCNB */
   .req-tbl-wrap {
@@ -812,7 +875,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>16/12/2026 14:43</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>17/12/2026 11:38</strong>
     </div>
   </div>
 </div>
@@ -1236,7 +1299,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261216144326";
+const ENC_URL = "./data.enc?v=20261217113814";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -3169,6 +3232,153 @@ function revokeCurPdfBlob() {
   }
 }
 
+function formatVnDateLong(dateStr, group) {
+  const place = group === "DLBL" ? "Bình Mỹ" : (group === "EVNNPC" ? "Hà Nội" : "Ninh Bình");
+  const m = String(dateStr || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) {
+    return `${place}, ngày ${String(parseInt(m[1], 10)).padStart(2, "0")} tháng ${String(parseInt(m[2], 10)).padStart(2, "0")} năm ${m[3]}`;
+  }
+  return dateStr ? `${place}, ngày ${dateStr}` : "";
+}
+
+function buildA4CarRegTableHtml(txt, tokens) {
+  let tbl = txt;
+  const mHdr = /Nơi đi và đến\s+Ghi chú/i.exec(txt);
+  if (mHdr) tbl = txt.slice(mHdr.index + mHdr[0].length).trim();
+  let tailNote = "";
+  const mEnd = /(?:Tổ\s+(?:Kế hoạch|Tổng hợp|Kinh doanh)[^.\n]{0,48}(?:kính trình|đề nghị)|Kính trình|Nơi nhận\s*:|Ý kiến phê duyệt|TỔ TRƯỞNG\s+[A-ZĐ])/i.exec(tbl);
+  if (mEnd && mEnd.index > 15) {
+    tailNote = tbl.slice(mEnd.index).trim();
+    tbl = tbl.slice(0, mEnd.index).trim();
+  }
+  const rawRows = tbl.split(/(?=(?:Thứ\s+[2-7]|Chủ\s+nhật)\s+\d{1,2}\/\d{1,2})/i).map(x => x.trim()).filter(x => x.length > 10);
+  if (!rawRows.length) return null;
+  const trs = rawRows.map(row => {
+    const mDay = row.match(/^((?:Thứ\s+[2-7]|Chủ\s+nhật)\s+\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)/i);
+    const mHour = row.match(/Từ\s+\d{1,2}[h:]\d{0,2}\s*(?:đến|-|–)\s*\d{1,2}[h:]\d{0,2}/i);
+    const mPlate = row.match(/(?:Xe\s+bán\s+tải\s+)?\d{2}[A-Z]\s*[-–—]?\s*\d{3}\.?\d{2}/i);
+    const timeCol = [mDay ? mDay[1] : "", mHour ? mHour[0] : ""].filter(Boolean).join("<br>");
+    let after = row;
+    if (mHour) after = row.slice(mHour.index + mHour[0].length).trim();
+    else if (mDay) after = row.slice(mDay[0].length).trim();
+    const mCols = after.match(/^([\s\S]{3,180}?)\s+(\d{1,2})\s+(\d{1,2})\s+((?:Trụ sở|Điện lực|ĐL\b|Kho\b|Công ty|Xã\b|Thị trấn|TP\b|Phường\b)[\s\S]+)$/i)
+      || after.match(/^([\s\S]{3,180})\s+(\d{1,2})\s+(\d{1,2})\s+([^\d][\s\S]+)$/);
+    let purpose = after, pax = "", days = "", route = "";
+    if (mCols) {
+      purpose = mCols[1].trim();
+      pax = mCols[2].trim();
+      days = mCols[3].trim();
+      route = mCols[4].replace(/(?:Xe\s+bán\s+tải\s+)?\d{2}[A-Z]\s*[-–—]?\s*\d{3}\.?\d{2}[\s\S]*$/i, "").replace(/[-–—,\s]+$/, "").trim();
+    } else if (mPlate) {
+      purpose = after.slice(0, Math.max(0, after.indexOf(mPlate[0]))).trim();
+    }
+    const plate = mPlate ? mPlate[0].replace(/\s*[-–—]\s*/, "-") : "";
+    return `<tr>
+      <td style="white-space:nowrap;text-align:center;">${timeCol}</td>
+      <td>${hl(purpose, tokens)}</td>
+      <td style="text-align:center;">${esc(pax)}</td>
+      <td style="text-align:center;">${esc(days)}</td>
+      <td>${hl(route, tokens)}</td>
+      <td style="white-space:nowrap;text-align:center;font-weight:700;">${esc(plate)}</td>
+    </tr>`;
+  }).join("");
+  return {
+    tableHtml: `<table class="pdf-a4-tbl">
+      <thead><tr>
+        <th style="width:15%;">Thời gian</th>
+        <th style="width:31%;">Nội dung công việc</th>
+        <th style="width:8%;">Số người</th>
+        <th style="width:8%;">Số ngày</th>
+        <th style="width:25%;">Nơi đi và đến</th>
+        <th style="width:13%;">Ghi chú / Biển số</th>
+      </tr></thead>
+      <tbody>${trs}</tbody>
+    </table>`,
+    tailNote,
+  };
+}
+
+function parseA4FooterBlocks(rawTail, d) {
+  const txt = String(rawTail || "").trim();
+  const sigRoleRx = /(KT\.\s*(?:TRƯỞNG ĐIỆN LỰC|TỔNG GIÁM ĐỐC|GIÁM ĐỐC|CHỦ TỊCH|BÍ THƯ)|TM\.\s*[A-ZĐÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ\s]{3,35}|TL\.\s*(?:GIÁM ĐỐC|TRƯỞNG ĐIỆN LỰC)|PHÓ TRƯỞNG ĐIỆN LỰC|TRƯỞNG ĐIỆN LỰC|PHÓ TỔNG GIÁM ĐỐC|TỔNG GIÁM ĐỐC|PHÓ GIÁM ĐỐC|GIÁM ĐỐC|TỔ\s+KH-KT-AT|TỔ TRƯỞNG|CHỦ TỊCH|BÍ THƯ)/;
+  let rcptHtml = "";
+  let sigRoles = [];
+  let sigName = String(d.signer || "").trim();
+
+  let rcptPart = "";
+  let sigPart = "";
+  const mNn = /\bNơi nhận\s*:/i.exec(txt);
+  if (mNn) {
+    const afterNn = txt.slice(mNn.index + mNn[0].length).trim();
+    const mSig = sigRoleRx.exec(afterNn);
+    if (mSig) {
+      rcptPart = afterNn.slice(0, mSig.index).trim();
+      sigPart = afterNn.slice(mSig.index).trim();
+    } else {
+      rcptPart = afterNn;
+    }
+  } else {
+    const mSig = sigRoleRx.exec(txt);
+    if (mSig) sigPart = txt.slice(mSig.index).trim();
+  }
+
+  if (rcptPart) {
+    // Clean split recipient bullets ("- Như trên; - P. KT (để b/c); - Lưu: VT, KHKTAT.")
+    const rcptItems = rcptPart
+      .replace(/\s*;\s*(?=-\s*)/g, ";\n")
+      .replace(/\s+(?=-\s+(?:Như trên|Lưu|P\.|Ban|Phòng|Lãnh đạo|Các|Tổ|Đội|Giám đốc|Trưởng|VP|VT|TH|KHKTAT|KD))/gi, "\n")
+      .split(/\n+/)
+      .map(x => x.trim().replace(/^[-–—•]+\s*/, "- "))
+      .filter(x => x.length > 2);
+    if (rcptItems.length) {
+      rcptHtml = `<div class="pdf-a4-rcpt"><div class="pdf-a4-rcpt-ttl">Nơi nhận:</div>${rcptItems.map(r => `<div class="pdf-a4-rcpt-item">${esc(r)}</div>`).join("")}</div>`;
+    }
+  }
+
+  if (sigPart) {
+    // Remove trailing approval/date clutter sometimes extracted after signature (e.g. "Bình Mỹ, ngày ... Số: 86/KHKTAT")
+    let sp = sigPart
+      .replace(/\b(?:Bình Mỹ|Ninh Bình|Hà Nội),\s*ngày\s+\d{1,2}\s+tháng\s+\d{1,2}\s+năm\s+20\d{2}[\s\S]*$/i, "")
+      .replace(/\bSố\s*:\s*[\d/A-ZĐ-]+[\s\S]*$/i, "")
+      .replace(/\bÝ kiến phê duyệt[\s\S]*$/i, "")
+      .trim();
+    const roleTokens = [
+      "KT. TỔNG GIÁM ĐỐC", "KT. GIÁM ĐỐC", "KT. TRƯỞNG ĐIỆN LỰC", "KT. CHỦ TỊCH",
+      "TM. BAN THƯỜNG VỤ", "TM. BAN CHẤP HÀNH", "TM. ĐẢNG ỦY", "TL. GIÁM ĐỐC",
+      "PHÓ TỔNG GIÁM ĐỐC", "TỔNG GIÁM ĐỐC", "PHÓ TRƯỞNG ĐIỆN LỰC", "TRƯỞNG ĐIỆN LỰC",
+      "PHÓ GIÁM ĐỐC", "GIÁM ĐỐC", "CHỦ TỊCH", "BÍ THƯ", "TỔ TRƯỞNG", "TỔ KH-KT-AT",
+    ];
+    for (const rt of roleTokens) {
+      const rx = new RegExp("^" + rt.replace(/\./g, "\\.?").replace(/\s+/g, "\\s+"), "i");
+      const m = rx.exec(sp);
+      if (m) {
+        sigRoles.push(rt);
+        sp = sp.slice(m[0].length).replace(/^[\s.,:-]+/, "").trim();
+      }
+    }
+    if (sp && sp.length >= 4 && sp.length <= 42) {
+      sigName = sp.replace(/[./]+$/, "").trim();
+    }
+  }
+
+  if (!sigRoles.length && sigName) {
+    if (d.group === "DLBL") sigRoles = ["TRƯỞNG ĐIỆN LỰC"];
+    else if (d.group === "EVNNPC") sigRoles = ["TỔNG GIÁM ĐỐC"];
+    else sigRoles = ["GIÁM ĐỐC"];
+  }
+
+  const sigHtml = (sigRoles.length || sigName)
+    ? `<div class="pdf-a4-sig">
+        ${sigRoles.map(r => `<div class="pdf-a4-sig-role">${esc(r)}</div>`).join("")}
+        <div class="pdf-a4-sig-gap">${d.from_doffice ? '<span class="pdf-a4-sig-stamp">Đã ký số trên D-Office</span>' : ''}</div>
+        ${sigName ? `<div class="pdf-a4-sig-name">${esc(sigName)}</div>` : ""}
+      </div>`
+    : "<div></div>";
+
+  if (!rcptHtml && !sigRoles.length && !sigName) return "";
+  return `<div class="pdf-a4-footer">${rcptHtml || "<div></div>"}${sigHtml}</div>`;
+}
+
 function formatTextAsA4Html(d, tokens) {
   const rawList = [];
   if (d._cmFt) rawList.push({ f: "Nội dung văn bản", t: d._cmFt });
@@ -3178,36 +3388,189 @@ function formatTextAsA4Html(d, tokens) {
   if (!rawList.length) {
     return `<div style="text-align:center;color:#64748b;padding:30px 10px;"><em>Văn bản này chưa có nội dung chữ trích xuất. Hãy mở tab D-Office rồi bấm <b>🔄 Tải từ D-Office</b> để xem trực tiếp file PDF gốc!</em></div>`;
   }
-  const blocks = rawList.map(item => {
-    const txt = cleanPdfSpacingForReq(item.t || "");
-    // Split into clean paragraphs on numbered sections, bullet dashes, and sentence breaks
+
+  const skhU = String(d.skh || "").toUpperCase();
+  const tyClean = String(d.ty || "").normalize("NFC").replace(/\s*-\s*null\b/gi, "").replace(/\bkhắc\s+phụ(?=\s+[a-zđà-ỹ])/gi, "khắc phục").trim();
+  const fullRaw0 = cleanPdfSpacingForReq(rawList[0].t || "");
+  const isCarReg = /đăng ký xe ô tô|đăng ký xe đột xuất|đăng ký sử dụng xe/i.test(fullRaw0) || /đăng ký xe/i.test(tyClean);
+
+  // Determine Parent & Issuing Organization per Nghị định 30/2020/NĐ-CP
+  let parentOrg = "TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC";
+  let mainOrg = "CÔNG TY ĐIỆN LỰC NINH BÌNH";
+  if (isCarReg && d.group === "DLBL") {
+    parentOrg = "ĐIỆN LỰC BÌNH LỤC";
+    mainOrg = (d.dept || "TỔ KHKTAT").toUpperCase();
+  } else if (d.group === "DLBL") {
+    parentOrg = "CÔNG TY ĐIỆN LỰC NINH BÌNH";
+    mainOrg = /KVBL/.test(skhU) ? "ĐỘI QLĐLKV BÌNH LỤC" : "ĐIỆN LỰC BÌNH LỤC";
+  } else if (d.group === "EVNNPC") {
+    parentOrg = "TẬP ĐOÀN ĐIỆN LỰC VIỆT NAM";
+    mainOrg = "TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC";
+  } else if (/\/ĐU\b|-ĐU\b/.test(skhU)) {
+    parentOrg = "ĐẢNG ỦY TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC";
+    mainOrg = "ĐẢNG ỦY CÔNG TY ĐIỆN LỰC NINH BÌNH";
+  } else if (/CĐPCNB/.test(skhU)) {
+    parentOrg = "CÔNG ĐOÀN TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC";
+    mainOrg = "CÔNG ĐOÀN CÔNG TY ĐIỆN LỰC NINH BÌNH";
+  }
+
+  // Detect Named Document Type vs Công văn (ND 30/2020: Công văn places "V/v ..." in left header under Số:, NOT centered title!)
+  let docKindTitle = "";
+  if (isCarReg) docKindTitle = "ĐĂNG KÝ XE Ô TÔ ĐI CÔNG TÁC";
+  else if (/\/QĐ-|QĐ\/ĐU|^QĐ\b|Quyết định/i.test(skhU) || d.type === "Quyết định") docKindTitle = "QUYẾT ĐỊNH";
+  else if (/\/TB-|^TB\b/i.test(skhU) || d.type === "Thông báo") docKindTitle = "THÔNG BÁO";
+  else if (/\/BC-|^BC\b/i.test(skhU) || d.type === "Báo cáo") docKindTitle = "BÁO CÁO";
+  else if (/\/TTr-|^TTr\b/i.test(skhU) || d.type === "Tờ trình") docKindTitle = "TỜ TRÌNH";
+  else if (/\/KH-|^KH\b/i.test(skhU) || d.type === "Kế hoạch") docKindTitle = "KẾ HOẠCH";
+  else if (/\/HD-|HD\/ĐU/i.test(skhU)) docKindTitle = "HƯỚNG DẪN";
+  else if (/\/PA-/i.test(skhU)) docKindTitle = "PHƯƠNG ÁN";
+  else if (/\/CT-|CTLT-/i.test(skhU)) docKindTitle = "CHỈ THỊ";
+
+  const isCongVan = !docKindTitle;
+  const vvBody = tyClean.replace(/^(?:V\/v|Về việc|CV|Công văn|QĐ|TB|BC|TTr|KH)\s*:?\s*/i, "").trim();
+  const vvDisplay = vvBody ? ("V/v " + vvBody.charAt(0).toLowerCase() + vvBody.slice(1)) : "";
+  const subTitleClean = tyClean.replace(/^(?:QĐ|QUYẾT ĐỊNH|TB|THÔNG BÁO|BC|BÁO CÁO|TTr|TỜ TRÌNH|KH|KẾ HOẠCH)\s*:?\s*/i, "").trim();
+
+  // Render each text chunk cleanly (stripping duplicated raw PDF header on chunk 0 and splitting Nơi nhận + Signature into 2-col footer)
+  let footerHtml = "";
+  const bodyBlocksHtml = rawList.map((item, idx) => {
+    let txt = cleanPdfSpacingForReq(item.t || "");
+    if (!txt) return "";
+
+    if (idx === 0 && isCarReg) {
+      const carRes = buildA4CarRegTableHtml(txt, tokens);
+      if (carRes) {
+        let preNote = "";
+        let tail = carRes.tailNote || "";
+        const mNnCar = /\bNơi nhận\s*:/i.exec(tail);
+        if (mNnCar) {
+          preNote = tail.slice(0, mNnCar.index).trim();
+          footerHtml = parseA4FooterBlocks(tail.slice(mNnCar.index), d);
+        } else {
+          preNote = tail;
+          footerHtml = parseA4FooterBlocks("", d);
+        }
+        return carRes.tableHtml + (preNote ? `<p>${hl(preNote, tokens)}</p>` : "");
+      }
+    }
+
+    // 1. Strip duplicated top formal header (CÔNG TY... CỘNG HÒA... Độc lập... Số: ... ngày tháng năm ... V/v ...) from chunk 0
+    if (idx === 0) {
+      const headWin = txt.slice(0, 820);
+      const mKgStart = /\bKính gửi\s*:/i.exec(headWin);
+      if (mKgStart) {
+        txt = txt.slice(mKgStart.index).trim();
+      } else {
+        // For Quyết định / Báo cáo / Thông báo / Kế hoạch without Kính gửi: match case-sensitive body openers so lowercase "thực hiện" inside subtitle never triggers!
+        const mStart = /\b(?:Căn cứ\s+|Thực hiện\s+|Ngày\s+\d{1,2}\s+tháng|I\.\s+[A-ZĐÂĂÊÔƠƯ]|QUYẾT ĐỊNH\s*:|Điều\s+1\.|1\.\s+[A-ZĐÂĂÊÔƠƯ]|Trên cơ sở\s+|Hiện nay\s+|Trong\s+\d)/.exec(txt.slice(60));
+        if (mStart && mStart.index < 680) {
+          txt = txt.slice(60 + mStart.index).trim();
+        } else {
+          // Strip explicit header tokens if still at start
+          txt = txt
+            .replace(/^(?:TỔNG CÔNG TY[^]*?|CÔNG TY ĐIỆN LỰC[^]*?|ĐIỆN LỰC BÌNH LỤC[^]*?)(?:Độc lập\s*[-–—]\s*Tự do(?:\s*[-–—]\s*Hạnh phúc)?)\s*(?:Số\s*:\s*[^A-ZĐ\n]{0,20}[A-ZĐ/-]{0,25})?\s*(?:V\/v\s+[^.]{5,200}\.?)?\s*/i, "")
+            .trim();
+        }
+      }
+    }
+
+    // 2. Separate trailing Nơi nhận: + Signature block on last chunk into proper 2-col ND 30/2020 footer
+    if (idx === rawList.length - 1) {
+      const lastNn = txt.search(/\bNơi nhận\s*:(?![\s\S]*\bNơi nhận\s*:)/i);
+      if (lastNn >= 0) {
+        footerHtml = parseA4FooterBlocks(txt.slice(lastNn), d);
+        txt = txt.slice(0, lastNn).trim();
+      } else {
+        const mEndSig = /\b((?:KT\.\s*(?:TRƯỞNG ĐIỆN LỰC|GIÁM ĐỐC|TỔNG GIÁM ĐỐC)|TM\.\s*[A-ZĐ\s]{3,30}|TRƯỞNG ĐIỆN LỰC|GIÁM ĐỐC|TỔNG GIÁM ĐỐC)\s+[A-ZĐ][^\n]{4,60})$/.exec(txt);
+        if (mEndSig && mEndSig.index > 40) {
+          footerHtml = parseA4FooterBlocks(mEndSig[1], d);
+          txt = txt.slice(0, mEndSig.index).trim();
+        } else {
+          footerHtml = parseA4FooterBlocks("", d);
+        }
+      }
+    }
+
+    // 3. Extract leading "Kính gửi:" cleanly per ND 30/2020
+    let kgHtml = "";
+    const mKg = /^Kính gửi\s*:\s*([\s\S]{3,320}?)(?=\s+(?:Căn cứ\s|Thực hiện\s|Theo\s|Trên cơ sở\s|Ngày\s+\d|Hiện nay\s|Qua\s|Trong\s|Để\s|Nhằm\s|Điện lực Bình Lục\s|Công ty Điện lực\s|I\.\s|1\.\s)|\.\s+)/i.exec(txt);
+    if (mKg) {
+      const kgRaw = mKg[1].replace(/[.\s]+$/, "").trim();
+      const restStart = mKg[0].length + (txt[mKg[0].length] === "." ? 1 : 0);
+      txt = txt.slice(restStart).replace(/^\.\s*/, "").trim();
+      if (/;\s*-\s*/.test(kgRaw) || /^-\s+/.test(kgRaw)) {
+        const kgLines = kgRaw.split(/\s*(?=;\s*-|-\s+)/).map(x => x.replace(/^;\s*/, "").trim()).filter(Boolean);
+        kgHtml = `<div class="pdf-a4-kg-multi"><div class="kg-lbl">Kính gửi:</div><div class="kg-list">${kgLines.map(l => `<div>${hl(l, tokens)}</div>`).join("")}</div></div>`;
+      } else {
+        kgHtml = `<div class="pdf-a4-kg-single">Kính gửi: ${hl(kgRaw + ".", tokens)}</div>`;
+      }
+    }
+
+    // 4. Split prose cleanly into standard Vietnamese administrative paragraphs
+    const UPP = "A-ZĐÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ";
     const pretty = txt
-      .replace(/\s+(Kính gửi\s*:)/gi, "\n$1")
-      .replace(/\s+(Thực hiện\s|Căn cứ\s|Xét đề nghị\s|Nơi nhận\s*:|TM\.\s|KT\.\s|GIÁM ĐỐC|PHÓ GIÁM ĐỐC)/g, "\n$1")
-      .replace(/\s+(\d{1,2}\.\s+[A-ZĐÂĂÊÔƠƯ])/g, "\n$1")
-      .replace(/\s+([IVX]+\.\s+[A-ZĐÂĂÊÔƠƯ])/g, "\n$1")
-      .replace(/\s+(-\s+[A-ZĐÂĂÊÔƠƯ])/g, "\n$1");
-    const paras = pretty.split(/\n+/).map(p => p.trim()).filter(Boolean)
-      .map(p => `<p>${hl(p, tokens)}</p>`).join("");
-    return (rawList.length > 1 ? `<div style="font-family:Arial,sans-serif;font-size:12px;font-weight:700;color:#0f766e;background:#f0fdfa;padding:5px 10px;border-radius:6px;margin:12px 0 8px;">📄 ${esc(item.f)}</div>` : "") + paras;
+      .replace(/;\s*(?=(?:Căn cứ|Theo đề nghị|Trên cơ sở)\s)/gi, ";\n")
+      .replace(/\s+(?=(?:QUYẾT ĐỊNH\s*:|Điều\s+\d{1,2}\.|[IVX]{1,4}\.\s+[A-ZĐÂĂÊÔƠƯ]))/g, "\n")
+      .replace(new RegExp(`([.!?:])\\s+(?=(?:Thực hiện|Điện lực Bình Lục|Công ty Điện lực|Tổng công ty|Trên cơ sở|Theo đề nghị|Để\\s|Nhằm\\s|Vậy\\s|Đề nghị|Yêu cầu|Trân trọng|Kính đề nghị|Ngày\\s+\\d|Trong\\s+quá\\s+trình|\\d{1,2}\\.\\d{1,2}\\.\\s+|\\d{1,2}\\.\\s+[${UPP}]))`, "g"), "$1\n")
+      .replace(new RegExp(`([;:.])\\s+(?=(?:-|\\+)\\s+[${UPP}])`, "g"), "$1\n")
+      .replace(new RegExp(`\\s+(?=(?:\\+\\s+[${UPP}]))`, "g"), "\n");
+
+    const parasHtml = pretty.split(/\n+/).map(p => p.trim()).filter(Boolean).map(p => {
+      if (/^QUYẾT ĐỊNH\s*:?$/i.test(p)) {
+        return `<p class="a4-center-bold">${esc(p.toUpperCase())}</p>`;
+      }
+      if (/^(?:Căn cứ\s|Theo đề nghị\s)/i.test(p)) {
+        return `<p class="a4-italic">${hl(p, tokens)}</p>`;
+      }
+      if (/^(?:[IVX]{1,4}\.\s+)/.test(p)) {
+        return `<p class="a4-sec-hdr">${hl(p, tokens)}</p>`;
+      }
+      const mDieu = /^(Điều\s+\d{1,2}\.)\s*([\s\S]+)$/.exec(p);
+      if (mDieu) {
+        return `<p><b>${esc(mDieu[1])}</b> ${hl(mDieu[2], tokens)}</p>`;
+      }
+      if (/^[-+•]\s+/.test(p)) {
+        return `<p class="a4-bullet">${hl(p, tokens)}</p>`;
+      }
+      return `<p>${hl(p, tokens)}</p>`;
+    }).join("");
+
+    const fileSep = rawList.length > 1
+      ? `<div style="font-family:Arial,sans-serif;font-size:12px;font-weight:700;color:#0f766e;background:#f0fdfa;padding:5px 10px;border-radius:6px;margin:12px 0 8px;">📄 ${esc(item.f)}</div>`
+      : "";
+    return fileSep + kgHtml + parasHtml;
   }).join("");
 
-  const orgName = d.group === "EVNNPC" ? "TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC" : (d.group === "DLBL" ? "ĐIỆN LỰC BÌNH LỤC" : "CÔNG TY ĐIỆN LỰC NINH BÌNH");
+  const dateLine = formatVnDateLong(d.date, d.group);
+  const issuerLine = (docKindTitle === "QUYẾT ĐỊNH")
+    ? (d.group === "DLBL" ? "TRƯỞNG ĐIỆN LỰC BÌNH LỤC" : (d.group === "EVNNPC" ? "TỔNG GIÁM ĐỐC TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC" : "GIÁM ĐỐC CÔNG TY ĐIỆN LỰC NINH BÌNH"))
+    : "";
+
   return `
-    <div class="pdf-a4-sheet">
+    <div class="pdf-a4-sheet" id="a4PreviewSheet">
       <div class="pdf-a4-hdr">
         <div>
-          <div style="font-weight:700;text-transform:uppercase;">${esc(orgName)}</div>
-          <div style="margin-top:4px;">Số: <b>${esc(d.skh)}</b></div>
+          <div class="pdf-a4-org-parent">${esc(parentOrg)}</div>
+          <div class="pdf-a4-org-main">${esc(mainOrg)}</div>
+          <div class="pdf-a4-rule"></div>
+          <div class="pdf-a4-skh">Số: ${esc(d.skh)}</div>
+          ${isCongVan && vvDisplay ? `<div class="pdf-a4-vv">${hl(vvDisplay, tokens)}</div>` : ""}
         </div>
         <div>
-          <div style="font-weight:700;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
-          <div style="font-weight:700;text-decoration:underline;">Độc lập - Tự do - Hạnh phúc</div>
-          ${d.date ? `<div style="font-style:italic;margin-top:4px;">Ngày ${esc(d.date)}</div>` : ""}
+          <div class="pdf-a4-nat">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+          <div class="pdf-a4-motto">Độc lập - Tự do - Hạnh phúc</div>
+          <div class="pdf-a4-rule-r"></div>
+          ${dateLine ? `<div class="pdf-a4-date">${esc(dateLine)}</div>` : ""}
         </div>
       </div>
-      <div class="pdf-a4-title">${hl(d.ty, tokens)}</div>
-      ${blocks}
+      ${docKindTitle ? `
+        <div class="pdf-a4-doctype">${esc(docKindTitle)}</div>
+        ${subTitleClean ? `<div class="pdf-a4-sub">${hl(subTitleClean, tokens)}</div>` : ""}
+        <div class="pdf-a4-sub-rule"></div>
+        ${issuerLine ? `<div class="pdf-a4-issuer">${esc(issuerLine)}</div>` : ""}
+      ` : ""}
+      <div class="pdf-a4-body">${bodyBlocksHtml}</div>
+      ${footerHtml}
     </div>`;
 }
 
@@ -3247,18 +3610,24 @@ function renderPdfModalView() {
   dlBtn.style.display = _curPdfState.blobUrl ? "inline-flex" : "none";
 
   const tokens = parseQGroups(st.q).allTokens;
+  const isAdmUser = !!(CURRENT_USER && CURRENT_USER.role === "admin");
   const statusBanner = _curPdfState.mode === "pdf"
     ? `<div class="pdf-status-strip">
-        <span>⚠️ ${_curPdfState.lastErr ? esc(_curPdfState.lastErr) : 'Chưa tải được file PDF gốc từ D-Office — đang hiển thị bản trình bày trang giấy A4.'}</span>
+        <span>ℹ️ ${_curPdfState.lastErr ? esc(_curPdfState.lastErr) : 'Đang hiển thị bản trình bày A4 chuẩn thể thức NĐ 30/2020 (chưa có file PDF dấu đỏ trên Drive).'}</span>
         <span style="display:flex;gap:6px;flex-wrap:wrap;">
           <a class="btn btn-do" href="${doUrl(d.skh)}" target="_blank" rel="noopener" style="padding:4px 10px;font-size:11.5px;">🌐 Mở D-Office</a>
           <button type="button" class="btn btn-green" id="ftBannerRetryBtn" style="padding:4px 10px;font-size:11.5px;">🔄 Tải PDF gốc</button>
+          <button type="button" class="btn btn-g" id="ftBannerPrintA4Btn" style="padding:4px 10px;font-size:11.5px;">🖨️ In bản A4</button>
           <button type="button" class="btn btn-g" id="ftBannerLocalBtn" style="padding:4px 10px;font-size:11.5px;">📂 Chọn PDF trên máy</button>
+          ${isAdmUser && CLOUD_PDF_ENABLED ? '<button type="button" class="btn btn-do" id="ftBannerDriveSyncBtn" style="padding:4px 10px;font-size:11.5px;background:#7c3aed;">☁️ Đẩy loạt PDF lên Drive</button>' : ''}
         </span>
       </div>`
     : `<div class="pdf-status-strip" style="background:#0f766e;">
-        <span>📝 Đang xem bản chữ trích xuất (bôi vàng từ khóa tìm kiếm${st.q ? ': "' + esc(st.q) + '"' : ''})</span>
-        ${_curPdfState.blobUrl ? `<button type="button" class="btn btn-g" id="ftBackPdfBtn" style="padding:4px 10px;font-size:11.5px;">📄 Quay lại xem file PDF gốc</button>` : ''}
+        <span>📝 Đang xem bản trình bày A4 chuẩn thể thức (bôi vàng từ khóa tìm kiếm${st.q ? ': "' + esc(st.q) + '"' : ''})</span>
+        <span style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-g" id="ftBannerPrintA4Btn" style="padding:4px 10px;font-size:11.5px;">🖨️ In bản A4</button>
+          ${_curPdfState.blobUrl ? `<button type="button" class="btn btn-g" id="ftBackPdfBtn" style="padding:4px 10px;font-size:11.5px;">📄 Quay lại xem file PDF gốc</button>` : ''}
+        </span>
       </div>`;
 
   body.innerHTML = `${statusBanner}<div class="pdf-a4-scroll">${formatTextAsA4Html(d, tokens)}</div>`;
@@ -3266,6 +3635,23 @@ function renderPdfModalView() {
   if (rb) rb.onclick = () => loadDocPdfIntoViewer(d, { forceDoffice: true });
   const lb = document.getElementById("ftBannerLocalBtn");
   if (lb) lb.onclick = () => document.getElementById("ftLocalPdfInput").click();
+  const prb = document.getElementById("ftBannerPrintA4Btn");
+  if (prb) prb.onclick = () => {
+    const sh = document.getElementById("a4PreviewSheet");
+    if (!sh) return;
+    const w = window.open("", "_blank", "width=900,height=980");
+    if (!w) { toast("⚠️ Trình duyệt chặn cửa sổ in — hãy cho phép popup!"); return; }
+    const css = Array.from(document.querySelectorAll("style")).map(s => s.textContent).join("\n");
+    w.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>${esc(d.skh)}</title><style>${css} body{background:#fff;margin:0;padding:0;} .pdf-a4-sheet{box-shadow:none;margin:0 auto;max-width:210mm;min-height:auto;padding:18mm 18mm 20mm 25mm;} @page{size:A4;margin:0;}</style></head><body>${sh.outerHTML}</body></html>`);
+    w.document.close();
+    setTimeout(() => { try { w.focus(); w.print(); } catch {} }, 250);
+  };
+  const dsb = document.getElementById("ftBannerDriveSyncBtn");
+  if (dsb) dsb.onclick = () => {
+    document.getElementById("ftReadModal").classList.remove("open");
+    const syncBtn = document.getElementById("openOnlineSyncBtn");
+    if (syncBtn) syncBtn.click();
+  };
   const bp = document.getElementById("ftBackPdfBtn");
   if (bp) bp.onclick = () => { _curPdfState.mode = "pdf"; renderPdfModalView(); };
 }
@@ -3371,7 +3757,14 @@ async function loadDocPdfIntoViewer(d, opts) {
     } catch {}
   }
 
-  // 3. If Chrome Extension bridge is ready, fetch the real signed PDF live from D-Office & auto-cache to Google Drive!
+  // 3. Re-ping Chrome Extension once if not yet detected (avoids false fallback right after page load!)
+  if (!EXT_READY) {
+    try { window.postMessage({ type: "DLBL_EXT_PING" }, window.location.origin); } catch {}
+    await new Promise(r => setTimeout(r, 450));
+    if (_curPdfState.doc !== d) return;
+  }
+
+  // If Chrome Extension bridge is ready, fetch the real signed PDF live from D-Office & auto-cache to Google Drive!
   if (EXT_READY) {
     body.innerHTML = `<div class="pdf-loading-box"><div style="font-size:32px;">📄</div><div><b>Đang tải bản xem PDF của ${esc(d.skh)} từ D-Office...</b></div><div style="font-size:12px;color:#cbd5e1;">Đang kết nối phiên D-Office đang mở (mất khoảng 1–2 giây, sau đó tự lưu đệm đám mây)</div></div>`;
     const res = await requestDocPdfFromDoffice({
@@ -3472,7 +3865,8 @@ document.getElementById("ftLocalPdfInput").onchange = async (e) => {
   const f = e.target.files && e.target.files[0];
   const d = _curPdfState.doc;
   if (!f || !d) return;
-  const blob = new Blob([await f.arrayBuffer()], { type: "application/pdf" });
+  const buf = await f.arrayBuffer();
+  const blob = new Blob([buf], { type: "application/pdf" });
   revokeCurPdfBlob();
   _curPdfState.blobUrl = URL.createObjectURL(blob);
   _curPdfState.fileName = f.name;
@@ -3482,6 +3876,17 @@ document.getElementById("ftLocalPdfInput").onchange = async (e) => {
   await pdfCachePut({ key: baseKey, blob, fileName: f.name, files: _curPdfState.files, id_vb: d.id_vb || null, savedAt: Date.now() });
   renderPdfModalView();
   toast(`✅ Đã nạp và lưu sẵn file PDF "${f.name}" cho ${d.skh}!`);
+  // Auto-upload to Google Drive in background so other PCs & phones can view the real PDF immediately!
+  if (CLOUD_ENABLED && CLOUD_PDF_ENABLED && buf.byteLength < 17 * 1024 * 1024) {
+    try {
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+      const b64 = btoa(bin);
+      const okDrive = await uploadPdfToCloudSilent(d, b64, f.name);
+      if (okDrive) toast(`☁️ Đã lưu bản PDF gốc "${d.skh}" lên Google Drive cho mọi máy cùng xem!`);
+    } catch {}
+  }
 };
 document.getElementById("ftReadClose").onclick = () => {
   document.getElementById("ftReadModal").classList.remove("open");
