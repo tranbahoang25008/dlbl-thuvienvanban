@@ -875,7 +875,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>17/12/2026 11:38</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>29/12/2026 15:34</strong>
     </div>
   </div>
 </div>
@@ -1299,7 +1299,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261217113814";
+const ENC_URL = "./data.enc?v=20261229153405";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -3981,27 +3981,30 @@ function renderDeadlinesTab() {
   todoAll.forEach(t => { const dp = t.dept || "Khác"; todoByDept[dp] = (todoByDept[dp] || 0) + 1; });
 
   const myBaseName = norm((CURRENT_USER && CURRENT_USER.name ? CURRENT_USER.name.split("-")[0] : "") || "");
-  const qNorm = norm(dlSt.q);
 
-  const filtered = allTasks.filter(t => {
-    if (dlSt.status === "todo" && t._info.sev === "done" && !t._lhscvWarn) return false;
-    if (dlSt.status === "overdue" && t._info.sev !== "overdue") return false;
-    if (dlSt.status === "no_lhscv" && !t._lhscvWarn) return false;
-    if (dlSt.status === "urgent" && t._info.sev !== "urgent") return false;
-    if (dlSt.status === "soon7" && !["overdue", "urgent", "soon"].includes(t._info.sev)) return false;
-    if (dlSt.status === "soon" && t._info.sev !== "soon") return false;
-    if (dlSt.status === "normal" && t._info.sev !== "normal") return false;
-    if (dlSt.status === "done" && t._info.sev !== "done") return false;
-    if (dlSt.dept !== "ALL" && (t.dept || "") !== dlSt.dept) return false;
-    if (dlSt.mineOnly && myBaseName && !norm(t.owner).includes(myBaseName)) return false;
-    if (!dlSt.mineOnly && dlSt.owner !== "ALL" && t.owner !== dlSt.owner) return false;
-    if (qNorm) {
-      const hay = norm([t.skh, t.title, t.owner, t.dept, t.due, t.reply, (t._lhscvWarn && t._lhscvWarn.reason) || ""].join(" "));
-      const dq = parseQGroups(dlSt.q);
-      if (dq.groups.length && !dq.groups.every(g => testGroup(hay, g))) return false;
-    }
-    return true;
-  });
+  const filterDlTasks = () => {
+    const qNorm = norm(dlSt.q);
+    return allTasks.filter(t => {
+      if (dlSt.status === "todo" && t._info.sev === "done" && !t._lhscvWarn) return false;
+      if (dlSt.status === "overdue" && t._info.sev !== "overdue") return false;
+      if (dlSt.status === "no_lhscv" && !t._lhscvWarn) return false;
+      if (dlSt.status === "urgent" && t._info.sev !== "urgent") return false;
+      if (dlSt.status === "soon7" && !["overdue", "urgent", "soon"].includes(t._info.sev)) return false;
+      if (dlSt.status === "soon" && t._info.sev !== "soon") return false;
+      if (dlSt.status === "normal" && t._info.sev !== "normal") return false;
+      if (dlSt.status === "done" && t._info.sev !== "done") return false;
+      if (dlSt.dept !== "ALL" && (t.dept || "") !== dlSt.dept) return false;
+      if (dlSt.mineOnly && myBaseName && !norm(t.owner).includes(myBaseName)) return false;
+      if (!dlSt.mineOnly && dlSt.owner !== "ALL" && t.owner !== dlSt.owner) return false;
+      if (qNorm) {
+        const hay = norm([t.skh, t.title, t.owner, t.dept, t.due, t.reply, (t._lhscvWarn && t._lhscvWarn.reason) || ""].join(" "));
+        const dq = parseQGroups(dlSt.q);
+        if (dq.groups.length && !dq.groups.every(g => testGroup(hay, g))) return false;
+      }
+      return true;
+    });
+  };
+  let filtered = filterDlTasks();
 
   const kpiBucketActive = ["overdue", "no_lhscv", "urgent", "soon", "normal"].includes(dlSt.status);
   const kpiCls = (code) => dlSt.status === code ? "active" : (kpiBucketActive ? "dimmed" : "");
@@ -4093,11 +4096,16 @@ function renderDeadlinesTab() {
         <button type="button" class="btn btn-do" id="dlExpBtn">📥 Xuất Excel Hạn</button>
       </div>
 
+      <div id="dlListWrap"></div>
+    </div>
+  `;
+
+  const buildDlListHtml = (list) => `
       <div class="result-bar">
-        <span>Đang hiển thị <strong>${filtered.length}</strong> văn bản / công việc${activeFilterName ? ` · <b style="color:${dlSt.status==='no_lhscv'?'#7c3aed':'#b91c1c'};">${activeFilterName}</b>` : ''}</span>
+        <span>Đang hiển thị <strong>${list.length}</strong> văn bản / công việc${activeFilterName ? ` · <b style="color:${dlSt.status==='no_lhscv'?'#7c3aed':'#b91c1c'};">${activeFilterName}</b>` : ''}</span>
         ${(dlSt.status !== "todo" || dlSt.dept !== "ALL" || dlSt.owner !== "ALL" || dlSt.mineOnly || dlSt.q) ? `<button type="button" class="btn btn-g" id="dlResetFilterBtn" style="padding:3px 10px;font-size:11.5px;">🔄 Hiện lại tất cả ${todoAll.length} VB chưa xong</button>` : ''}
       </div>
-      ${!filtered.length ? `<div class="empty"><h3>✅ Không có văn bản nào trong mục này</h3><p style="margin-top:5px;">Bấm <b>🔄 Hiện lại tất cả ${todoAll.length} VB chưa xong</b> hoặc chọn ô khác phía trên.</p></div>` : filtered.map(t => {
+      ${!list.length ? `<div class="empty"><h3>✅ Không có văn bản nào trong mục này</h3><p style="margin-top:5px;">Bấm <b>🔄 Hiện lại tất cả ${todoAll.length} VB chưa xong</b> hoặc chọn ô khác phía trên.</p></div>` : list.map(t => {
         const info = t._info;
         const isDone = info.sev === "done";
         const lw = t._lhscvWarn;
@@ -4125,9 +4133,101 @@ function renderDeadlinesTab() {
             ${t.doc_id ? `<button type="button" class="btn btn-g tk-jump" data-skh="${esc(t.skh)}" data-grp="${esc(t.group||'PCNB')}">🔎 Xem trong thư viện</button>` : ''}
           </div>
         </div>`;
-      }).join("")}
-    </div>
-  `;
+      }).join("")}`;
+
+  const bindDlListEvents = (wrap) => {
+    if (!wrap) return;
+    const rstBtn = wrap.querySelector("#dlResetFilterBtn");
+    if (rstBtn) rstBtn.onclick = () => {
+      dlSt = { q: "", status: "todo", dept: "ALL", owner: "ALL", mineOnly: false };
+      renderDeadlinesTab();
+    };
+    wrap.querySelectorAll(".tk-pdf").forEach(b => b.onclick = () => {
+      const t = allTasks.find(x => x.tid === b.dataset.tid);
+      if (!t) return;
+      let doc = t.doc_id ? LIB.docs.find(x => x.id === t.doc_id) : null;
+      if (!doc && t.skh) {
+        const ck = canonSkhJs(t.skh);
+        doc = LIB.docs.find(x => canonSkhJs(x.skh) === ck);
+      }
+      if (doc) { openFtReader(doc.id); return; }
+      const tempDoc = { id: -1, skh: t.skh, ty: t.title || t.skh, date: t.due || "", year: (t.due_iso || "").slice(0, 4) || String(new Date().getFullYear()), group: t.group || "PCNB", ft: [] };
+      revokeCurPdfBlob();
+      _curPdfState = { doc: tempDoc, mode: "pdf", blobUrl: null, fileName: t.skh + ".pdf", files: [], activeDd: "", lastErr: "" };
+      document.getElementById("ftReadTitle").textContent = `📄 ${t.skh}`;
+      document.getElementById("ftReadSub").textContent = t.title || "";
+      document.getElementById("ftPdfAttBar").classList.remove("show");
+      document.getElementById("ftDownloadPdfBtn").style.display = "none";
+      document.getElementById("ftReadModal").classList.add("open");
+      loadDocPdfIntoViewer(tempDoc, { forceDoffice: false });
+    });
+    wrap.querySelectorAll(".tk-lhscv").forEach(b => b.onclick = () => {
+      const tid = b.dataset.tid;
+      const t = allTasks.find(x => x.tid === tid);
+      if (!t) return;
+      const store = getTaskStore();
+      const sk = taskStableKey(t);
+      store.overrides[sk] = { ...(store.overrides[sk] || store.overrides[tid] || {}), lhscvDone: true, state: "done_ontime" };
+      saveTaskStore(store);
+      updateSyncPendingBadge();
+      updateDeadlineAlertsUI();
+      renderDeadlinesTab();
+      autoSyncDataEncSilently("Da lap HSCV " + (t.skh || ""), `📂 Đã xác nhận đưa ${t.skh || "văn bản"} vào Lập hồ sơ công việc (LHSCV) & đồng bộ đám mây!`);
+    });
+    wrap.querySelectorAll(".tk-tog").forEach(b => b.onclick = () => {
+      const tid = b.dataset.tid;
+      const t = allTasks.find(x => x.tid === tid);
+      if (!t) return;
+      const nextState = t._info.sev === "done" ? "todo_active" : "done_ontime";
+      if (tid.startsWith("doccm-")) {
+        const docId = parseInt(tid.slice(6), 10);
+        const doc = LIB.docs.find(x => x.id === docId);
+        if (doc) {
+          const m = getDocCustomMap();
+          const k = docCustomKey(doc);
+          m[k] = { ...(m[k] || {}), state: nextState };
+          saveDocCustomMap(m);
+        }
+      } else {
+        const store = getTaskStore();
+        const sk = taskStableKey(t);
+        store.overrides[sk] = {
+          ...(store.overrides[sk] || store.overrides[tid] || {}),
+          state: nextState,
+          _manualDone: nextState === "done_ontime" && t.src === "qlcv" && !t.qlcvConfirmedDone,
+        };
+        saveTaskStore(store);
+      }
+      updateSyncPendingBadge();
+      updateDeadlineAlertsUI();
+      renderDeadlinesTab();
+      if (nextState === "done_ontime") {
+        autoSyncDataEncSilently("Hoan thanh VB " + (t.skh || ""), "✅ Đã đánh dấu hoàn thành " + (t.skh || "") + " (đã lưu bền vững qua Ctrl+F5)!");
+      } else {
+        autoSyncDataEncSilently("Mo lai VB " + (t.skh || ""), "↩️ Đã mở lại trạng thái đang theo dõi!");
+      }
+    });
+    wrap.querySelectorAll(".tk-edit").forEach(b => b.onclick = () => {
+      const t = allTasks.find(x => x.tid === b.dataset.tid);
+      if (t) openTaskModal(t);
+    });
+    wrap.querySelectorAll(".tk-jump").forEach(b => b.onclick = () => {
+      st.scope = b.dataset.grp || "PCNB";
+      st.tab = "all"; st.q = b.dataset.skh || ""; st.dept = "ALL"; st.dom = "ALL"; st.page = 1;
+      updateTabCounts();
+      render();
+    });
+  };
+
+  const updateDlListOnly = () => {
+    filtered = filterDlTasks();
+    const wrap = document.getElementById("dlListWrap");
+    if (wrap) {
+      wrap.innerHTML = buildDlListHtml(filtered);
+      bindDlListEvents(wrap);
+    }
+  };
+  updateDlListOnly();
 
   el.querySelectorAll(".dl-kpi").forEach(k => k.onclick = () => {
     const target = k.dataset.dlf;
@@ -4144,24 +4244,14 @@ function renderDeadlinesTab() {
     dlSt.q = "";
     renderDeadlinesTab();
   };
-  const rstBtn = document.getElementById("dlResetFilterBtn");
-  if (rstBtn) rstBtn.onclick = () => {
-    dlSt = { q: "", status: "todo", dept: "ALL", owner: "ALL", mineOnly: false };
-    renderDeadlinesTab();
-  };
   const liveBtn = document.getElementById("dlSyncLiveBtn");
   if (liveBtn) liveBtn.onclick = () => syncLiveQlcvFromDoffice({ silent: false, force: true });
   let dDeb;
   const dlQInput = document.getElementById("dlQ");
   dlQInput.oninput = e => {
-    const pos = e.target.selectionStart || e.target.value.length;
+    dlSt.q = e.target.value;
     clearTimeout(dDeb);
-    dDeb = setTimeout(() => {
-      dlSt.q = e.target.value;
-      renderDeadlinesTab();
-      const ni = document.getElementById("dlQ");
-      if (ni) { ni.focus(); ni.setSelectionRange(pos, pos); }
-    }, 120);
+    dDeb = setTimeout(updateDlListOnly, 100);
   };
   document.getElementById("dlStatusSel").onchange = e => { dlSt.status = e.target.value; renderDeadlinesTab(); };
   document.getElementById("dlDeptSel").onchange = e => { dlSt.dept = e.target.value; dlSt.status = "todo"; renderDeadlinesTab(); };
@@ -4169,26 +4259,6 @@ function renderDeadlinesTab() {
   document.getElementById("dlOwnerSel").onchange = e => { dlSt.owner = e.target.value; dlSt.mineOnly = false; renderDeadlinesTab(); };
   document.getElementById("dlMineBtn").onclick = () => { dlSt.mineOnly = !dlSt.mineOnly; if (dlSt.mineOnly) dlSt.owner = "ALL"; renderDeadlinesTab(); };
   document.getElementById("dlAddBtn").onclick = () => openTaskModal(null);
-  el.querySelectorAll(".tk-pdf").forEach(b => b.onclick = () => {
-    const t = allTasks.find(x => x.tid === b.dataset.tid);
-    if (!t) return;
-    let doc = t.doc_id ? LIB.docs.find(x => x.id === t.doc_id) : null;
-    if (!doc && t.skh) {
-      const ck = canonSkhJs(t.skh);
-      doc = LIB.docs.find(x => canonSkhJs(x.skh) === ck);
-    }
-    if (doc) { openFtReader(doc.id); return; }
-    // Even if task's skh is not yet in LIB.docs, open the embedded PDF viewer directly with a synthetic doc object!
-    const tempDoc = { id: -1, skh: t.skh, ty: t.title || t.skh, date: t.due || "", year: (t.due_iso || "").slice(0, 4) || String(new Date().getFullYear()), group: t.group || "PCNB", ft: [] };
-    revokeCurPdfBlob();
-    _curPdfState = { doc: tempDoc, mode: "pdf", blobUrl: null, fileName: t.skh + ".pdf", files: [], activeDd: "", lastErr: "" };
-    document.getElementById("ftReadTitle").textContent = `📄 ${t.skh}`;
-    document.getElementById("ftReadSub").textContent = t.title || "";
-    document.getElementById("ftPdfAttBar").classList.remove("show");
-    document.getElementById("ftDownloadPdfBtn").style.display = "none";
-    document.getElementById("ftReadModal").classList.add("open");
-    loadDocPdfIntoViewer(tempDoc, { forceDoffice: false });
-  });
   document.getElementById("dlExpBtn").onclick = () => {
     const ce = v => '"' + String(v || "").replace(/"/g, '""') + '"';
     const hdr = ["STT","Mức cảnh báo","Cảnh báo Lập HSCV (LHSCV)","Hạn giải quyết","Số ký hiệu","Khối","Nội dung công việc","Cá nhân chủ trì","Đơn vị","Trạng thái","VB trả lời / Ghi chú"];
@@ -4199,66 +4269,6 @@ function renderDeadlinesTab() {
     a.download = `CanhBao_HanXuLy_LHSCV_DLBL.csv`; a.click();
     toast(`Đã xuất ${filtered.length} hạn xử lý & cảnh báo LHSCV ra file Excel (CSV)!`);
   };
-
-  el.querySelectorAll(".tk-lhscv").forEach(b => b.onclick = () => {
-    const tid = b.dataset.tid;
-    const t = allTasks.find(x => x.tid === tid);
-    if (!t) return;
-    const store = getTaskStore();
-    const sk = taskStableKey(t);
-    store.overrides[sk] = { ...(store.overrides[sk] || store.overrides[tid] || {}), lhscvDone: true, state: "done_ontime" };
-    saveTaskStore(store);
-    updateSyncPendingBadge();
-    updateDeadlineAlertsUI();
-    renderDeadlinesTab();
-    autoSyncDataEncSilently("Da lap HSCV " + (t.skh || ""), `📂 Đã xác nhận đưa ${t.skh || "văn bản"} vào Lập hồ sơ công việc (LHSCV) & đồng bộ đám mây!`);
-  });
-
-  el.querySelectorAll(".tk-tog").forEach(b => b.onclick = () => {
-    const tid = b.dataset.tid;
-    const t = allTasks.find(x => x.tid === tid);
-    if (!t) return;
-    const nextState = t._info.sev === "done" ? "todo_active" : "done_ontime";
-    if (tid.startsWith("doccm-")) {
-      const docId = parseInt(tid.slice(6), 10);
-      const doc = LIB.docs.find(x => x.id === docId);
-      if (doc) {
-        const m = getDocCustomMap();
-        const k = docCustomKey(doc);
-        m[k] = { ...(m[k] || {}), state: nextState };
-        saveDocCustomMap(m);
-      }
-    } else {
-      const store = getTaskStore();
-      const sk = taskStableKey(t);
-      store.overrides[sk] = {
-        ...(store.overrides[sk] || store.overrides[tid] || {}),
-        state: nextState,
-        _manualDone: nextState === "done_ontime" && t.src === "qlcv" && !t.qlcvConfirmedDone,
-      };
-      saveTaskStore(store);
-    }
-    updateSyncPendingBadge();
-    updateDeadlineAlertsUI();
-    renderDeadlinesTab();
-    if (nextState === "done_ontime") {
-      autoSyncDataEncSilently("Hoan thanh VB " + (t.skh || ""), "✅ Đã đánh dấu hoàn thành " + (t.skh || "") + " (đã lưu bền vững qua Ctrl+F5)!");
-    } else {
-      autoSyncDataEncSilently("Mo lai VB " + (t.skh || ""), "↩️ Đã mở lại trạng thái đang theo dõi!");
-    }
-  });
-
-  el.querySelectorAll(".tk-edit").forEach(b => b.onclick = () => {
-    const t = allTasks.find(x => x.tid === b.dataset.tid);
-    if (t) openTaskModal(t);
-  });
-
-  el.querySelectorAll(".tk-jump").forEach(b => b.onclick = () => {
-    st.scope = b.dataset.grp || "PCNB";
-    st.tab = "all"; st.q = b.dataset.skh || ""; st.dept = "ALL"; st.dom = "ALL"; st.page = 1;
-    updateTabCounts();
-    render();
-  });
 }
 
 let editingTaskId = null;
@@ -4760,10 +4770,21 @@ function smartTrimReq(txt, maxLen) {
   return slice.replace(/\s+\S*$/, "") + "…";
 }
 
+const _reqExtractCache = new Map();
 function extractPcnbReqAndDue(d) {
   const raw = getDocFullTextRaw(d);
   const cm = findDocCustom(d);
   const effDl = getEffectiveDocDl(d);
+  const cacheKey = `${d.id}|${raw.length}|${raw.slice(0, 24)}|${cm ? (cm.updated || "") + "|" + (cm.due_iso || "") + "|" + (cm.note || "") : ""}|${effDl ? (effDl.due_iso || "") + "|" + (effDl.state || "") : ""}`;
+  const cached = _reqExtractCache.get(cacheKey);
+  if (cached) return cached;
+  const res = _extractPcnbReqAndDueUncached(d, raw, cm, effDl);
+  if (_reqExtractCache.size > 1800) _reqExtractCache.clear();
+  _reqExtractCache.set(cacheKey, res);
+  return res;
+}
+
+function _extractPcnbReqAndDueUncached(d, raw, cm, effDl) {
   const isScanPdf = raw.startsWith("[PDF_SCAN_IMAGE]") || raw.startsWith("[NO_PDF_FILE]") || raw.startsWith("[NON_PDF_FILE]");
   const scanKind = raw.startsWith("[NON_PDF_FILE]") ? "non_pdf" : (raw.startsWith("[NO_PDF_FILE]") ? "no_file" : (raw.startsWith("[PDF_SCAN_IMAGE]") ? "scan" : ""));
   const hasFt = raw.length > 40 || isScanPdf;
@@ -5640,7 +5661,9 @@ function renderReqsTab() {
       sev = inf.sev;
       ex.dueInfo = inf;
     }
-    return { d, ex, sev, dlblResponses, parentLinks, isAutoDoneByDlbl };
+    const actLabels = (ex.actionTypes || []).map(k => (REQ_ACTION_META[k] && REQ_ACTION_META[k].short) || "").join(" ");
+    const _hay = norm(d.skh + " " + d.ty + " " + d.dept + " " + actLabels + " " + ex.reqs.join(" ") + " " + ex.dues.map(u => u.phrase).join(" "));
+    return { d, ex, sev, dlblResponses, parentLinks, isAutoDoneByDlbl, _hay };
   });
 
   const deptList = Array.from(new Set(allInPeriod.map(d => d.dept || "Khác"))).sort((a, b) => a.localeCompare(b, "vi"));
@@ -5656,31 +5679,29 @@ function renderReqsTab() {
   const cntField = enriched.filter(x => (x.ex.actionTypes || []).includes("field")).length;
   const cntAssign = enriched.filter(x => (x.ex.actionTypes || []).includes("assign")).length;
 
-  const qNorm = norm(reqSt.q || "");
-  let rows = enriched.filter(x => {
-    if (reqSt.dept !== "ALL" && (x.d.dept || "Khác") !== reqSt.dept) return false;
-    if (reqSt.kpi === "scanned" && !x.ex.hasFt) return false;
-    if (reqSt.kpi === "pdfdue" && !x.ex.hasPdfDue) return false;
-    if (reqSt.kpi === "urgent" && !(x.ex.hasPdfDue && (x.sev === "overdue" || x.sev === "urgent"))) return false;
-    if (reqSt.mode === "pdfdue" && !x.ex.hasPdfDue) return false;
-    if (reqSt.mode === "hasreq" && !(x.ex.hasPdfDue || x.ex.hasAction)) return false;
-    if (reqSt.mode === "unscanned" && x.ex.hasFt) return false;
-    if (reqSt.act && reqSt.act !== "ALL") {
-      const ats = x.ex.actionTypes || [];
-      if (reqSt.act === "info_done") {
-        if (!ats.includes("info") && !ats.includes("dlbl_done")) return false;
-      } else if (!ats.includes(reqSt.act)) {
-        return false;
+  const filterReqRows = () => {
+    const qNorm = norm(reqSt.q || "");
+    return enriched.filter(x => {
+      if (reqSt.dept !== "ALL" && (x.d.dept || "Khác") !== reqSt.dept) return false;
+      if (reqSt.kpi === "scanned" && !x.ex.hasFt) return false;
+      if (reqSt.kpi === "pdfdue" && !x.ex.hasPdfDue) return false;
+      if (reqSt.kpi === "urgent" && !(x.ex.hasPdfDue && (x.sev === "overdue" || x.sev === "urgent"))) return false;
+      if (reqSt.mode === "pdfdue" && !x.ex.hasPdfDue) return false;
+      if (reqSt.mode === "hasreq" && !(x.ex.hasPdfDue || x.ex.hasAction)) return false;
+      if (reqSt.mode === "unscanned" && x.ex.hasFt) return false;
+      if (reqSt.act && reqSt.act !== "ALL") {
+        const ats = x.ex.actionTypes || [];
+        if (reqSt.act === "info_done") {
+          if (!ats.includes("info") && !ats.includes("dlbl_done")) return false;
+        } else if (!ats.includes(reqSt.act)) {
+          return false;
+        }
       }
-    }
-    if (qNorm) {
-      const actLabels = (x.ex.actionTypes || []).map(k => (REQ_ACTION_META[k] && REQ_ACTION_META[k].short) || "").join(" ");
-      const hay = norm(x.d.skh + " " + x.d.ty + " " + x.d.dept + " " + actLabels + " " + x.ex.reqs.join(" ") + " " + x.ex.dues.map(u => u.phrase).join(" "));
-      if (!hay.includes(qNorm)) return false;
-    }
-    return true;
-  });
-
+      if (qNorm && !x._hay.includes(qNorm)) return false;
+      return true;
+    });
+  };
+  let rows = filterReqRows();
   window._lastReqExport = rows;
 
   const hlDueInline = (txt) => esc(txt).replace(
@@ -5839,7 +5860,7 @@ function renderReqsTab() {
     };
   };
 
-  const tbodyHtml = rows.length ? rows.map((x, i) => {
+  const buildReqTbodyHtml = (list) => list.length ? list.map((x, i) => {
     const d = x.d;
     const scanIcon = x.ex.scanKind === "non_pdf" ? "📎" : (x.ex.scanKind === "no_file" ? "📭" : "🖼️");
     const xrefUi = buildXrefUi(x);
@@ -6002,7 +6023,11 @@ function renderReqsTab() {
         <option value="hasreq" ${reqSt.mode === 'hasreq' ? 'selected' : ''}>📋 Chỉ VB có yêu cầu phải làm</option>
         <option value="unscanned" ${reqSt.mode === 'unscanned' ? 'selected' : ''}>⏳ Chỉ VB chưa quét ruột PDF (${cntMissing})</option>
       </select>
-      <input id="reqQIn" class="f-in" value="${esc(reqSt.q)}" placeholder="🔍 Lọc nhanh số VB (VD: 5343), loại việc (báo cáo, phổ biến, PMIS...), hạn nộp..." style="flex:1;min-width:190px;padding:6px 10px;font-size:12.5px;">
+      <div style="position:relative;flex:1;min-width:210px;display:flex;align-items:center;">
+        <input id="reqQIn" type="text" autocomplete="off" class="f-in" value="${esc(reqSt.q)}" placeholder="🔍 Lọc nhanh số VB (VD: 5343), loại việc (báo cáo, phổ biến, PMIS...), hạn nộp..." style="width:100%;padding:6px 56px 6px 10px;font-size:12.5px;">
+        <span id="reqMatchCnt" style="position:absolute;right:26px;font-size:11px;font-weight:700;color:#64748b;pointer-events:none;">${rows.length}</span>
+        <button type="button" id="reqQClearBtn" title="Xóa từ khóa lọc" style="position:absolute;right:6px;border:none;background:transparent;color:#94a3b8;cursor:pointer;font-size:14px;font-weight:700;padding:2px 4px;display:${reqSt.q ? 'inline-block' : 'none'};">✕</button>
+      </div>
     </div>
 
     <div class="req-tbl-wrap">
@@ -6017,9 +6042,31 @@ function renderReqsTab() {
             <th style="width:94px;">Thao tác</th>
           </tr>
         </thead>
-        <tbody>${tbodyHtml}</tbody>
+        <tbody id="reqTblBody">${buildReqTbodyHtml(rows)}</tbody>
       </table>
     </div>`;
+
+  const bindReqTbodyEvents = (tbodyEl) => {
+    if (!tbodyEl) return;
+    tbodyEl.querySelectorAll(".req-open-pdf").forEach(b => b.onclick = ev => {
+      ev.preventDefault();
+      openFtReader(parseInt(b.dataset.id, 10));
+    });
+    tbodyEl.querySelectorAll(".req-edit-doc").forEach(b => b.onclick = () => openDocEditModal(parseInt(b.dataset.id, 10)));
+  };
+  const updateReqRowsOnly = () => {
+    const nextRows = filterReqRows();
+    window._lastReqExport = nextRows;
+    const tb = document.getElementById("reqTblBody");
+    if (tb) {
+      tb.innerHTML = buildReqTbodyHtml(nextRows);
+      bindReqTbodyEvents(tb);
+    }
+    const mc = document.getElementById("reqMatchCnt");
+    if (mc) mc.textContent = String(nextRows.length);
+    const clr = document.getElementById("reqQClearBtn");
+    if (clr) clr.style.display = reqSt.q ? "inline-block" : "none";
+  };
 
   document.getElementById("reqScanDofficeBtn").onclick = scanPcnbReqsFromDoffice;
   const stopBtn = document.getElementById("reqStopScanBtn");
@@ -6051,20 +6098,23 @@ function renderReqsTab() {
   });
   document.getElementById("reqFromIn").onchange = e => { reqSt.from = e.target.value; updateTabCounts(); renderReqsTab(); };
   document.getElementById("reqToIn").onchange = e => { reqSt.to = e.target.value; renderReqsTab(); };
-  document.getElementById("reqDeptSel").onchange = e => { reqSt.dept = e.target.value; renderReqsTab(); };
-  document.getElementById("reqActSel").onchange = e => { reqSt.act = e.target.value; renderReqsTab(); };
+  document.getElementById("reqDeptSel").onchange = e => { reqSt.dept = e.target.value; updateReqRowsOnly(); };
+  document.getElementById("reqActSel").onchange = e => { reqSt.act = e.target.value; updateReqRowsOnly(); };
   document.getElementById("reqModeSel").onchange = e => { reqSt.mode = e.target.value; reqSt.kpi = e.target.value === "pdfdue" ? "pdfdue" : "all"; renderReqsTab(); };
   let rtm;
-  document.getElementById("reqQIn").oninput = e => {
+  const reqQEl = document.getElementById("reqQIn");
+  reqQEl.oninput = e => {
     reqSt.q = e.target.value;
     clearTimeout(rtm);
-    rtm = setTimeout(renderReqsTab, 220);
+    rtm = setTimeout(updateReqRowsOnly, 100);
   };
-  el.querySelectorAll(".req-open-pdf").forEach(b => b.onclick = ev => {
-    ev.preventDefault();
-    openFtReader(parseInt(b.dataset.id, 10));
-  });
-  el.querySelectorAll(".req-edit-doc").forEach(b => b.onclick = () => openDocEditModal(parseInt(b.dataset.id, 10)));
+  document.getElementById("reqQClearBtn").onclick = () => {
+    reqSt.q = "";
+    reqQEl.value = "";
+    updateReqRowsOnly();
+    reqQEl.focus();
+  };
+  bindReqTbodyEvents(document.getElementById("reqTblBody"));
 }
 
 // ===== ADMIN TAB: QUẢN TRỊ TÀI KHOẢN & PHÂN QUYỀN =====
