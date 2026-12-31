@@ -875,7 +875,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>29/12/2026 15:34</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>31/12/2026 17:06</strong>
     </div>
   </div>
 </div>
@@ -1105,8 +1105,9 @@
             <option value="DLBL">⚡ Chỉ ĐLBL</option>
           </select>
           <select id="cpdfYearSel" class="role-sel" style="width:auto;padding:5px 8px;font-size:12px;">
+            <option value="2027">Ưu tiên năm 2027</option>
             <option value="2026" selected>Ưu tiên năm 2026</option>
-            <option value="ALL">Cả năm 2025 &amp; 2026</option>
+            <option value="ALL">Tất cả năm (2025 – 2027+)</option>
           </select>
           <select id="cpdfBatchSel" class="role-sel" style="width:auto;padding:5px 8px;font-size:12px;">
             <option value="30">30 VB / đợt</option>
@@ -1299,7 +1300,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261229153405";
+const ENC_URL = "./data.enc?v=20261231170637";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -2150,9 +2151,45 @@ function getDocCustomMap() {
   });
   return _docCustomCache;
 }
+function compactDocCustomMap(m) {
+  if (!m || typeof m !== "object") return {};
+  const bySkh = new Map();
+  const idBySkh = new Map();
+  if (LIB && Array.isArray(LIB.docs)) {
+    LIB.docs.forEach(d => {
+      if (!d || !d.skh) return;
+      const ck = canonSkhJs(d.skh).replace(/[ÐĐ]/g, "D") + "|" + String(d.year || "");
+      if (!idBySkh.has(ck)) idBySkh.set(ck, docCustomKey(d));
+      const ck0 = canonSkhJs(d.skh).replace(/[ÐĐ]/g, "D");
+      if (!idBySkh.has(ck0)) idBySkh.set(ck0, docCustomKey(d));
+    });
+  }
+  Object.entries(m).forEach(([k, v]) => {
+    if (!v || typeof v !== "object") return;
+    const part = k.includes("|") ? k.split("|", 2)[1] : k;
+    const ck = canonSkhJs(part).replace(/[ÐĐ]/g, "D");
+    if (!ck) { bySkh.set(k, { key: k, val: v }); return; }
+    const prefKey = idBySkh.get(ck) || k;
+    const prev = bySkh.get(ck);
+    if (!prev) {
+      bySkh.set(ck, { key: prefKey, val: { ...v } });
+    } else {
+      const merged = { ...prev.val, ...v };
+      const ftA = String(prev.val.fulltext || ""), ftB = String(v.fulltext || "");
+      if (ftA.length > ftB.length) merged.fulltext = prev.val.fulltext;
+      if (prev.val.note && !v.note) merged.note = prev.val.note;
+      if (prev.val.due_iso && !v.due_iso) merged.due_iso = prev.val.due_iso;
+      if (prev.val.owner && !v.owner) merged.owner = prev.val.owner;
+      bySkh.set(ck, { key: prefKey, val: merged });
+    }
+  });
+  const out = {};
+  bySkh.forEach(({ key, val }) => { out[key] = val; });
+  return out;
+}
 function saveDocCustomMap(m) {
   _docCustomCache = null; _docCustomBySkh = null;
-  safeLsSet(LS_DOC_CUSTOM, JSON.stringify(m));
+  safeLsSet(LS_DOC_CUSTOM, JSON.stringify(compactDocCustomMap(m)));
 }
 function findDocCustom(d) {
   const m = getDocCustomMap();
@@ -2256,6 +2293,8 @@ function getEffectiveDocDl(d) {
     return { due: isoToVn(cm.due_iso), due_iso: cm.due_iso, owner: cm.owner || "", dept: d.dept || "", state: cm.state || "todo_active", reply: cm.note || "", src: "custom" };
   }
   if (!d.dl) return null;
+  // Internal authorization/delegation letters (e.g. Giấy ủy quyền) do not have overdue action deadlines
+  if (/giấy ủy quyền/i.test(d.ty || "") && d.dl.src === "auto_text") return null;
   const store = getTaskStore();
   if (LIB && LIB.tasks) {
     const tMatch = LIB.tasks.find(t => (t.doc_id === d.id || canonSkhJs(t.skh) === canonSkhJs(d.skh)) && getTaskOverride(store.overrides, t));
@@ -2297,7 +2336,8 @@ function detectMissingLhscvInfo(t, xref) {
 
   const skh = String(t.skh || "").trim();
   const title = String(t.title || "").trim();
-  const owner = t.owner ? `Đ/c ${t.owner}` : "Người chủ trì";
+  const isOrgOwner = /^(?:tổ\s|phòng\s|ban\s|đội\s|điện lực|công ty|đảng ủy|công đoàn|các\s)/i.test(String(t.owner || "").trim());
+  const owner = t.owner ? (isOrgOwner ? t.owner.trim() : `Đ/c ${t.owner.trim()}`) : "Người chủ trì";
 
   // Signal 1: ONLY if manually marked done on Web (_manualDone) while live D-Office QLCV.02 has NOT closed it yet!
   if (t._info && t._info.sev === "done") {
@@ -2846,7 +2886,10 @@ function syncTabs() {
 function buildCategoryStripHtml(activeTab, includeDeadlineTile) {
   const scoped = getScopedDocs();
   const scName = scopeShortName(st.scope);
-  const y26All = scoped.filter(d => d.year === "2026").length;
+  const availYrs = Array.from(new Set(scoped.map(d => String(d.year || "")).filter(y => /^20\d{2}$/.test(y)))).sort().reverse();
+  const curYr = availYrs[0] || String(new Date().getFullYear());
+  const prevYr = availYrs[1] || String(parseInt(curYr, 10) - 1);
+  const yCurAll = scoped.filter(d => d.year === curYr).length;
   const ftAll = scoped.filter(d => d._hasFtNow).length;
   const qdList = scoped.filter(d => docInTab(d, "qd"));
   const cvList = scoped.filter(d => docInTab(d, "cv"));
@@ -2857,11 +2900,11 @@ function buildCategoryStripHtml(activeTab, includeDeadlineTile) {
   const todoDl = getScopedTasks().filter(t => t._info.sev !== "done").length;
 
   const tiles = [];
-  if (hasPerm("all")) tiles.push({ tab: "all", cls: "ct-all", lbl: `Tất cả (${scName})`, val: scoped.length.toLocaleString("vi-VN"), sub: `2026: ${y26All.toLocaleString("vi-VN")} · ${ftAll} toàn văn` });
-  if (hasPerm("qd")) tiles.push({ tab: "qd", cls: "ct-qd", lbl: "Quyết định", val: qdList.length.toLocaleString("vi-VN"), sub: `2026: ${qdList.filter(d=>d.year==="2026").length} · 2025: ${qdList.filter(d=>d.year==="2025").length}` });
-  if (hasPerm("cv")) tiles.push({ tab: "cv", cls: "ct-cv", lbl: st.scope === "DLBL" ? "CV & Nội bộ" : "Công văn", val: cvList.length.toLocaleString("vi-VN"), sub: `Năm 2026: ${cvList.filter(d=>d.year==="2026").length}` });
-  if (hasPerm("tb")) tiles.push({ tab: "tb", cls: "ct-tb", lbl: "Thông báo", val: tbList.length.toLocaleString("vi-VN"), sub: `Năm 2026: ${tbList.filter(d=>d.year==="2026").length}` });
-  if (hasPerm("kh")) tiles.push({ tab: "kh", cls: "ct-kh", lbl: "KH · BC · TTr", val: khList.length.toLocaleString("vi-VN"), sub: `Năm 2026: ${khList.filter(d=>d.year==="2026").length}` });
+  if (hasPerm("all")) tiles.push({ tab: "all", cls: "ct-all", lbl: `Tất cả (${scName})`, val: scoped.length.toLocaleString("vi-VN"), sub: `${curYr}: ${yCurAll.toLocaleString("vi-VN")} · ${ftAll} toàn văn` });
+  if (hasPerm("qd")) tiles.push({ tab: "qd", cls: "ct-qd", lbl: "Quyết định", val: qdList.length.toLocaleString("vi-VN"), sub: `${curYr}: ${qdList.filter(d=>d.year===curYr).length} · ${prevYr}: ${qdList.filter(d=>d.year===prevYr).length}` });
+  if (hasPerm("cv")) tiles.push({ tab: "cv", cls: "ct-cv", lbl: st.scope === "DLBL" ? "CV & Nội bộ" : "Công văn", val: cvList.length.toLocaleString("vi-VN"), sub: `Năm ${curYr}: ${cvList.filter(d=>d.year===curYr).length}` });
+  if (hasPerm("tb")) tiles.push({ tab: "tb", cls: "ct-tb", lbl: "Thông báo", val: tbList.length.toLocaleString("vi-VN"), sub: `Năm ${curYr}: ${tbList.filter(d=>d.year===curYr).length}` });
+  if (hasPerm("kh")) tiles.push({ tab: "kh", cls: "ct-kh", lbl: "KH · BC · TTr", val: khList.length.toLocaleString("vi-VN"), sub: `Năm ${curYr}: ${khList.filter(d=>d.year===curYr).length}` });
   if (hasPerm("org") && (st.scope !== "DLBL" || orgList.length > 0)) tiles.push({ tab: "org", cls: "ct-org", lbl: "ĐU · Công đoàn", val: orgList.length.toLocaleString("vi-VN"), sub: "Đảng ủy · CĐ" });
   if (hasPerm("key") && (st.scope !== "DLBL" || keyList.length > 0)) tiles.push({ tab: "key", cls: "ct-key", lbl: "⭐ Trọng tâm", val: keyList.length.toLocaleString("vi-VN"), sub: "Biểu mẫu & HD" });
   if (includeDeadlineTile && hasPerm("deadlines")) {
@@ -2906,11 +2949,13 @@ function renderOverview() {
   window._lastExport = all.map(d => ({ d }));
 
   const isDlbl = st.scope === "DLBL", isEvn = st.scope === "EVNNPC";
+  const allYrs = Array.from(new Set(all.map(d => String(d.year || "")).filter(y => /^20\d{2}$/.test(y)))).sort();
+  const yrSpan = allYrs.length >= 2 ? `${allYrs[0]} – ${allYrs[allYrs.length - 1]}` : (allYrs[0] || String(new Date().getFullYear()));
   const panelTitle = isEvn
-    ? "KHO VĂN BẢN TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC (EVNNPC) · 2025 – 2026"
+    ? `KHO VĂN BẢN TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC (EVNNPC) · ${yrSpan}`
     : (isDlbl
-      ? "KHO VĂN BẢN ĐIỆN LỰC BÌNH LỤC & ĐỘI QLĐLKV BÌNH LỤC (ĐLBL) · 2025 – 2026"
-      : (st.scope === "ALL" ? "TỔNG HỢP KHO VĂN BẢN EVNNPC · PCNB · ĐLBL · 2025 – 2026" : "KHO VĂN BẢN ĐIỀU HÀNH CÔNG TY ĐIỆN LỰC NINH BÌNH (PCNB) · 2025 – 2026"));
+      ? `KHO VĂN BẢN ĐIỆN LỰC BÌNH LỤC & ĐỘI QLĐLKV BÌNH LỤC (ĐLBL) · ${yrSpan}`
+      : (st.scope === "ALL" ? `TỔNG HỢP KHO VĂN BẢN EVNNPC · PCNB · ĐLBL · ${yrSpan}` : `KHO VĂN BẢN ĐIỀU HÀNH CÔNG TY ĐIỆN LỰC NINH BÌNH (PCNB) · ${yrSpan}`));
   const qdLbl = isEvn ? "QUYẾT ĐỊNH (EVNNPC / HĐTV)" : (isDlbl ? "QUYẾT ĐỊNH (ĐLBL / KVBL)" : "QUYẾT ĐỊNH (QĐ)");
   const cvLbl = isEvn ? "CÔNG VĂN CÁC BAN EVNNPC" : (isDlbl ? "CÔNG VĂN & NỘI BỘ CÁC TỔ" : "CÔNG VĂN CÁC PHÒNG BAN");
   const cvSub = isEvn ? "🌐 Các Ban chuyên môn EVNNPC" : (isDlbl ? "🏢 Tổ KHKTAT · KD · TH · TVH" : (st.scope === "ALL" ? "🏢 Ban EVNNPC · Phòng PCNB · Tổ ĐLBL" : "🏢 13 Phòng ban & Khối chuyên môn"));
@@ -3123,7 +3168,7 @@ function renderListTab() {
         </div>
         <select id="deptSel"><option value="ALL">${deptAllLbl}</option>${deptOptsHtml}</select>
         <select id="domSel"><option value="ALL">${domAllLbl}</option>${domOptsHtml}</select>
-        <select id="yearSel"><option value="ALL" ${st.year==='ALL'?'selected':''}>Tất cả năm</option><option value="2026" ${st.year==='2026'?'selected':''}>Năm 2026</option><option value="2025" ${st.year==='2025'?'selected':''}>Năm 2025</option></select>
+        <select id="yearSel"><option value="ALL" ${st.year==='ALL'?'selected':''}>Tất cả năm</option>${Array.from(new Set([...(LIB.docs||[]).map(d=>String(d.year||"")).filter(y=>/^20\d{2}$/.test(y)), String(new Date().getFullYear()), "2027"])).sort().reverse().map(y=>`<option value="${y}" ${st.year===y?'selected':''}>Năm ${y}</option>`).join("")}</select>
         <select id="sortSel"><option value="rel" ${st.sort==='rel'?'selected':''}>Phù hợp nhất</option><option value="newest" ${st.sort==='newest'?'selected':''}>Mới nhất</option><option value="oldest" ${st.sort==='oldest'?'selected':''}>Cũ nhất</option><option value="num" ${st.sort==='num'?'selected':''}>Số ký hiệu</option></select>
         <select id="accentSel" title="Chọn chế độ tìm kiếm tiếng Việt có dấu hoặc không dấu">
           <option value="any" ${!st.exactAccent?'selected':''}>🔤 Có dấu / Không dấu</option>
@@ -3300,7 +3345,7 @@ function buildA4CarRegTableHtml(txt, tokens) {
 
 function parseA4FooterBlocks(rawTail, d) {
   const txt = String(rawTail || "").trim();
-  const sigRoleRx = /(KT\.\s*(?:TRƯỞNG ĐIỆN LỰC|TỔNG GIÁM ĐỐC|GIÁM ĐỐC|CHỦ TỊCH|BÍ THƯ)|TM\.\s*[A-ZĐÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ\s]{3,35}|TL\.\s*(?:GIÁM ĐỐC|TRƯỞNG ĐIỆN LỰC)|PHÓ TRƯỞNG ĐIỆN LỰC|TRƯỞNG ĐIỆN LỰC|PHÓ TỔNG GIÁM ĐỐC|TỔNG GIÁM ĐỐC|PHÓ GIÁM ĐỐC|GIÁM ĐỐC|TỔ\s+KH-KT-AT|TỔ TRƯỞNG|CHỦ TỊCH|BÍ THƯ)/;
+  const sigRoleRx = /(KT\.\s*(?:TRƯỞNG ĐIỆN LỰC|TỔNG GIÁM ĐỐC|GIÁM ĐỐC|CHỦ TỊCH|BÍ THƯ)|TM\.\s*[A-ZĐÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ\s]{3,35}|TL\.\s*(?:GIÁM ĐỐC|TRƯỞNG ĐIỆN LỰC)|NGƯỜI ĐƯỢC ỦY QUYỀN|NGƯỜI ỦY QUYỀN|PHÓ TRƯỞNG ĐIỆN LỰC|TRƯỞNG ĐIỆN LỰC|PHÓ TỔNG GIÁM ĐỐC|TỔNG GIÁM ĐỐC|PHÓ GIÁM ĐỐC|GIÁM ĐỐC|TỔ\s+KH-KT-AT|TỔ TRƯỞNG|CHỦ TỊCH|BÍ THƯ)/;
   let rcptHtml = "";
   let sigRoles = [];
   let sigName = String(d.signer || "").trim();
@@ -3325,6 +3370,7 @@ function parseA4FooterBlocks(rawTail, d) {
   if (rcptPart) {
     // Clean split recipient bullets ("- Như trên; - P. KT (để b/c); - Lưu: VT, KHKTAT.")
     const rcptItems = rcptPart
+      .replace(/\b(?:NGƯỜI ỦY QUYỀN|NGƯỜI ĐƯỢC ỦY QUYỀN|Số\s*:\s*\d+\/[A-ZĐ-]+)[\s\S]*$/i, "")
       .replace(/\s*;\s*(?=-\s*)/g, ";\n")
       .replace(/\s+(?=-\s+(?:Như trên|Lưu|P\.|Ban|Phòng|Lãnh đạo|Các|Tổ|Đội|Giám đốc|Trưởng|VP|VT|TH|KHKTAT|KD))/gi, "\n")
       .split(/\n+/)
@@ -3345,6 +3391,7 @@ function parseA4FooterBlocks(rawTail, d) {
     const roleTokens = [
       "KT. TỔNG GIÁM ĐỐC", "KT. GIÁM ĐỐC", "KT. TRƯỞNG ĐIỆN LỰC", "KT. CHỦ TỊCH",
       "TM. BAN THƯỜNG VỤ", "TM. BAN CHẤP HÀNH", "TM. ĐẢNG ỦY", "TL. GIÁM ĐỐC",
+      "NGƯỜI ĐƯỢC ỦY QUYỀN", "NGƯỜI ỦY QUYỀN",
       "PHÓ TỔNG GIÁM ĐỐC", "TỔNG GIÁM ĐỐC", "PHÓ TRƯỞNG ĐIỆN LỰC", "TRƯỞNG ĐIỆN LỰC",
       "PHÓ GIÁM ĐỐC", "GIÁM ĐỐC", "CHỦ TỊCH", "BÍ THƯ", "TỔ TRƯỞNG", "TỔ KH-KT-AT",
     ];
@@ -3352,12 +3399,14 @@ function parseA4FooterBlocks(rawTail, d) {
       const rx = new RegExp("^" + rt.replace(/\./g, "\\.?").replace(/\s+/g, "\\s+"), "i");
       const m = rx.exec(sp);
       if (m) {
-        sigRoles.push(rt);
+        sigRoles.push(rt === "TỔ KH-KT-AT" ? "TỔ TRƯỞNG TỔ KH-KT-AT" : rt);
         sp = sp.slice(m[0].length).replace(/^[\s.,:-]+/, "").trim();
       }
     }
     if (sp && sp.length >= 4 && sp.length <= 42) {
       sigName = sp.replace(/[./]+$/, "").trim();
+    } else if (sigRoles.some(r => /TỔ TRƯỞNG|TỔ KH-KT-AT|NGƯỜI ỦY QUYỀN/i.test(r)) && d.drafter) {
+      sigName = String(d.drafter).trim();
     }
   }
 
@@ -3417,6 +3466,7 @@ function formatTextAsA4Html(d, tokens) {
   // Detect Named Document Type vs Công văn (ND 30/2020: Công văn places "V/v ..." in left header under Số:, NOT centered title!)
   let docKindTitle = "";
   if (isCarReg) docKindTitle = "ĐĂNG KÝ XE Ô TÔ ĐI CÔNG TÁC";
+  else if (/giấy ủy quyền/i.test(tyClean) || /GIẤY ỦY QUYỀN/.test(fullRaw0.slice(0, 450))) docKindTitle = "GIẤY ỦY QUYỀN";
   else if (/\/QĐ-|QĐ\/ĐU|^QĐ\b|Quyết định/i.test(skhU) || d.type === "Quyết định") docKindTitle = "QUYẾT ĐỊNH";
   else if (/\/TB-|^TB\b/i.test(skhU) || d.type === "Thông báo") docKindTitle = "THÔNG BÁO";
   else if (/\/BC-|^BC\b/i.test(skhU) || d.type === "Báo cáo") docKindTitle = "BÁO CÁO";
@@ -3461,14 +3511,15 @@ function formatTextAsA4Html(d, tokens) {
       if (mKgStart) {
         txt = txt.slice(mKgStart.index).trim();
       } else {
-        // For Quyết định / Báo cáo / Thông báo / Kế hoạch without Kính gửi: match case-sensitive body openers so lowercase "thực hiện" inside subtitle never triggers!
-        const mStart = /\b(?:Căn cứ\s+|Thực hiện\s+|Ngày\s+\d{1,2}\s+tháng|I\.\s+[A-ZĐÂĂÊÔƠƯ]|QUYẾT ĐỊNH\s*:|Điều\s+1\.|1\.\s+[A-ZĐÂĂÊÔƠƯ]|Trên cơ sở\s+|Hiện nay\s+|Trong\s+\d)/.exec(txt.slice(60));
+        // For Quyết định / Báo cáo / Thông báo / Kế hoạch / Giấy ủy quyền without Kính gửi: match case-sensitive body openers so lowercase "thực hiện" inside subtitle never triggers!
+        const mStart = /\b(?:Căn cứ\s+|Thực hiện\s+|Tôi tên là\s*:|Hôm nay,|Ngày\s+\d{1,2}\s+tháng|I\.\s+[A-ZĐÂĂÊÔƠƯ]|QUYẾT ĐỊNH\s*:|Điều\s+1\.|1\.\s+[A-ZĐÂĂÊÔƠƯ]|Trên cơ sở\s+|Hiện nay\s+|Trong\s+\d)/.exec(txt.slice(60));
         if (mStart && mStart.index < 680) {
           txt = txt.slice(60 + mStart.index).trim();
         } else {
           // Strip explicit header tokens if still at start
           txt = txt
             .replace(/^(?:TỔNG CÔNG TY[^]*?|CÔNG TY ĐIỆN LỰC[^]*?|ĐIỆN LỰC BÌNH LỤC[^]*?)(?:Độc lập\s*[-–—]\s*Tự do(?:\s*[-–—]\s*Hạnh phúc)?)\s*(?:Số\s*:\s*[^A-ZĐ\n]{0,20}[A-ZĐ/-]{0,25})?\s*(?:V\/v\s+[^.]{5,200}\.?)?\s*/i, "")
+            .replace(/^[-–—/\s]*[A-ZĐ-]{2,15}\s+(?:GIẤY ỦY QUYỀN\s*)?/i, "")
             .trim();
         }
       }
@@ -4042,7 +4093,7 @@ function renderDeadlinesTab() {
     </div>` : "";
 
   const deptChipsHtml = `<div class="dept-chips" style="margin:0 0 12px;padding:0;border:none;">
-    <button type="button" class="dchip dl-dchip ${dlSt.dept==='ALL'?'active':''}" data-dp="ALL">🏢 Tất cả ${scName} (${todoAll.length})</button>
+    <button type="button" class="dchip dl-dchip ${dlSt.dept==='ALL'?'active':''}" data-dp="ALL">🏢 ${st.scope === 'ALL' ? 'Tất cả' : 'Tất cả ' + scName} (${todoAll.length})</button>
     ${Object.entries(todoByDept).sort((a, b) => b[1] - a[1]).map(([dp, cnt]) => `<button type="button" class="dchip dl-dchip ${dlSt.dept===dp?'active':''}" data-dp="${esc(dp)}">${esc(dp)} (${cnt})</button>`).join("")}
   </div>`;
 
@@ -4084,7 +4135,7 @@ function renderDeadlinesTab() {
           <option value="all" ${dlSt.status==='all'?'selected':''}>📚 Tất cả (${scopedBase.length})</option>
         </select>
         <select id="dlDeptSel">
-          <option value="ALL">🏢 Tất cả các Tổ (Toàn ĐLBL)</option>
+          <option value="ALL">${st.scope === "DLBL" ? "🏢 Tất cả các Tổ (Toàn ĐLBL)" : "🏢 Tất cả các Đơn vị / Tổ"}</option>
           ${depts.map(dp => `<option value="${esc(dp)}" ${dlSt.dept===dp?'selected':''}>${esc(dp)}</option>`).join("")}
         </select>
         <select id="dlOwnerSel">
@@ -4443,6 +4494,10 @@ function cleanPdfSpacingForReq(txt) {
     .replace(/\bĐ\s*L\s*B\s*L\b/g, "ĐLBL")
     .replace(/\bHTN\s+V\b/g, "HTNV")
     .replace(/\bQLV\s+H\b/g, "QLVH")
+    .replace(/\bQL\s+TH\b/g, "QLTH")
+    .replace(/\bTC\s+N\s+S\b/g, "TCNS")
+    .replace(/(\d+)\s*kV\s+A(?=$|[\s.,;:!?()\-–—/])/gi, "$1kVA")
+    .replace(/\bV\/\s+v(?=\s)/gi, "V/v")
     .replace(/\bATVSL\s+Đ(?=$|[\s.,;:!?()\-–—/])/g, "ATVSLĐ")
     .replace(/\bTT\s*Đ\s*N\b/g, "TTĐN")
     .replace(/\bS\s*Đ\s*T\b/g, "SĐT")
@@ -4461,6 +4516,12 @@ function cleanPdfSpacingForReq(txt) {
     .replace(/(^|\s)(Kin)\s+h(?=$|[\s.,;:!?()\-–—/])/g, "$1$2h")
     .replace(/(^|\s)(doan)\s+h(?=$|[\s.,;:!?()\-–—/])/gi, "$1$2h")
     .replace(/(^|\s)(sa)\s+u(?=\s*[:,.;!?])/gi, "$1$2u")
+    .replace(/choông(?=$|[\s:,.;!?])/gi, "cho ông")
+    .replace(/choý\s+kiến/gi, "cho ý kiến")
+    .replace(/nội\s+dungkiểm\s+tra/gi, "nội dung kiểm tra")
+    .replace(/cơ\s+ở\s+y\s+tế/gi, "cơ sở y tế")
+    .replace(/Mua\s+săm(?=$|[\s:,.;!?])/gi, "Mua sắm")
+    .replace(/\bQUyết\s+định/g, "Quyết định")
     .replace(/lãnh\s+đạ\s+o(?=$|[\s.,;:!?()\-–—/])/gi, "lãnh đạo")
     .replace(/Thỏa\s+ư\s+ớc/gi, "Thỏa ước")
     .replace(/Bả\s+ngáp/gi, "Bảng áp")
@@ -4481,10 +4542,10 @@ function cleanPdfSpacingForReq(txt) {
     // Repair broken Google Docs / Sheets URLs split by PDF spaces
     .replace(/(https?:\/\/(?:docs|drive|forms)\.google\.com\/[^\s,;)"]+)\s+([A-Za-z0-9_\-/?=&.#%]{2,})/g, "$1$2")
     .replace(/(https?:\/\/(?:docs|drive|forms)\.google\.com\/[^\s,;)"]+)\s+([A-Za-z0-9_\-/?=&.#%]{2,})/g, "$1$2")
-    // Strip leaked mid-text date/place headers (e.g. "Ninh Bình, ngày tháng năm 2026", "ĐL BL Bình Mỹ, ngày tháng năm 2026", "Tự do - /TB-")
+    // Strip leaked mid-text date/place headers (e.g. "Ninh Bình, ngày tháng năm 2026", "ĐL BL Bình Mỹ, ngày tháng năm 2026", "Tự do - /TB-...", "Tự do - /KHKTAT")
     .replace(/(?:ĐL\s*BL\s+)?(?:Bình Mỹ|Ninh Bình),\s*ngày\s+(?:\d{1,2}\s+)?tháng\s+(?:\d{1,2}\s+)?năm\s+20\d{2}(?:\s+\d{1,2})?/gi, " ")
     .replace(/ĐL\s*BL,\s*ngày\s+\d{1,2}\/\d{1,2}\/20\d{2}/gi, "ĐLBL")
-    .replace(/\bTự do\s*[-–—]\s*(?:Hạnh phúc\s*)?(?:Số\s*:\s*)?\/?[A-ZĐ]{1,4}\s*[-–—]?\s*(?=THÔNG BÁO|QUYẾT ĐỊNH|KẾ HOẠCH)/gi, " ")
+    .replace(/(?:Độc lập\s*[-–—]\s*)?\bTự do\s*[-–—]\s*(?:Hạnh phúc\s*)?(?:Số\s*:\s*)?(?:\/[A-ZĐa-zđ0-9+_-]{1,24}\s*)?(?=[A-ZĐÂĂÊÔƠƯ])/g, " ")
     .replace(/\bHạnh phúc\s+(?:Ninh Bình|Bình Mỹ|Số\s*:)/gi, " ")
     .replace(/\s*-\s*(PCNB|EVNNPC|ĐLBL|KT|KD|AT|TCNS|TCKT|KHVT|VP|KHKTAT|HĐTV|CP|NĐ|BCT)\b/g, "-$1")
     .replace(/([.?!])\s+\d{1,2}\s+(?=\d{1,2}\.\s+[A-ZĐÂĂÊÔƠƯ]|-\s+[A-ZĐÂĂÊÔƠƯ])/g, "$1 ")
@@ -4542,7 +4603,7 @@ function detectAssigneeHeading(cl) {
   if (/^(?:căn cứ|kính gửi|nơi nhận|v\/v|về việc|trích yếu|điều\s+\d|chú ý|lưu ý|ghi chú|nội dung|thời gian|địa điểm|thành phần|yêu cầu|mục đích|phạm vi|kết quả|tt\s+|stt\s+|mức lương|thanh toán|chất lượng|đối tượng|vslđ)/i.test(rawHdr)) {
     return null;
   }
-  if (/(?:thanh toán|bổ sung quỹ|đăng ký trực tiếp|đường link|đường dẫn|tại đường|chủ trì phối hợp|triển khai|khả năng|ngày tháng năm|mức lương|công trình|chất lượng giải trình|số tiền là|với số tiền|bình mỹ|ninh bình|học viên|tài khoản người dùng)/i.test(rawHdr)) {
+  if (/(?:thanh toán|bổ sung quỹ|đăng ký trực tiếp|đường link|đường dẫn|tại đường|chủ trì phối hợp|triển khai|khả năng|ngày tháng năm|mức lương|công trình|chất lượng giải trình|số tiền là|với số tiền|bình mỹ|ninh bình|học viên|tài khoản người dùng|chuẩn bị tài liệu|hướng dẫn huấn luyện|lý do|thông báo kết quả|nội dung cuộc họp|khối lượng chất thải|trực thuộc như sau)/i.test(rawHdr)) {
     return null;
   }
 
@@ -4751,7 +4812,7 @@ function formatScheduleTableClause(rawBlock, discloserLabel) {
 }
 
 function smartTrimReq(txt, maxLen) {
-  const s = String(txt || "").trim();
+  let s = String(txt || "").trim().replace(/\s*\([^)]{0,60}$/, "").trim();
   if (s.length <= maxLen) return s;
   // Prefer trimming at a complete newline milestone so we NEVER chop mid-item like "4 Tổ chức họp công..."
   if (s.includes("\n")) {
@@ -4766,8 +4827,10 @@ function smartTrimReq(txt, maxLen) {
   // Otherwise prefer trimming at a complete sentence boundary
   const slice = s.slice(0, maxLen);
   const lastDot = Math.max(slice.lastIndexOf(". "), slice.lastIndexOf("; "));
-  if (lastDot > maxLen * 0.62) return slice.slice(0, lastDot + 1).trim();
-  return slice.replace(/\s+\S*$/, "") + "…";
+  let trimmed = (lastDot > maxLen * 0.62) ? slice.slice(0, lastDot + 1).trim() : (slice.replace(/\s+\S*$/, "") + "…");
+  // Clean awkward unclosed trailing parenthetical stubs like "(Có" or "(Có bảng" or "(Đầu mối..."
+  trimmed = trimmed.replace(/\s*\([^)]{0,38}…?$/, "").trim();
+  return trimmed;
 }
 
 const _reqExtractCache = new Map();
@@ -4910,7 +4973,13 @@ function _extractPcnbReqAndDueUncached(d, raw, cm, effDl) {
     while ((m = dueRx.exec(str)) !== null) {
       let dNorm = m[1].replace(/-/g, "/");
       const pts = dNorm.split("/");
-      if (pts.length === 2) dNorm = `${pts[0]}/${pts[1]}/${docYr}`;
+      if (pts.length === 2) {
+        const docMo = docIso ? (parseInt(docIso.slice(5, 7), 10) || 1) : 1;
+        const mNum = parseInt(pts[1], 10) || 1;
+        // Dec -> Jan/Feb/Mar year-rollover: e.g. doc dated Dec 2026 saying "trước ngày 25/01" means 25/01/2027!
+        const inferredYr = (docMo >= 10 && mNum <= 3) ? (docYr + 1) : docYr;
+        dNorm = `${pts[0]}/${pts[1]}/${inferredYr}`;
+      }
       const p3 = dNorm.split("/");
       if (p3.length === 3) {
         const dd = parseInt(p3[0], 10), mm = parseInt(p3[1], 10), yy = parseInt(p3[2], 10);
@@ -4989,6 +5058,8 @@ function _extractPcnbReqAndDueUncached(d, raw, cm, effDl) {
       .replace(/\s+\d{1,2}\.\s*$/, "")
       .trim();
     if (sClean.length < 15 || boilerRx.test(sClean)) continue;
+    // Skip empty colon-only stub headings like "Duyệt quyết toán hạng mục SCTX:" that have no actual body
+    if (sClean.length < 65 && /:$/.test(sClean) && !/(?:gồm|bao gồm)\s*:$/i.test(sClean)) continue;
     if (/^(?:TT|STT)\s+(?:Chủ đề|Thời gian|Số văn bản|Họ và tên)/i.test(sClean)) continue;
     if (/^căn cứ\b/i.test(sClean)) continue;
     const isRef = refRx.test(sClean) && !/(yêu cầu|đề nghị|giao các|trước ngày|chậm nhất|báo cáo về|gửi về|cập nhật)/i.test(sClean);
@@ -5523,10 +5594,21 @@ function buildReqCrossRefIndex(force) {
     if (!d || !d.skh || d.group === "DLBL") continue;
     const ex = canonRefSkh(d.skh);
     const cr = coreRefSkh(d.skh);
-    if (!parentByExact.has(ex)) parentByExact.set(ex, d);
-    if (!parentByCore.has(cr)) parentByCore.set(cr, d);
+    if (!parentByExact.has(ex)) parentByExact.set(ex, []);
+    parentByExact.get(ex).push(d);
+    if (!parentByCore.has(cr)) parentByCore.set(cr, []);
+    parentByCore.get(cr).push(d);
     parentDocs.push(d);
   }
+  const pickBestParent = (cands, dlblDoc) => {
+    if (!cands || !cands.length) return null;
+    if (cands.length === 1) return cands[0];
+    const dIso = dlblDoc.date_iso || "";
+    const eligible = cands.filter(p => !dIso || !p.date_iso || p.date_iso <= dIso);
+    const pool = eligible.length ? eligible : cands;
+    // Prefer closest earlier parent in time (prevents 2027 "01/TB-PCNB" from colliding with 2025/2026 "01/TB-PCNB"!)
+    return pool.slice().sort((a, b) => (b.date_iso || "").localeCompare(a.date_iso || ""))[0];
+  };
 
   // parentId -> Array<{ doc, dept, kind: "report_to_pcnb"|"deploy_internal", skh, date, date_iso, ty }>
   const responsesByParentId = new Map();
@@ -5599,7 +5681,7 @@ function buildReqCrossRefIndex(force) {
     while ((m = refRx.exec(searchBlob)) !== null) {
       const exKey = canonRefSkh(m[1]);
       const crKey = coreRefSkh(m[1]);
-      const pDoc = parentByExact.get(exKey) || parentByCore.get(crKey);
+      const pDoc = pickBestParent(parentByExact.get(exKey), d) || pickBestParent(parentByCore.get(crKey), d);
       if (pDoc) {
         addLink(pDoc, d, kind);
         matchedCount++;
@@ -5922,7 +6004,7 @@ function renderReqsTab() {
           return `<div class="req-bullet ${it.hasDue ? 'has-due' : ''}"><span class="req-bnum">${bi + 1}.</span>${showTag ? `<span class="req-item-tag ${it.cls}">${esc(it.label)}</span>` : ''}${showOwner ? `<span class="req-owner-tag">👤 ${esc(it.owner)}</span>` : ''}${formatBulletHtml(it.text)}${bulletStatusTag(it)}</div>`;
         }).join("")}</div>`
       : "";
-    const cleanTy = String(d.ty || "").normalize("NFC").replace(/\s*-\s*null\b/gi, "").replace(/\bkhắc\s+phụ(?=\s+[a-zđà-ỹ])/gi, "khắc phục").trim();
+    const cleanTy = String(d.ty || "").normalize("NFC").replace(/\s*-\s*null\b/gi, "").replace(/\bQUyết định/g, "Quyết định").replace(/\bkhắc\s+phụ(?=\s+[a-zđà-ỹ])/gi, "khắc phục").trim();
     const reqHtml = x.ex.isScanPdf
       ? `<div class="req-ty-box">${esc(cleanTy)}</div>${xrefUi.boxHtml}<div style="font-size:11.5px;color:#6366f1;">${scanIcon} ${esc(x.ex.scanNote || "PDF dạng ảnh scan — bấm Xem PDF để đọc trực tiếp bản gốc")}</div>${bulletsHtml}`
       : (x.ex.hasFt
@@ -5944,16 +6026,16 @@ function renderReqsTab() {
           : '<span class="b" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;font-size:10px;">⏳ Chưa quét</span>');
 
     return `<tr class="${rowCls}">
-      <td style="text-align:center;vertical-align:middle;color:#475569;font-weight:800;width:44px;">${i + 1}</td>
-      <td style="text-align:center;vertical-align:middle;width:136px;">
+      <td style="text-align:center;vertical-align:top;padding-top:14px;color:#475569;font-weight:800;width:44px;">${i + 1}</td>
+      <td style="text-align:center;vertical-align:top;padding-top:14px;width:136px;">
         <a href="#" class="req-open-pdf" data-id="${d.id}" style="font-weight:800;color:#0b63b8;text-decoration:none;font-size:13px;display:inline-block;word-break:break-word;">${esc(d.skh)}</a>
         <div style="font-size:11px;color:#475569;margin-top:4px;line-height:1.35;">${esc(d.dept || "")}</div>
         <div style="margin-top:5px;">${scanBadge}</div>
       </td>
-      <td style="text-align:center;vertical-align:middle;white-space:nowrap;width:92px;font-weight:700;color:#1e293b;">${esc(d.date || "")}</td>
-      <td style="min-width:480px;">${reqHtml}</td>
-      <td class="req-due-td" style="width:136px;text-align:center;vertical-align:middle;">${renderDueCell(x)}</td>
-      <td style="white-space:nowrap;width:94px;text-align:center;vertical-align:middle;">
+      <td style="text-align:center;vertical-align:top;padding-top:14px;white-space:nowrap;width:92px;font-weight:700;color:#1e293b;">${esc(d.date || "")}</td>
+      <td style="min-width:480px;vertical-align:top;">${reqHtml}</td>
+      <td class="req-due-td" style="width:136px;text-align:center;vertical-align:top;padding-top:14px;">${renderDueCell(x)}</td>
+      <td style="white-space:nowrap;width:94px;text-align:center;vertical-align:top;padding-top:12px;">
         <div style="display:flex;flex-direction:column;gap:6px;align-items:center;">
           <button type="button" class="btn btn-green req-open-pdf" data-id="${d.id}" style="padding:5px 9px;font-size:11.5px;width:82px;justify-content:center;">📄 Xem PDF</button>
           <button type="button" class="btn btn-g req-edit-doc" data-id="${d.id}" style="padding:5px 9px;font-size:11.5px;width:82px;justify-content:center;">✏️ Sửa</button>
@@ -6023,10 +6105,12 @@ function renderReqsTab() {
         <option value="hasreq" ${reqSt.mode === 'hasreq' ? 'selected' : ''}>📋 Chỉ VB có yêu cầu phải làm</option>
         <option value="unscanned" ${reqSt.mode === 'unscanned' ? 'selected' : ''}>⏳ Chỉ VB chưa quét ruột PDF (${cntMissing})</option>
       </select>
-      <div style="position:relative;flex:1;min-width:210px;display:flex;align-items:center;">
-        <input id="reqQIn" type="text" autocomplete="off" class="f-in" value="${esc(reqSt.q)}" placeholder="🔍 Lọc nhanh số VB (VD: 5343), loại việc (báo cáo, phổ biến, PMIS...), hạn nộp..." style="width:100%;padding:6px 56px 6px 10px;font-size:12.5px;">
-        <span id="reqMatchCnt" style="position:absolute;right:26px;font-size:11px;font-weight:700;color:#64748b;pointer-events:none;">${rows.length}</span>
-        <button type="button" id="reqQClearBtn" title="Xóa từ khóa lọc" style="position:absolute;right:6px;border:none;background:transparent;color:#94a3b8;cursor:pointer;font-size:14px;font-weight:700;padding:2px 4px;display:${reqSt.q ? 'inline-block' : 'none'};">✕</button>
+      <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:220px;">
+        <div style="position:relative;flex:1;display:flex;align-items:center;">
+          <input id="reqQIn" type="text" autocomplete="off" class="f-in" value="${esc(reqSt.q)}" placeholder="🔍 Lọc nhanh số VB (VD: 5343), loại việc (báo cáo, phổ biến, PMIS...), hạn nộp..." style="width:100%;padding:6px 28px 6px 10px;font-size:12.5px;">
+          <button type="button" id="reqQClearBtn" title="Xóa từ khóa lọc" style="position:absolute;right:6px;border:none;background:transparent;color:#94a3b8;cursor:pointer;font-size:14px;font-weight:700;padding:2px 4px;display:${reqSt.q ? 'inline-block' : 'none'};">✕</button>
+        </div>
+        <span id="reqMatchCnt" title="Số văn bản đang hiển thị" style="font-size:11.5px;font-weight:800;color:#0b63b8;background:#eff6ff;border:1px solid #bfdbfe;padding:4px 9px;border-radius:999px;white-space:nowrap;">${rows.length} VB</span>
       </div>
     </div>
 
@@ -6063,7 +6147,7 @@ function renderReqsTab() {
       bindReqTbodyEvents(tb);
     }
     const mc = document.getElementById("reqMatchCnt");
-    if (mc) mc.textContent = String(nextRows.length);
+    if (mc) mc.textContent = `${nextRows.length} VB`;
     const clr = document.getElementById("reqQClearBtn");
     if (clr) clr.style.display = reqSt.q ? "inline-block" : "none";
   };
