@@ -875,7 +875,7 @@
     </div>
 
     <div class="lg-foot">
-      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>31/12/2026 17:06</strong>
+      Mã hóa đầu cuối <strong>AES-256-GCM</strong> · Cập nhật: <strong>31/12/2026 17:58</strong>
     </div>
   </div>
 </div>
@@ -1082,8 +1082,11 @@
         <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="onChkEvnnpc" checked> <span>🌐 Lấy văn bản EVNNPC</span></label>
         <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="onChkPcnb" checked> <span>🏛️ Lấy văn bản PCNB</span></label>
         <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="onChkDlbl" checked> <span>⚡ Lấy văn bản ĐLBL (Đi &amp; Nội bộ)</span></label>
-        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;" title="Tự động mở luồng PDF trên D-Office trong bộ nhớ để trích xuất toàn bộ chữ bên trong văn bản (tìm được mọi câu chữ bên trong VB như 5147/PCNB-KT)"><input type="checkbox" id="onChkPdfFt" checked> <span>📄 <b>Trích xuất luôn toàn văn nội dung PDF</b></span></label>
+        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;" title="Tự động mở luồng PDF trên D-Office trong bộ nhớ để trích xuất toàn bộ chữ bên trong văn bản (tìm được mọi câu chữ bên trong VB như 5147/PCNB-KT)"><input type="checkbox" id="onChkPdfFt" checked> <span>📄 <b>Trích xuất toàn văn PDF &amp; phụ lục đính kèm (PDF/Word/Excel)</b></span></label>
         <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="onChkAutoPub" checked> <span>🚀 Tự đồng bộ lên Web cho toàn đơn vị</span></label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <button type="button" class="btn btn-purple" id="onScanAttBtn" style="padding:6px 12px;font-size:12px;" title="Quét bổ sung nội dung phụ lục đính kèm (PDF, Word, Excel) cho các văn bản gần đây đã đồng bộ trước đó">📎 Quét bổ sung phụ lục đính kèm (cho VB đã có)</button>
       </div>
 
       <div id="onSyncLog" class="sync-log"></div>
@@ -1300,7 +1303,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const ENC_URL = "./data.enc?v=20261231170637";
+const ENC_URL = "./data.enc?v=20261231175814";
 const LS_USERS = "dlbl_tv_users_v2";
 const LS_PENDING = "dlbl_tv_pending_v2";
 const LS_REMEMBER = "dlbl_tv_remember_v2";
@@ -2177,6 +2180,23 @@ function compactDocCustomMap(m) {
       const merged = { ...prev.val, ...v };
       const ftA = String(prev.val.fulltext || ""), ftB = String(v.fulltext || "");
       if (ftA.length > ftB.length) merged.fulltext = prev.val.fulltext;
+      // Preserve & merge extracted appendix fulltext (attFt) and attachment names (attNames)
+      const attA = Array.isArray(prev.val.attFt) ? prev.val.attFt : [];
+      const attB = Array.isArray(v.attFt) ? v.attFt : [];
+      if (attA.length || attB.length) {
+        const seenAtt = new Map();
+        [...attA, ...attB].forEach(c => {
+          if (!c || !c.t) return;
+          const fn = String(c.f || "Phụ lục").trim();
+          const ex = seenAtt.get(fn);
+          if (!ex || String(c.t).length > String(ex.t).length) seenAtt.set(fn, { f: fn, t: String(c.t) });
+        });
+        merged.attFt = Array.from(seenAtt.values()).slice(0, 6);
+      }
+      const nmA = Array.isArray(prev.val.attNames) ? prev.val.attNames : [];
+      const nmB = Array.isArray(v.attNames) ? v.attNames : [];
+      if (nmA.length || nmB.length) merged.attNames = Array.from(new Set([...nmA, ...nmB]));
+      if (prev.val.attScanned && !v.attScanned) merged.attScanned = true;
       if (prev.val.note && !v.note) merged.note = prev.val.note;
       if (prev.val.due_iso && !v.due_iso) merged.due_iso = prev.val.due_iso;
       if (prev.val.owner && !v.owner) merged.owner = prev.val.owner;
@@ -2221,6 +2241,7 @@ async function extractDocxFromFile(file) {
   const cdOff = dv.getUint32(eocd + 16, true);
   const cdCnt = dv.getUint16(eocd + 10, true);
   const dec = new TextDecoder("utf-8");
+  const zipMap = new Map();
   let p = cdOff;
   for (let i = 0; i < cdCnt; i++) {
     if (dv.getUint32(p, true) !== 0x02014b50) break;
@@ -2232,27 +2253,68 @@ async function extractDocxFromFile(file) {
     const lfhOff = dv.getUint32(p + 42, true);
     const fname = dec.decode(u8.slice(p + 46, p + 46 + fnLen));
     p += 46 + fnLen + exLen + cmLen;
-    if (fname === "word/document.xml") {
-      const lFnLen = dv.getUint16(lfhOff + 26, true);
-      const lExLen = dv.getUint16(lfhOff + 28, true);
-      const dataStart = lfhOff + 30 + lFnLen + lExLen;
-      const compBytes = u8.slice(dataStart, dataStart + compSize);
-      let xmlText = "";
-      if (method === 0) xmlText = dec.decode(compBytes);
-      else if (method === 8) {
-        const ds = new DecompressionStream("deflate-raw");
-        xmlText = await new Response(new Response(compBytes).body.pipeThrough(ds)).text();
-      } else throw new Error("Định dạng nén DOCX không hỗ trợ.");
-      const xmlDoc = new DOMParser().parseFromString(xmlText, "application/xml");
-      const paras = [];
-      xmlDoc.querySelectorAll("p").forEach(pn => {
-        const t = Array.from(pn.querySelectorAll("t")).map(x => x.textContent || "").join("").trim();
-        if (t) paras.push(t);
-      });
-      return paras.join("\n").trim();
+    if (fname === "word/document.xml" || fname === "xl/sharedStrings.xml" || /^xl\/worksheets\/sheet\d+\.xml$/i.test(fname)) {
+      zipMap.set(fname, { method, compSize, lfhOff });
     }
   }
-  throw new Error("Không tìm thấy word/document.xml bên trong file .docx.");
+  async function readZipXml(info) {
+    const lFnLen = dv.getUint16(info.lfhOff + 26, true);
+    const lExLen = dv.getUint16(info.lfhOff + 28, true);
+    const dataStart = info.lfhOff + 30 + lFnLen + lExLen;
+    const compBytes = u8.slice(dataStart, dataStart + info.compSize);
+    if (info.method === 0) return dec.decode(compBytes);
+    if (info.method === 8) {
+      const ds = new DecompressionStream("deflate-raw");
+      return await new Response(new Response(compBytes).body.pipeThrough(ds)).text();
+    }
+    throw new Error("Định dạng nén không hỗ trợ.");
+  }
+  if (zipMap.has("word/document.xml")) {
+    const xmlText = await readZipXml(zipMap.get("word/document.xml"));
+    const xmlDoc = new DOMParser().parseFromString(xmlText, "application/xml");
+    const paras = [];
+    xmlDoc.querySelectorAll("p").forEach(pn => {
+      const t = Array.from(pn.querySelectorAll("t")).map(x => x.textContent || "").join("").trim();
+      if (t) paras.push(t);
+    });
+    return paras.join("\n").trim();
+  }
+  const sheetKeys = Array.from(zipMap.keys()).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k)).sort().slice(0, 8);
+  if (sheetKeys.length) {
+    const shared = [];
+    if (zipMap.has("xl/sharedStrings.xml")) {
+      const ssXml = await readZipXml(zipMap.get("xl/sharedStrings.xml"));
+      const ssDoc = new DOMParser().parseFromString(ssXml, "application/xml");
+      ssDoc.querySelectorAll("si").forEach(si => shared.push(Array.from(si.querySelectorAll("t")).map(t => t.textContent || "").join("")));
+    }
+    const rowsOut = [];
+    for (const sk of sheetKeys) {
+      const sXml = await readZipXml(zipMap.get(sk));
+      const sDoc = new DOMParser().parseFromString(sXml, "application/xml");
+      sDoc.querySelectorAll("row").forEach(row => {
+        const cells = [];
+        row.querySelectorAll("c").forEach(c => {
+          const tp = c.getAttribute("t") || "";
+          let val = "";
+          if (tp === "s") {
+            const vEl = c.querySelector("v");
+            const idx = vEl ? parseInt(vEl.textContent || "-1", 10) : -1;
+            if (idx >= 0 && idx < shared.length) val = shared[idx];
+          } else if (tp === "inlineStr") {
+            val = Array.from(c.querySelectorAll("t")).map(t => t.textContent || "").join("");
+          } else {
+            const vEl = c.querySelector("v");
+            if (vEl && vEl.textContent) val = vEl.textContent.trim();
+          }
+          val = String(val || "").replace(/\s+/g, " ").trim();
+          if (val) cells.push(val);
+        });
+        if (cells.length) rowsOut.push(cells.join(" | "));
+      });
+    }
+    return rowsOut.join("\n").trim();
+  }
+  throw new Error("Không tìm thấy nội dung Word (.docx) hoặc Excel (.xlsx) hợp lệ.");
 }
 
 // ===== DEADLINE CALCULATION & ALERT ENGINE =====
@@ -2566,10 +2628,30 @@ function indexDocFulltext(d) {
   } else {
     d._cmFt = ""; d._cmFtN = "";
   }
-  (d.ft || []).forEach(c => {
-    if (c._n === undefined) c._n = norm(c.t);
+  // Index attached appendices (phụ lục đính kèm: PDF, Word, Excel) stored in docCustom.attFt
+  d._attFt = [];
+  if (cm && Array.isArray(cm.attFt) && cm.attFt.length) {
+    cm.attFt.forEach(c => {
+      if (!c || !c.t) return;
+      const item = { f: String(c.f || "Phụ lục đính kèm"), t: String(c.t), isAtt: 1, _n: norm(c.f + " " + c.t) };
+      d._attFt.push(item);
+      parts.push(item._n);
+    });
+  }
+  if (cm && Array.isArray(cm.attNames) && cm.attNames.length) {
+    d.att = Array.from(new Set([...(d.att || []), ...cm.attNames]));
+    d._nAtt = norm(d.att.join(" "));
+  }
+  d._attScanned = !!(cm && (cm.attScanned || (Array.isArray(cm.attFt) && cm.attFt.length)));
+  let baselineAttCnt = 0;
+  (d.ft || []).forEach((c, idx) => {
+    if (c._n === undefined) c._n = norm((c.f || "") + " " + (c.t || ""));
     parts.push(c._n);
+    if (c.isAtt || idx > 0 || /phụ lục|phu luc|biểu mẫu|bieu mau|danh sách|danh sach|\.xlsx?$/i.test(c.f || "")) {
+      baselineAttCnt++;
+    }
   });
+  d._attFtCnt = d._attFt.length + baselineAttCnt;
   d._hasFtNow = parts.length > 0;
   d._nFt = parts.join(" ");
 }
@@ -2577,8 +2659,14 @@ function indexDocFulltext(d) {
 function buildFtSnippet(d, tokens, rxs, fp) {
   if (!tokens.length || !d._hasFtNow) return null;
   const candidates = [];
-  if (d._cmFt) candidates.push({ f: "Nội dung bổ sung cục bộ", t: d._cmFt, _n: d._cmFtN });
-  (d.ft || []).forEach(c => candidates.push(c));
+  if (d._cmFt) candidates.push({ f: "Nội dung văn bản chính", t: d._cmFt, _n: d._cmFtN, isAtt: false });
+  (d._attFt || []).forEach(c => candidates.push({ f: c.f, t: c.t, _n: c._n, isAtt: true }));
+  (d.ft || []).forEach((c, idx) => {
+    const isAtt = !!(c.isAtt || idx > 0 || /phụ lục|phu luc|biểu mẫu|bieu mau|danh sách|danh sach|\.xlsx?$/i.test(c.f || ""));
+    if (!d._cmFt || isAtt || (c.t && !d._cmFt.includes(c.t.slice(0, 80)))) {
+      candidates.push({ f: c.f || (isAtt ? "Phụ lục đính kèm" : "Nội dung văn bản"), t: c.t || "", _n: c._n || norm(c.t || ""), isAtt });
+    }
+  });
 
   let best = null, bestScore = 0;
   for (const c of candidates) {
@@ -2610,7 +2698,7 @@ function buildFtSnippet(d, tokens, rxs, fp) {
   const winStart = Math.max(0, origPos - 95);
   const winEnd = Math.min(chars.length, origPos + 195);
   const sliceStr = (winStart > 0 ? "…" : "") + chars.slice(winStart, winEnd).join("") + (winEnd < chars.length ? "…" : "");
-  return { file: best.f, html: hl(sliceStr, tokens) };
+  return { file: best.f, isAtt: !!best.isAtt, html: hl(sliceStr, tokens) };
 }
 
 const VI_STOPWORDS = new Set([
@@ -2652,7 +2740,7 @@ function getFiltered() {
     let sc = 0, snippet = null, hitFtOnly = false;
     if (groups.length > 0) {
       if (st.exactAccent && rawExactTks.length) {
-        const hayAcc = normKeepAccent([d.skh, d.ty, d.sum, (d.kw || []).join(" "), d.signer, d.drafter, d._cmFt || "", (d.ft || []).map(c => c.t).join(" ")].join(" "));
+        const hayAcc = normKeepAccent([d.skh, d.ty, d.sum, (d.kw || []).join(" "), d.signer, d.drafter, d._cmFt || "", (d._attFt || []).map(c => c.f + " " + c.t).join(" "), (d.ft || []).map(c => (c.f || "") + " " + (c.t || "")).join(" ")].join(" "));
         if (!rawExactTks.every(tk => hayAcc.includes(tk))) continue;
       }
       const hayComb = d._hasFtNow ? (d._nAll + " " + d._nFt) : d._nAll;
@@ -3019,7 +3107,7 @@ function renderListResults() {
         <td style="white-space:nowrap;">${esc(d.date)}</td>
         <td><span class="b ${tCls(d.type)}">${esc(d.type)}</span></td>
         <td>${esc(d.dept)}</td>
-        <td><strong>${hl(d.ty, tokens)}</strong>${snippet?`<div class="ft-snip" style="margin:4px 0;"><div class="ft-snip-hd">🔎 Khớp nội dung bên trong (${esc(snippet.file)})</div><div class="ft-snip-bd">${snippet.html}</div></div>`:''}${d.drafter?`<div style="font-size:11.5px;color:#475569;margin-top:2px;">📝 Soạn thảo: ${hl(d.drafter, tokens)}</div>`:''}${d.note?`<div style="font-size:11.5px;color:#b45309;margin-top:2px;">📌 ${esc(d.note)}</div>`:''}</td>
+        <td><strong>${hl(d.ty, tokens)}</strong>${snippet?`<div class="ft-snip" style="margin:4px 0;${snippet.isAtt?'border-left-color:#7c3aed;background:#faf5ff;':''}"><div class="ft-snip-hd" style="${snippet.isAtt?'color:#6d28d9;':''}">${snippet.isAtt?'📎 Khớp trong phụ lục đính kèm':'🔎 Khớp nội dung bên trong'} (${esc(snippet.file)})</div><div class="ft-snip-bd">${snippet.html}</div></div>`:''}${d.drafter?`<div style="font-size:11.5px;color:#475569;margin-top:2px;">📝 Soạn thảo: ${hl(d.drafter, tokens)}</div>`:''}${d.note?`<div style="font-size:11.5px;color:#b45309;margin-top:2px;">📌 ${esc(d.note)}</div>`:''}</td>
         <td style="white-space:nowrap;">${effDl ? renderDlBadgeHtml(effDl) : '<span style="color:#94a3b8;font-size:11.5px;">—</span>'}</td>
         <td style="white-space:nowrap;"><button class="btn btn-green ft-b" data-id="${d.id}" title="Xem file PDF">📄 PDF</button> <a class="btn btn-do" href="${doUrl(d.skh)}" target="_blank" rel="noopener">🌐 D-Office</a>${canEditDoc?` <button class="btn btn-g de-b" data-id="${d.id}" title="Bổ sung nội dung & cài hạn xử lý">📝</button>`:''}</td>
       </tr>`).join("")}</tbody></table></div>`;
@@ -3049,14 +3137,14 @@ function renderListResults() {
             <span class="b ${tCls(d.type)}" style="font-size:11px;padding:1px 7px;">${esc(d.type)}</span>
             ${d.date ? `<span class="dc-sep">·</span><span>${esc(d.date)}</span>` : ''}
             ${d.dept ? `<span class="dc-sep">·</span><span style="color:#334155;font-weight:600;">${esc(d.dept)}</span>` : ''}
-            ${d._hasFtNow ? `<span class="dc-sep">·</span><span style="color:#0f766e;font-weight:600;font-size:11.5px;">📄 Có toàn văn</span>` : ''}
+            ${d._hasFtNow ? `<span class="dc-sep">·</span><span style="color:#0f766e;font-weight:600;font-size:11.5px;">📄 Có toàn văn${d._attFtCnt > 0 ? ` + ${d._attFtCnt} phụ lục` : ''}</span>` : ''}
             ${d.is_key ? `<span class="b b-key" style="font-size:11px;padding:1px 7px;">⭐ Trọng tâm</span>` : ''}
             ${isExp ? `<span class="b b-exp" style="font-size:11px;padding:1px 7px;">⚠ Hết HL</span>` : ''}
             ${dlMini}
           </div>
           <div class="dc-title ft-b" data-id="${d.id}">${hl(d.ty, tokens)}</div>
-          ${snippet ? `<div class="ft-snip">
-            <div class="ft-snip-hd"><span>🔎 ${hitFtOnly ? 'Tìm thấy bên trong nội dung văn bản' : 'Khớp nội dung bên trong'}</span><span class="ft-snip-src">📄 ${esc(snippet.file)}</span></div>
+          ${snippet ? `<div class="ft-snip" style="${snippet.isAtt?'border-left-color:#7c3aed;background:#faf5ff;border-color:#ddd6fe;':''}">
+            <div class="ft-snip-hd" style="${snippet.isAtt?'color:#6d28d9;':''}"><span>${snippet.isAtt ? '📎 Khớp trong phụ lục đính kèm' : ('🔎 ' + (hitFtOnly ? 'Tìm thấy bên trong nội dung văn bản' : 'Khớp nội dung bên trong'))}</span><span class="ft-snip-src">${snippet.isAtt ? '📎 ' : '📄 '}${esc(snippet.file)}</span></div>
             <div class="ft-snip-bd">${snippet.html}</div>
           </div>` : ''}
           <div class="dc-foot">${footParts.join('<span class="dc-sep">·</span>')}</div>
@@ -3430,13 +3518,26 @@ function parseA4FooterBlocks(rawTail, d) {
 
 function formatTextAsA4Html(d, tokens) {
   const rawList = [];
+  const attList = [];
   if (d._cmFt) rawList.push({ f: "Nội dung văn bản", t: d._cmFt });
-  (d.ft || []).forEach(c => {
-    if (!d._cmFt || (c.t && !d._cmFt.includes(c.t.slice(0, 80)))) rawList.push(c);
+  (d._attFt || []).forEach(c => {
+    if (c && c.t) attList.push({ f: c.f || "Phụ lục đính kèm", t: c.t });
   });
-  if (!rawList.length) {
+  (d.ft || []).forEach((c, i) => {
+    if (!c || !c.t) return;
+    const isAtt = !!(c.isAtt || i > 0 || /phụ lục|phu luc|biểu mẫu|bieu mau|danh sách|danh sach|\.xlsx?$/i.test(c.f || ""));
+    if (isAtt) {
+      if (!attList.some(a => a.f === c.f || a.t.slice(0, 80) === c.t.slice(0, 80))) {
+        attList.push({ f: c.f || "Phụ lục đính kèm", t: c.t });
+      }
+    } else if (!d._cmFt || !d._cmFt.includes(c.t.slice(0, 80))) {
+      rawList.push(c);
+    }
+  });
+  if (!rawList.length && !attList.length) {
     return `<div style="text-align:center;color:#64748b;padding:30px 10px;"><em>Văn bản này chưa có nội dung chữ trích xuất. Hãy mở tab D-Office rồi bấm <b>🔄 Tải từ D-Office</b> để xem trực tiếp file PDF gốc!</em></div>`;
   }
+  if (!rawList.length && attList.length) rawList.push(attList.shift());
 
   const skhU = String(d.skh || "").toUpperCase();
   const tyClean = String(d.ty || "").normalize("NFC").replace(/\s*-\s*null\b/gi, "").replace(/\bkhắc\s+phụ(?=\s+[a-zđà-ỹ])/gi, "khắc phục").trim();
@@ -3622,6 +3723,21 @@ function formatTextAsA4Html(d, tokens) {
       ` : ""}
       <div class="pdf-a4-body">${bodyBlocksHtml}</div>
       ${footerHtml}
+      ${attList.length ? `
+        <div style="margin-top:28px;padding-top:18px;border-top:2px dashed #cbd5e1;font-family:Arial,sans-serif;">
+          <div style="font-size:13.5px;font-weight:800;color:#6d28d9;margin-bottom:10px;">📎 PHỤ LỤC ĐÍNH KÈM ĐÃ ĐỌC NỘI DUNG (${attList.length} tệp — hỗ trợ tìm kiếm &amp; bôi vàng từ khóa)</div>
+          ${attList.map((a, ai) => {
+            const cleanAtt = cleanPdfSpacingForReq(a.t || "");
+            const attLines = String(a.t || "").includes("\n")
+              ? String(a.t || "").split(/\n+/).map(l => l.trim()).filter(Boolean).slice(0, 120).map(l => `<div style="padding:3px 0;border-bottom:1px dotted #e2e8f0;font-size:12.5px;line-height:1.45;">${hl(l, tokens)}</div>`).join("")
+              : `<div style="font-size:13px;line-height:1.55;text-align:justify;">${hl(cleanAtt, tokens)}</div>`;
+            return `<div style="background:#faf5ff;border:1px solid #ddd6fe;border-left:4px solid #7c3aed;border-radius:8px;padding:10px 12px;margin-bottom:10px;">
+              <div style="font-size:12.5px;font-weight:700;color:#5b21b6;margin-bottom:6px;">📎 Phụ lục ${ai + 1}: ${esc(a.f)}</div>
+              <div style="color:#1e293b;max-height:360px;overflow-y:auto;">${attLines}</div>
+            </div>`;
+          }).join("")}
+        </div>
+      ` : ""}
     </div>`;
 }
 
@@ -5744,7 +5860,12 @@ function renderReqsTab() {
       ex.dueInfo = inf;
     }
     const actLabels = (ex.actionTypes || []).map(k => (REQ_ACTION_META[k] && REQ_ACTION_META[k].short) || "").join(" ");
-    const _hay = norm(d.skh + " " + d.ty + " " + d.dept + " " + actLabels + " " + ex.reqs.join(" ") + " " + ex.dues.map(u => u.phrase).join(" "));
+    const attHay = [
+      (d.att || []).join(" "),
+      (d._attFt || []).map(c => (c.f || "") + " " + (c.t || "")).join(" "),
+      (d.ft || []).map(c => (c.f || "") + " " + (c.t || "")).join(" "),
+    ].join(" ");
+    const _hay = norm(d.skh + " " + d.ty + " " + d.dept + " " + actLabels + " " + ex.reqs.join(" ") + " " + ex.dues.map(u => u.phrase).join(" ") + " " + attHay);
     return { d, ex, sev, dlblResponses, parentLinks, isAutoDoneByDlbl, _hay };
   });
 
@@ -7538,6 +7659,21 @@ function mergeOnlineDofficePayload(res, logEl, extraOpts) {
     const dkey = canonSkhJs(skh) + "|" + yr;
     const dkeyExact = item.date_iso ? (canonSkhJs(skh) + "|" + item.date_iso) : "";
     const incomingFt = Array.isArray(item.ft) && item.ft.length ? item.ft : null;
+    const incomingAttNames = Array.isArray(item.att) && item.att.length ? item.att.filter(Boolean) : [];
+    const splitIncomingFt = (arr) => {
+      if (!arr || !arr.length) return { mainTxt: "", attChunks: [] };
+      const mainParts = [];
+      const attChunks = [];
+      arr.forEach((c, idx) => {
+        if (!c || !c.t) return;
+        if (c.isAtt || idx > 0) {
+          attChunks.push({ f: String(c.f || ("Phụ lục " + idx)).slice(0, 120), t: String(c.t).slice(0, 3600) });
+        } else {
+          mainParts.push(String(c.t));
+        }
+      });
+      return { mainTxt: mainParts.join("\n").trim().slice(0, 4800), attChunks: attChunks.slice(0, 5) };
+    };
 
     const exMatch = (dkeyExact && existingByDate.get(dkeyExact)) || existingMap.get(dkey);
     if (exMatch) {
@@ -7547,15 +7683,25 @@ function mergeOnlineDofficePayload(res, logEl, extraOpts) {
         const ckId = docCustomKey(exDoc);
         cmap[ckId] = { ...(cmap[ckId] || {}), id_vb: item.id_vb };
       }
-      // Even if doc already exists from Excel metadata, UPGRADE it with newly extracted PDF full-text!
+      // Even if doc already exists from Excel metadata, UPGRADE it with newly extracted PDF main text AND attached appendices!
       if (incomingFt) {
-        const joinedFt = incomingFt.map(c => c.t || "").join("\n").trim().slice(0, 4800);
-        const curLen = (exDoc._cmFt || "").length + (exDoc.ft || []).reduce((s, c) => s + (c.t || "").length, 0);
-        if (joinedFt.length > 20 && (!exDoc._hasFtNow || joinedFt.length > curLen + 50)) {
-          exDoc.ft = incomingFt;
-          exDoc.has_ft = true;
+        const { mainTxt, attChunks } = splitIncomingFt(incomingFt);
+        const curMainLen = (exDoc._cmFt || "").length + (exDoc.ft || []).filter((c, i) => !c.isAtt && i === 0).reduce((s, c) => s + (c.t || "").length, 0);
+        const curAttLen = (exDoc._attFt || []).reduce((s, c) => s + (c.t || "").length, 0);
+        const newAttLen = attChunks.reduce((s, c) => s + (c.t || "").length, 0);
+        const wantMainUp = mainTxt.length > 20 && (!exDoc._hasFtNow || mainTxt.length > curMainLen + 50);
+        const wantAttUp = newAttLen > 20 && newAttLen > curAttLen + 30;
+        if (wantMainUp || wantAttUp || (!exDoc._attScanned && incomingAttNames.length)) {
           const ck = docCustomKey(exDoc);
-          cmap[ck] = { ...(cmap[ck] || {}), fulltext: joinedFt, updated: new Date().toLocaleString("vi-VN") };
+          const prevCm = cmap[ck] || {};
+          const nextCm = { ...prevCm, attScanned: true, updated: new Date().toLocaleString("vi-VN") };
+          if (wantMainUp) {
+            nextCm.fulltext = mainTxt;
+            exDoc.has_ft = true;
+          }
+          if (wantAttUp) nextCm.attFt = attChunks;
+          if (incomingAttNames.length) nextCm.attNames = Array.from(new Set([...(prevCm.attNames || []), ...incomingAttNames]));
+          cmap[ck] = nextCm;
           indexSingleDoc(exDoc);
           const rq = syncPcnbReqAndDeadline(exDoc, syncSt);
           if (rq.updated) pcnbReqUpdated++;
@@ -7575,15 +7721,16 @@ function mergeOnlineDofficePayload(res, logEl, extraOpts) {
       group: cls.group, issuer: cls.group === "DLBL" ? "ĐLBL" : (cls.group === "EVNNPC" ? "EVNNPC" : "PCNB"), type: cls.type,
       dept: cls.dept, depts: cls.depts, dom: cls.dom, kw: [], sum: "", status: "Còn hiệu lực",
       note: "Đồng bộ Online D-Office (" + (res.fetchedAt || new Date().toLocaleDateString("vi-VN")) + ")",
-      is_key: false, has_ft: !!incomingFt, att: [], id_vb: item.id_vb || null,
+      is_key: false, has_ft: !!incomingFt, att: incomingAttNames, id_vb: item.id_vb || null,
     };
     if (incomingFt) {
-      rec.ft = incomingFt;
-      const joinedFt = incomingFt.map(c => c.t || "").join("\n").trim().slice(0, 4800);
-      if (joinedFt.length > 20) {
-        const ck = docCustomKey(rec);
-        cmap[ck] = { ...(cmap[ck] || {}), fulltext: joinedFt, updated: new Date().toLocaleString("vi-VN") };
-      }
+      const { mainTxt, attChunks } = splitIncomingFt(incomingFt);
+      const ck = docCustomKey(rec);
+      const cmRec = { attScanned: true, updated: new Date().toLocaleString("vi-VN") };
+      if (mainTxt.length > 20) cmRec.fulltext = mainTxt;
+      if (attChunks.length) cmRec.attFt = attChunks;
+      if (incomingAttNames.length) cmRec.attNames = incomingAttNames;
+      if (cmRec.fulltext || cmRec.attFt) cmap[ck] = cmRec;
     }
     indexSingleDoc(rec);
     const rqNew = syncPcnbReqAndDeadline(rec, syncSt);
@@ -7967,7 +8114,7 @@ document.getElementById("onSyncNowBtn").onclick = async () => {
         window.postMessage({
           type: "DLBL_REQ_ONLINE_SYNC",
           reqId,
-          opts: { days, includeEvnnpc, includePcnb, includeDlbl, includePdfFt, maxPdf: thisMax, skipSkhs },
+          opts: { days, includeEvnnpc, includePcnb, includeDlbl, includePdfFt, includeAtts: true, maxPdf: thisMax, skipSkhs },
         }, window.location.origin);
       });
 
@@ -7999,6 +8146,81 @@ document.getElementById("onSyncNowBtn").onclick = async () => {
   } finally {
     btn.disabled = false;
     btn.textContent = "⚡ Gọi đồng bộ qua Tiện ích mở rộng";
+  }
+};
+
+// 1-Click Retroactive Appendix Scanner (reads PDF/Word/Excel appendices for recent docs that only had main PDF scanned!)
+const _onScanAttBtn = document.getElementById("onScanAttBtn");
+if (_onScanAttBtn) _onScanAttBtn.onclick = async () => {
+  const logEl = document.getElementById("onSyncLog");
+  logEl.classList.add("show");
+  if (!EXT_READY) {
+    logEl.innerHTML = "⚠️ Cần bật Tiện ích cầu nối D-Office (bản <b>2.1.0</b>) và mở tab D-Office để quét nội dung phụ lục đính kèm!";
+    return;
+  }
+  const days = parseInt(document.getElementById("onDaysSel").value, 10) || 30;
+  const maxTotal = Math.min(200, parseInt(document.getElementById("onMaxPdfSel").value, 10) || 60);
+  const cutIso = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+  const wantEvn = document.getElementById("onChkEvnnpc") ? document.getElementById("onChkEvnnpc").checked : true;
+  const wantPcnb = document.getElementById("onChkPcnb").checked;
+  const wantDlbl = document.getElementById("onChkDlbl").checked;
+  const queue = (LIB.docs || [])
+    .filter(d => !/LĐX-/i.test(d.skh || "") && (d.date_iso || "") >= cutIso && !d._attScanned)
+    .filter(d => (d.group === "EVNNPC" && wantEvn) || (d.group === "PCNB" && wantPcnb) || (d.group === "DLBL" && wantDlbl))
+    .sort((a, b) => (b.date_iso || "").localeCompare(a.date_iso || ""))
+    .slice(0, maxTotal);
+  if (!queue.length) {
+    logEl.innerHTML = `✅ Toàn bộ văn bản trong ${days} ngày gần đây đều đã quét xong phụ lục đính kèm!`;
+    return;
+  }
+  _onScanAttBtn.disabled = true;
+  const origLbl = _onScanAttBtn.textContent;
+  const CHUNK = 12;
+  let totalUp = 0, totalAttDocs = 0;
+  try {
+    const nBatches = Math.ceil(queue.length / CHUNK);
+    for (let b = 0; b < nBatches; b++) {
+      const slice = queue.slice(b * CHUNK, (b + 1) * CHUNK);
+      _onScanAttBtn.textContent = `⏳ Quét phụ lục đợt ${b + 1}/${nBatches}...`;
+      logEl.innerHTML = `📎 Đang quét phụ lục đính kèm (PDF/Word/Excel) <b>đợt ${b + 1}/${nBatches}</b> (${Math.min((b + 1) * CHUNK, queue.length)}/${queue.length} VB: ${esc(slice[0].skh)} → ${esc(slice[slice.length - 1].skh)}) · Đã bổ sung: <b>+${totalUp} VB</b>...`;
+      const targetItems = slice.map(d => ({ skh: d.skh, year: d.year || "", date: d.date || "", date_iso: d.date_iso || "", id_vb: d.id_vb || null, ty: d.ty || "", group: d.group || "" }));
+      const res = await requestSinglePcnbBatch({
+        days,
+        includeEvnnpc: wantEvn,
+        includePcnb: wantPcnb,
+        includeDlbl: wantDlbl,
+        includePdfFt: true,
+        includeAtts: true,
+        maxPdf: CHUNK,
+        skipSkhs: [],
+        targetSkhs: slice.map(d => d.skh),
+        targetItems,
+      });
+      if (!res || !res.ok) {
+        logEl.innerHTML = `⚠️ Dừng ở đợt ${b + 1}: ${esc((res && res.error) || "mất kết nối D-Office")}.`;
+        break;
+      }
+      if (res.stats && res.stats.attExtracted) totalAttDocs += res.stats.attExtracted;
+      // Mark scanned slice as attScanned even if a doc had 0 appendices so we never re-scan it
+      const cmap = getDocCustomMap();
+      slice.forEach(d => {
+        const ck = docCustomKey(d);
+        cmap[ck] = { ...(cmap[ck] || {}), attScanned: true };
+        d._attScanned = true;
+      });
+      saveDocCustomMap(cmap);
+      const m = mergeOnlineDofficePayload(res, null, { silent: true, skipCloudPush: true });
+      totalUp += m.ftUpgraded;
+    }
+    if (totalUp > 0 && CLOUD_ENABLED) {
+      logEl.innerHTML = `☁️ Đang lưu nội dung phụ lục (+${totalUp} VB) lên Google Sheets...`;
+      await pushCloudSharedUpdates(`Quet phu luc dinh kem +${totalUp} VB`, `✅ Đã lưu nội dung phụ lục của +${totalUp} VB lên đám mây — tìm kiếm được ngay mọi từ khóa trong phụ lục!`);
+    }
+    logEl.innerHTML = `✅ <b>Hoàn tất quét phụ lục đính kèm!</b> Đã rà soát <b>${queue.length}</b> VB · Bổ sung nội dung tìm kiếm cho <b style="color:#6d28d9;">+${totalUp} VB</b> (${totalAttDocs} VB có tệp phụ lục PDF/Word/Excel). Bây giờ anh có thể gõ từ khóa trong phụ lục để tra cứu ngay!`;
+    toast(`✅ Đã quét phụ lục cho ${queue.length} VB (+${totalUp} VB có thêm nội dung tìm kiếm)!`);
+  } finally {
+    _onScanAttBtn.disabled = false;
+    _onScanAttBtn.textContent = origLbl;
   }
 };
 
